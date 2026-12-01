@@ -3,11 +3,11 @@
 
 void draw_staminabar(UINT8 *base, StaminaBar stamBar)
 {
-    plot_rectangle(base, stamBar.position[0], stamBar.position[1], stamBar.staminaTotal + 2, stamBar.height + 2);
+    plot_rectangle(base, stamBar.position.x, stamBar.position.y, stamBar.staminaTotal + 2, stamBar.height + 2);
 
     if (stamBar.stamina > 0)
     {
-        clear_region(base, stamBar.position[0] + 1, stamBar.position[1] + 1, stamBar.stamina, stamBar.height);
+        clear_region(base, stamBar.position.x + 1, stamBar.position.y + 1, stamBar.stamina, stamBar.height);
     }
 }
 
@@ -16,7 +16,7 @@ void init_staminabar(StaminaBar stamBar)
     /* to fill the variables */
     stamBar.stamina = 100;
     stamBar.staminaTotal = 100;
-    stamBar.position = [ 0, 0 ];
+    stamBar.position = {x:0,y:0};
     stamBar.height = 5;
     stamBar.cooldown = 0;
 }

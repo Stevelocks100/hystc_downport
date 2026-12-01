@@ -7,7 +7,7 @@
 #include "room.h"
 #include "vec2.h"
 #include "model.h"
-
+#include <stdbool.h>
 
 typedef struct {
     Vec2 mapCoords;

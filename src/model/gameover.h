@@ -3,6 +3,7 @@
 
 #include "include/types.h"
 #include "render/raster.h"
+#include <stdbool.h>
 
 typedef struct
 {

@@ -7,6 +7,7 @@
 #include "../model/player.h"
 #include "../model/staminabar.h"
 #include "../model/vec2.h"
+#include <stdbool.h>
 
 /*must be called after sprint_request*/
 /*called every tick by game loop*/

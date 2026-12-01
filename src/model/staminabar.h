@@ -5,6 +5,7 @@
 #include "include/types.h"
 #include "math.h"
 #include <stdbool.h>
+#include "./vec2.h"
 
 /* math needed for min/max */
 
@@ -19,7 +20,7 @@ typedef struct
 {
     int stamina;
     int staminaTotal;
-    int position[2];
+    Vec2 position;
     int height;
     int cooldown;
 } StaminaBar;

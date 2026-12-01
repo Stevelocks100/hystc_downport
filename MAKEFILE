@@ -1,0 +1,4 @@
+test: rasttest.tos
+
+rasttest.tos: src\render\tests.c src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
+	cc68x -mshort src\render\tests.c src\render\raster.c -o rasttest.tos
