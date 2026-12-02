@@ -1,7 +1,6 @@
 #ifndef TERMINAL_H
 #define TERMINAL_H
 
-#include "../event/cond.h"
 #include "tile.h"
 
 typedef struct {

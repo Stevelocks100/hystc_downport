@@ -6,14 +6,12 @@
 
 static UINT8 saved_screen[BYTES_PER_SCREEN];
 
-#define PAGE_COUNT 13
+#define PAGE_COUNT 7
 static const char *titles[PAGE_COUNT] = {
     "PIXELS AND STRAIGHT LINES", "RECTANGLES SQUARES AND CLEARING",
     "LINES IN EVERY DIRECTION", "FOUR TRIANGLE ORIENTATIONS",
     "BITMAPS AT ALL EIGHT BIT OFFSETS", "SCREEN EDGE CLIPPING",
-    "TOS FONT AND EXTENDED CHARACTERS", "FLASHLIGHT NORTH",
-    "FLASHLIGHT EAST", "FLASHLIGHT SOUTH", "FLASHLIGHT WEST",
-    "FLASHLIGHT SQUARE WITHOUT CONE", "FLASHLIGHT AT SCREEN EDGE"
+    "TOS FONT AND EXTENDED CHARACTERS"
 };
 static const UINT8 image8[8] = {0x81,0x42,0x24,0x18,0xFF,0,0xA5,0x5A};
 static const UINT16 image16[8] = {0x8001,0x4002,0x2400,0x0018,0xFFFF,0,0xA55A,0x5AA5};
@@ -185,9 +183,6 @@ static void render_test_page(UINT8 *base, const UINT8 *font, int page)
         case 4: test_bitmap_shapes(base,font); break;
         case 5: test_edge_clipping(base,font); break;
         case 6: test_font_shapes(base,font); break;
-        case 11: draw_flashlight(base,200,320,35,NORTH,false); break;
-        case 12: draw_flashlight(base,-8,639,34,SOUTH,true); break;
-        default: draw_flashlight(base,200,320,34,(Direction)(page-7),true); break;
     }
     plot_string(base,font,24,24,titles[page]);
     plot_string(base,font,370,24,"ANY KEY NEXT   ESC EXIT");

@@ -3,21 +3,18 @@
 
 #include "../include/globals.h"
 #include "vec2.h"
-#include <stdbool.h>
+#include "../include/types.h"
 #include <stdlib.h>
 
-typedef enum {/*TODO think of other traits*/
-    FAT,
-}Trait;
 
 typedef struct {
     Vec2 mapCoords;
-    Trait trait1;
-    Trait trait2;
+    Vec2 roomCoords; /* Room column/row; tile coordinates remain local. */
     bool shaking;
     bool found;
     bool moving;
     int moveTimer;
+    Direction lookDir; /* Facing, independent of the movement timer. */
 }Cat;
 
 void wander(Cat *catPtr);

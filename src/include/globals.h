@@ -7,8 +7,8 @@
 #define SCREEN_WIDTH_BYTES 80
 #define SCREEN_WIDTH 640
 #define SCREEN_HEIGHT 400
-#define MAP_WIDTH 40
-#define MAP_HEIGHT 25
+#define ROOM_WIDTH 40
+#define ROOM_HEIGHT 25
 #define TILE_SIZE 16
 
 #define SPRINT_SPEED 2

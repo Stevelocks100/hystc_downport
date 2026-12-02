@@ -1,10 +1,9 @@
 #ifndef STAMINABAR_H
 #define STAMINABAR_H
 
-#include "render/raster.h"
-#include "include/types.h"
-#include "math.h"
-#include <stdbool.h>
+#include "../include/types.h"
+#include "../render/raster.h"
+#include <math.h>
 #include "./vec2.h"
 
 /* math needed for min/max */

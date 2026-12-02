@@ -1,6 +1,6 @@
-#include "staminabar.h"
+#include "stamina.h"
 
-
+/* turns out the 8 char limit applies to file names. */
 void draw_staminabar(UINT8 *base, StaminaBar stamBar)
 {
     plot_rectangle(base, stamBar.position.x, stamBar.position.y, stamBar.staminaTotal + 2, stamBar.height + 2);

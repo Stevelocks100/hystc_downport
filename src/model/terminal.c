@@ -1,4 +1,6 @@
 #include "terminal.h"
+#include "../event/cond.h"
+#include "../include/globals.h"
 
 void updateTermProgress(Terminal *terminalPtr) {
     terminalPtr->progress += TERM_SPEED;

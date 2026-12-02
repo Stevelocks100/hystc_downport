@@ -43,6 +43,7 @@ replay_*.log
 A.OUT
 AGENTS.md
 *.TOS
+*.O
 
 #clangd
 .clangd

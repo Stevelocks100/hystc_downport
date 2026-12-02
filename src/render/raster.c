@@ -116,49 +116,6 @@ static long magnitude(long value)
     return value < 0 ? -value : value;
 }
 
-/*----- Function: square_span -----
-
- PURPOSE: Find the visible-square interval on one flashlight mask row.
- INPUT: Scanline, square center/size, and interval output pointers.
- OUTPUT: Half-open interval, or an empty interval.
-
-*/
-static void square_span(long y, int row, int col, int size, long *l, long *r)
-{
-    long top, left;
-    top = (long)row - size / 2;
-    left = (long)col - size / 2;
-    *l = *r = 0;
-    if (size > 0 && y >= top && y < top + size) {
-        *l = left;
-        *r = left + size;
-    }
-}
-
-/*----- Function: cone_span -----
-
- PURPOSE: Find the flashlight cone interval on one mask row.
- INPUT: Scanline, center, direction and interval output pointers.
- OUTPUT: Half-open interval; clipping happens when it is drawn.
-
-*/
-static void cone_span(long y, int row, int col, Direction dir, long *l, long *r)
-{
-    long distance;
-    *l = *r = 0;
-    distance = magnitude(y - row);
-    if ((dir == NORTH && y <= row) || (dir == SOUTH && y >= row)) {
-        *l = (long)col - distance;
-        *r = (long)col + distance + 1;
-    } else if (dir == EAST) {
-        *l = (long)col + distance;
-        *r = SCREEN_WIDTH;
-    } else if (dir == WEST) {
-        *l = 0;
-        *r = (long)col - distance + 1;
-    }
-}
-
 /*----- Function: clear_screen -----
  PURPOSE: Clears all 32000 bytes of the supplied frame buffer. No OS calls are used.
 
@@ -721,33 +678,5 @@ void plot_string(UINT8 *base, const UINT8 *font, int row, int col, const char *t
         if (x > -8) plot_character(base, font, row, (int)x, *text);
         x += 8;
         text++;
-    }
-}
-
-/*----- Function: draw_flashlight -----
-
- PURPOSE: Covers the entire screen, then erases a small square around the center location, and a triangle.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the effect center
-        Square Size: the size of the square that directly surrounds the player.
-        Direction: a direction enum defined within globals.
-        Do Triangle: a boolean for whether the triangle will render, or just the square
-
- OUTPUT: None
-*/
-void draw_flashlight(UINT8 *base, int row, int col, int square_size,
-                     Direction look_dir, bool do_triangle)
-{
-    int y;
-    long left, right, cone_left, cone_right;
-    plot_rectangle(base, 0, 0, SCREEN_HEIGHT, SCREEN_WIDTH);
-    for (y = 0; y < SCREEN_HEIGHT; y++) {
-        square_span(y, row, col, square_size, &left, &right);
-        if (left < right) write_span(base, y, left, right, false);
-        if (do_triangle) {
-            cone_span(y, row, col, look_dir, &cone_left, &cone_right);
-            write_span(base, y, cone_left, cone_right, false);
-        }
     }
 }

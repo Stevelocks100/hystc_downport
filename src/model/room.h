@@ -2,13 +2,14 @@
 #define ROOM_H
 
 #include "tile.h"
+#include "../include/globals.h"
 #include "terminal.h"
-#include "disposalbin.h"
+#include "dispos.h"
 
 /*Rooms are a 2D array of tiles*/
-/*TODO implement 40x12 grid of tiles*/
+/* Each room has its own local tile grid. */
 typedef struct {
-    Tile room[25][40];
+    Tile room[ROOM_HEIGHT][ROOM_WIDTH];
     Terminal terminals[2];
     DisposalBin bin;
 }Room;

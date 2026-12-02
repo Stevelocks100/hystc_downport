@@ -5,9 +5,9 @@
 #include "../input/input.h"
 #include "../model/tile.h"
 #include "../model/player.h"
-#include "../model/staminabar.h"
+#include "../model/stamina.h"
 #include "../model/vec2.h"
-#include <stdbool.h>
+#include "../include/types.h"
 
 /*must be called after sprint_request*/
 /*called every tick by game loop*/

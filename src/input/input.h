@@ -1,6 +1,6 @@
 #ifndef INPUT_H
 #define INPUT_H
-#include <stdbool.h>
+#include "../include/types.h"
 #include <osbind.h>
 
 bool has_input();

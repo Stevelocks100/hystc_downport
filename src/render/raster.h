@@ -4,7 +4,6 @@
 
 #include "../include/types.h"
 #include "../include/globals.h"
-#include <stdbool.h>
 
 /*----- Function: clear_screen -----
  PURPOSE: Clears all 32000 bytes of the supplied frame buffer. No OS calls are used.
@@ -197,25 +196,9 @@ void plot_character(UINT8 *base, const UINT8 *font, int row, int col, char ch);
 */
 void plot_string(UINT8 *base, const UINT8 *font, int row, int col, const char *text);
 
-/*----- Function: draw_flashlight -----
-
- PURPOSE: Covers the entire screen, then erases a small square around the center location, and a triangle.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the effect center
-        Square Size: the size of the square that directly surrounds the player.
-        Direction: a direction enum defined within globals.
-        Do Triangle: a boolean for whether the triangle will render, or just the square
-
- OUTPUT: None
-*/
-void draw_flashlight(UINT8 *base, int row, int col, int square_size,
-                     Direction look_dir, bool do_triangle);
-
 /* Bitmaps replace visible zero/one pixels and preserve surrounding pixels.
  * Glyphs use TOS layout: font[ASCII + 256 * glyph_row].
  * Lines include both endpoints. Triangles draw exactly height rows.
- * draw_flashlight produces a mask (1=covered, 0=visible), not a lit scene.
  * Callers provide valid source/destination storage, not NULL pointers.
  */
 #endif
