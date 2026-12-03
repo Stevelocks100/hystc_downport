@@ -23,7 +23,6 @@ void movePlayer(Vec2 moveVec, Player* playerPtr, Room* roomPtr){
             playerPtr->safe = true;
         case NORMAL:
         case OPENDOOR:
-        case PROP:
         case DISPOSALBIN:
         case TERMINAL1:
         case TERMINAL2:

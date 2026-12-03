@@ -15,11 +15,14 @@ int main() {
         { 0 },
         { 0 },
         { 0 },
+        { 0 },
     };
-    /*Initialize player*/
-    model.player.mapCoords.x = 0;   /*TODO set bunker position*/
-    model.player.mapCoords.y = 0;
 
+    /*Initialize map*/
+    init_map(&model.map);
+
+    /*Initialize player*/
+    initPlayer(&model.player);
     int i = 0;                                      /*Disperses Cats*/
     while(i < CATS){
         initCat(&(model.cats[i]), &(model.map));
