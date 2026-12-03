@@ -5,6 +5,7 @@
 #include "vec2.h"
 #include "../include/types.h"
 #include <stdlib.h>
+#include "map.h"
 
 
 typedef struct {
@@ -21,4 +22,5 @@ void wander(Cat *catPtr);
 
 Vec2 follow(Vec2 nextPos, Cat *catPtr[CATS]);
 
+Cat* initCat(Cat *catPtr, Map *mapPtr);
 #endif

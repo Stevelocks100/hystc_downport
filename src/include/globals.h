@@ -14,7 +14,7 @@
 #define SPRINT_SPEED 2
 #define WALK_SPEED 1
 
-#define ROOM_SIZE 9
+#define ROOM_COUNT 10
 
 #define LOOKING_PENALTY 1
 
