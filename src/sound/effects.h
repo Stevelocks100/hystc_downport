@@ -14,7 +14,8 @@
 /* One timed sound state on C. Ticks are 1/70 seconds. Envelope shape 255
  * leaves the hardware envelope running; a shape 0..15 restarts it.
  */
-typedef struct {
+typedef struct
+{
     UINT16 ticks;
     UINT16 tuning;
     UINT8 noise;

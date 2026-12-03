@@ -8,7 +8,8 @@
  * C noise effects take priority over the shared noise generator's tuning.
  */
 
-typedef struct {
+typedef struct
+{
     UINT16 tuning;
     UINT16 ticks;
     UINT8 volume;

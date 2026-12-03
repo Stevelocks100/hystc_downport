@@ -182,8 +182,8 @@ void render_cat(const Cat *cat, UINT8 *base)
 void render_copycat(const CopyCat *copycat, UINT8 *base)
 {
     int row, col, facing;
-    row = copycat->position[1];
-    col = copycat->position[0];
+    row = copycat->position.y;
+    col = copycat->position.x;
     if (!copycat->render || !on_board(row,col)) return;
     facing = (int)copycat->lookDir;
     if (facing < NORTH || facing > WEST) facing = SOUTH;
@@ -200,8 +200,8 @@ void render_copycat(const CopyCat *copycat, UINT8 *base)
 static bool copycat_visible(const Player *viewer, const CopyCat *copycat)
 {
     int row, col, dy, dx;
-    row = copycat->position[1];
-    col = copycat->position[0];
+    row = copycat->position.y;
+    col = copycat->position.x;
     if (!copycat->render || !on_board(row,col)) return false;
     for (dy = -1; dy <= 1; dy++) {
         for (dx = -1; dx <= 1; dx++) {

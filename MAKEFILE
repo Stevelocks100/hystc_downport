@@ -1,3 +1,20 @@
+all: hystc.tos
+
+game: hystc.tos
+
+hystc.tos: hystc.o input.o
+	cc68x -mshort hystc.o input.o -o hystc.tos
+	%rm hystc.o input.o
+
+hystc.o: src\hystc.c src\input\input.h src\include\types.h
+	cc68x -mshort -c src\hystc.c -o hystc.o
+
+input.o: src\input\input.c src\input\input.h src\include\types.h
+	cc68x -mshort -c src\input\input.c -o input.o
+
+splash.o: src\render\splash.c src\render\splash.h src\include\types.h
+	cc68x -mshort -O -c src\render\splash.c -o splash.o
+
 test: rasttest.tos
 
 rasttest.tos: src\render\tests.c src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
@@ -12,12 +29,15 @@ mapdata.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h
 # Interactive sound audition, kept independent of unfinished game logic.
 sound: sndtest.tos
 
-sndtest.tos: sndtest.o psg.o music.o effects.o
-	cc68x -mshort sndtest.o psg.o music.o effects.o -o sndtest.tos
-	%rm sndtest.o psg.o music.o effects.o
+sndtest.tos: sndtest.o sndinput.o psg.o music.o effects.o
+	cc68x -mshort sndtest.o sndinput.o psg.o music.o effects.o -o sndtest.tos
+	%rm sndtest.o sndinput.o psg.o music.o effects.o
 
-sndtest.o: src\sound\sndtest.c src\sound\psg.h src\sound\music.h src\sound\effects.h src\include\types.h
+sndtest.o: src\sound\sndtest.c src\sound\psg.h src\sound\music.h src\sound\effects.h src\input\input.h src\include\types.h
 	cc68x -mshort -c src\sound\sndtest.c -o sndtest.o
+
+sndinput.o: src\input\input.c src\input\input.h src\include\types.h
+	cc68x -mshort -c src\input\input.c -o sndinput.o
 
 psg.o: src\sound\psg.c src\sound\psg.h src\include\types.h
 	cc68x -mshort -c src\sound\psg.c -o psg.o

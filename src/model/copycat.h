@@ -8,7 +8,7 @@
 
 /* THIS NEEDS HUGE CHANGES */
 typedef struct {
-    int position[2]; /* Tile coordinates: [0]=column, [1]=row. */
+    Vec2 position; /* Tile coordinates. */
     int state;
     bool moving;
     bool caught;

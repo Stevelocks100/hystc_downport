@@ -45,6 +45,8 @@ AGENTS.md
 *.TOS
 *.O
 SOUND.md
+INPUT.md
+keep_later.c
 
 #clangd
 .clangd
