@@ -21,9 +21,13 @@ Vec2 follow(Vec2 nextPos, Cat *catPtr[CATS]) {
         i++;
     };
 };
-
+/*----- Function: initCat -----
+ PURPOSE: Initializes cat coordinates, randomly rolling room and tile coordinates until valid tile found
+ INPUT: Pointer to cat stored in model, Pointer to map stored in model
+ OUTPUT: N/A
+*/
 void initCat(Cat *catPtr, Map *mapPtr){
-    while(1) {
+    while(1) {/*loops random rooms and coordinates until a valid tile is found*/
         int room = rand() % ROOM_COUNT;
         Vec2 mapCoords;
         mapCoords.y = rand() % ROOM_HEIGHT;
@@ -32,6 +36,10 @@ void initCat(Cat *catPtr, Map *mapPtr){
         mapPtr->rooms[room].room[mapCoords.y][mapCoords.x].type == NOISETRAP ) {
             catPtr->mapCoords = mapCoords;
             catPtr->roomCoords = getRoomCoords(room);
+            catPtr->found = false;
+            catPtr->moving = false;
+            catPtr->moveTimer = CAT_SPEED;
+            catPtr->lookDir = SOUTH;
             break;
         }
     }

@@ -13,6 +13,7 @@
 
 #define SPRINT_SPEED 2
 #define WALK_SPEED 1
+#define CAT_SPEED 1
 
 #define ROOM_COUNT 10
 

@@ -11,7 +11,6 @@
 typedef struct {
     Vec2 mapCoords;
     Vec2 roomCoords; /* Room column/row; tile coordinates remain local. */
-    bool shaking;
     bool found;
     bool moving;
     int moveTimer;
