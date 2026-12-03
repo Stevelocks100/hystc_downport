@@ -1,0 +1,98 @@
+#include "psg.h"
+#include "music.h"
+#include "effects.h"
+#include <osbind.h>
+#include <stdio.h>
+
+/*----- Function: get_ticks -----
+ PURPOSE: Read the protected TOS 70 Hz VBL counter in monochrome mode.
+ INPUT: None. Called by this user-mode test program, not an ISR.
+ OUTPUT: Current longword tick count.
+*/
+static UINT32 get_ticks(void)
+{
+    long previous;
+    UINT32 ticks;
+    previous = Super(0L);
+    ticks = *(volatile UINT32 *)0x462L;
+    Super(previous);
+    return ticks;
+}
+
+/*----- Function: handle_effect_key -----
+ PURPOSE: Audition every recreated effect, including the rapid footstep burst.
+ INPUT: Number key; zero stops the active effect. Other keys do nothing.
+ OUTPUT: Effect on C; music continues on A/B.
+*/
+static void handle_effect_key(int key)
+{
+    switch (key) {
+        case '1': play_toy_trap(); break;
+        case '2': play_copycat_step(); break;
+        case '3': play_copycat_roar(); break;
+        case '4': play_player_step(); break;
+        case '5': play_cat_meow(); break;
+        case '6': play_door_open(); break;
+        case '7': play_copycat_jumpscare(); break;
+        case '8': play_death_buzz(); break;
+        case '9': play_copycat_run(); break;
+        case '0': stop_effects(); break;
+    }
+}
+
+/*----- Function: handle_key -----
+ PURPOSE: Trigger individual sounds or toggle the music loop.
+ INPUT: Key byte and pointer to the audition's music switch.
+ OUTPUT: true to quit; other keys leave the program running.
+*/
+static bool handle_key(int key, bool *music_on)
+{
+    switch (key) {
+        case 'm':
+        case 'M':
+            *music_on = !*music_on;
+            if (*music_on) start_music();
+            else stop_music();
+            break;
+        case 'q':
+        case 'Q':
+        case 27: return true;
+        default: handle_effect_key(key); break;
+    }
+    return false;
+}
+
+/*----- Function: main -----
+ PURPOSE: Audition effects and looping music without running the game.
+ INPUT: 1..9=effects, 0=stop effect, M=music, Q/Escape=quit.
+ OUTPUT: Sound is stopped on exit. Run in monochrome mode for 70 Hz timing.
+*/
+int main(void)
+{
+    UINT32 previous, now, elapsed;
+    bool quit, music_on;
+    printf("YM2149 audition - use monochrome mode for 70 Hz timing\n");
+    printf("1 Toy bell   2 Copycat step   3 Copycat roar\n");
+    printf("4 Wooden step   5 Meow   6 Metal door\n");
+    printf("7 Jumpscare   8 Death buzz   9 Rapid copycat steps\n");
+    printf("0 Stop effect\n");
+    printf("M Toggle chase music (about 117 BPM)   Q or Escape Exit\n");
+    stop_sound();
+    quit = false;
+    music_on = false;
+    previous = get_ticks();
+    while (!quit) {
+        now = get_ticks();
+        elapsed = now-previous;
+        previous = now;
+        if (elapsed != 0) {
+            update_music(elapsed);
+            update_effects(elapsed);
+        }
+        if (Cconis()) quit = handle_key((int)(Crawcin() & 0xFFL),&music_on);
+    }
+    stop_music();
+    stop_effects();
+    stop_sound();
+    return 0;
+}

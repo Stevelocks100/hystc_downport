@@ -8,3 +8,22 @@ map.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\inc
 
 mapdata.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\model\mapdata.c -o mapdata.o
+
+# Interactive sound audition, kept independent of unfinished game logic.
+sound: sndtest.tos
+
+sndtest.tos: sndtest.o psg.o music.o effects.o
+	cc68x -mshort sndtest.o psg.o music.o effects.o -o sndtest.tos
+	%rm sndtest.o psg.o music.o effects.o
+
+sndtest.o: src\sound\sndtest.c src\sound\psg.h src\sound\music.h src\sound\effects.h src\include\types.h
+	cc68x -mshort -c src\sound\sndtest.c -o sndtest.o
+
+psg.o: src\sound\psg.c src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\psg.c -o psg.o
+
+music.o: src\sound\music.c src\sound\music.h src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\music.c -o music.o
+
+effects.o: src\sound\effects.c src\sound\effects.h src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\effects.c -o effects.o
