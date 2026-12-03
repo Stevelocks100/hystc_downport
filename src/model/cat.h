@@ -22,5 +22,5 @@ void wander(Cat *catPtr);
 
 Vec2 follow(Vec2 nextPos, Cat *catPtr[CATS]);
 
-Cat* initCat(Cat *catPtr, Map *mapPtr);
+void initCat(Cat *catPtr, Map *mapPtr);
 #endif

@@ -28,4 +28,11 @@ const Room *map_room_at(const Map *map, Vec2 roomCoords);
 */
 void init_map(Map *map);
 
+
+/*----- Function: getRoomCoords -----
+PURPOSE: returns roomcoords of the corresponding map index.
+INPUT: index
+OUTPUT: Vec2 roomCoords
+*/
+Vec2 getRoomCoords(int index);
 #endif

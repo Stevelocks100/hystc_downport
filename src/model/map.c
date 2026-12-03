@@ -57,4 +57,5 @@ Vec2 getRoomCoords(int index) {
             roomCoords.y = 3;
             break;
     }
+    return roomCoords;
 }
