@@ -1,5 +1,5 @@
-#ifndef PSG_H
-#define PSG_H
+#ifndef SOUNDS_H
+#define SOUNDS_H
 
 #include "effects.h"
 #include "music.h"
