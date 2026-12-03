@@ -3,6 +3,8 @@
 
 #define MUSIC_NOISE_PERIOD 18
 #define IMPACT_STEPS 8
+#define AMBIENT_NOISE_PERIOD 31
+#define AMBIENT_STEPS 64
 
 /* Plays when the player is being chased. */
 /* it just loops two notes. inspiration was Circuit's chase theme from a Minecraft mod "The Broken Script" */
@@ -13,7 +15,12 @@ static const MusicNote chase_song[] = {
     {3571,36,11}, {2530,36,11}, {3571,36,11}, {2530,36,11}
 };
 
-/* TODO: add default music. it should consist of 3 notes, hopefully mimicking wind-like sounds. */
+/* Quiet cave-like background. Each low note lasts ten seconds and fades out.
+ * The reference is CaveAmbience.ogg in source audio.
+ */
+static const MusicNote ambient_song[] = {
+    {2440,700,6}, {3030,700,6}, {3571,700,6}
+};
 
 /* Addition to the chase song. */
 static const UINT16 impact_offsets[IMPACT_STEPS] = {120,40,0,160,320,520,760,1000};
@@ -21,24 +28,47 @@ static const UINT8 impact_volumes[IMPACT_STEPS] = {15,14,12,10,8,6,4,1};
 static UINT16 impact_tuning;
 static UINT8 impact_step;
 
-static const MusicNote *song = chase_song;
-static UINT16 song_count = 16;
-static UINT32 song_ticks = 576;
+static const MusicNote *song = ambient_song;
+static UINT16 song_count = 3;
+static UINT32 song_ticks = 2100;
 static UINT16 current_note;
 static UINT16 remaining;
 static bool playing;
+static bool ambient = true;
 
 /*----- Function: tune_music_noise -----
- PURPOSE: Set the chase's shared noise period when C is not using noise.
+ PURPOSE: Set the selected song's noise period when C is not using noise.
  INPUT: Current PSG mixer and noise register.
  OUTPUT: Music noise tuning. an enabled C noise effect keeps its own tuning.
 */
 static void tune_music_noise(void)
 {
-    UINT8 mixer, tuning;
+    UINT8 mixer, tuning, target;
+    target = ambient ? AMBIENT_NOISE_PERIOD : MUSIC_NOISE_PERIOD;
     if (read_psg(7,&mixer) && (mixer & 0x20) != 0 &&
-        read_psg(6,&tuning) && tuning != MUSIC_NOISE_PERIOD)
-        set_noise(MUSIC_NOISE_PERIOD);
+        read_psg(6,&tuning) && tuning != target)
+        set_noise(target);
+}
+
+/*----- Function: apply_ambient -----
+ PURPOSE: Fade a quiet low drone, with a softer detuned layer on B.
+ INPUT: Current note and fade step.
+ OUTPUT: A/B fixed volumes and low tones; the shared envelope is untouched.
+*/
+static void apply_ambient(void)
+{
+    const MusicNote *note;
+    UINT16 tuning, fade;
+    UINT8 volume;
+    note = &song[current_note];
+    tuning = note->tuning + note->tuning/32;
+    if (tuning > 4095) tuning = 4095;
+    fade = AMBIENT_STEPS-1-impact_step;
+    volume = (UINT8)((note->volume*fade+AMBIENT_STEPS-2)/(AMBIENT_STEPS-1));
+    tune_music_noise();
+    set_tone(PSG_B,tuning);
+    set_volume(PSG_A,volume);
+    set_volume(PSG_B,volume > 2 ? volume-2 : 0);
 }
 
 /*----- Function: apply_impact -----
@@ -58,25 +88,27 @@ static void apply_impact(void)
 }
 
 /*----- Function: update_impact -----
- PURPOSE: Spread the B strike's pitch sweep and decay over the entire note.
+ PURPOSE: Advance the chase strike or the quieter ambient fade.
  INPUT: Current note duration and its remaining ticks.
  OUTPUT: B state for the current fraction of the beat.
 */
 static void update_impact(void)
 {
     const MusicNote *note;
-    UINT8 step;
+    UINT8 step, steps;
     note = &song[current_note];
     if (note->tuning == 0 || note->volume == 0) return;
-        step = (UINT8)((UINT32)(note->ticks-remaining)*IMPACT_STEPS/note->ticks);
+    steps = ambient ? AMBIENT_STEPS : IMPACT_STEPS;
+    step = (UINT8)((UINT32)(note->ticks-remaining)*steps/note->ticks);
     if (step != impact_step) {
         impact_step = step;
-        apply_impact();
+        if (ambient) apply_ambient();
+        else apply_impact();
     }
 }
 
 /*----- Function: play_note -----
- PURPOSE: Apply an A note and restart its B impact, or play a rest.
+ PURPOSE: Apply an ambient drone or chase note, or play a rest.
  INPUT: The sequencer's current note index.
  OUTPUT: A/B tone and noise, with fixed volumes.
 */
@@ -87,24 +119,24 @@ static void play_note(void)
     remaining = note->ticks;
     set_volume(PSG_A,0);
     set_volume(PSG_B,0);
+    impact_step = 0;
     enable_channel(PSG_A,note->tuning != 0,note->tuning != 0);
     enable_channel(PSG_B,note->tuning != 0 && note->volume != 0,
                           note->tuning != 0 && note->volume != 0);
-    if (note->tuning != 0) {
-        set_tone(PSG_A,note->tuning);
+    if (note->tuning == 0 || note->volume == 0) return;
+    set_tone(PSG_A,note->tuning);
+    if (ambient) apply_ambient();
+    else {
         set_volume(PSG_A,note->volume);
-        if (note->volume != 0) {
-            impact_tuning = note->tuning/2;
-            impact_step = 0;
-            apply_impact();
-        }
+        impact_tuning = note->tuning/2;
+        apply_impact();
     }
 }
 
 /*----- Function: set_music -----
  PURPOSE: Validate and select a persistent, looping note array.
  INPUT: Notes and count.
- OUTPUT: true on success, false if there's already a song.
+ OUTPUT: true on success; invalid input preserves the selected song.
 */
 bool set_music(const MusicNote *notes, UINT16 count)
 {
@@ -125,15 +157,41 @@ bool set_music(const MusicNote *notes, UINT16 count)
 }
 
 /*----- Function: start_music -----
- PURPOSE: Restart the chosen melody at its first note.
+ PURPOSE: Restart the chosen song. Ambience is selected initially.
  INPUT: None.
- OUTPUT: Channel A begins immediately with a channel B strike.
+ OUTPUT: A/B ambience or chase sound, according to the selected style.
 */
 void start_music(void)
 {
     current_note = 0;
     playing = true;
     play_note();
+}
+
+/*----- Function: start_ambient_music -----
+ PURPOSE: Start the quiet background for when the player is not being chased.
+ INPUT: None. Call on a change to the non-chase state, not every frame.
+ OUTPUT: Three fading ten-second tones loop on A/B. C effects continue.
+*/
+void start_ambient_music(void)
+{
+    stop_music();
+    ambient = true;
+    set_music(ambient_song,sizeof(ambient_song)/sizeof(ambient_song[0]));
+    start_music();
+}
+
+/*----- Function: start_chase_music -----
+ PURPOSE: Switch from ambience to the existing chase loop.
+ INPUT: None. Call when a chase starts, not every frame.
+ OUTPUT: Chase bass and impacts on A/B. C effects continue.
+*/
+void start_chase_music(void)
+{
+    stop_music();
+    ambient = false;
+    set_music(chase_song,sizeof(chase_song)/sizeof(chase_song[0]));
+    start_music();
 }
 
 /*----- Function: update_music -----

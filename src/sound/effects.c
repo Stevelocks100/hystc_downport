@@ -1,7 +1,9 @@
 #include "effects.h"
 
 /* ticks, tone period, noise period, volume, tone on, noise on, envelope shape, envelope period */
-/* features several sounds from the original game, but more or less used as reference for PSG versions.
+/* features several sounds from the original game, but more or less used as reference for PSG versions. */
+
+/* was created through the help of being able to view other information about source audio (hz, spectrogram, similar), which is why the sounds are probably significantly more complex than actually required. */
 
 /* bell cat toy. high metallic partials and three rattling strikes. */
 static const EffectStep toy_steps[] = {

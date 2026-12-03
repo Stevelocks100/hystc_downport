@@ -48,6 +48,16 @@ static void handle_effect_key(int key)
 static bool handle_key(int key, bool *music_on)
 {
     switch (key) {
+        case 'a':
+        case 'A':
+            start_ambient_music();
+            *music_on = true;
+            break;
+        case 'c':
+        case 'C':
+            start_chase_music();
+            *music_on = true;
+            break;
         case 'm':
         case 'M':
             *music_on = !*music_on;
@@ -64,7 +74,7 @@ static bool handle_key(int key, bool *music_on)
 
 /*----- Function: main -----
  PURPOSE: Audition effects and looping music without running the game.
- INPUT: 1..9=effects, 0=stop effect, M=music, Q/Escape=quit.
+ INPUT: 1..9=effects, 0=stop effect, A=ambience, C=chase, M=toggle music.
  OUTPUT: Sound is stopped on exit. Run in monochrome mode for 70 Hz timing.
 */
 int main(void)
@@ -76,7 +86,8 @@ int main(void)
     printf("4 Wooden step   5 Meow   6 Metal door\n");
     printf("7 Jumpscare   8 Death buzz   9 Rapid copycat steps\n");
     printf("0 Stop effect\n");
-    printf("M Toggle chase music (about 117 BPM)   Q or Escape Exit\n");
+    printf("A Quiet ambience   C Chase music   M Toggle music\n");
+    printf("Q or Escape Exit\n");
     stop_sound();
     quit = false;
     music_on = false;
