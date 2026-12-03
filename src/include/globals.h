@@ -29,6 +29,7 @@ typedef enum
     WEST
 } Direction;
 
-#define CATS 5
+#define CATS 8
+/* 8 instead of 5. i want rooms to have cats more often than not. */
 
 #endif

@@ -1,8 +1,9 @@
 /* Just figured it would be easier to map characters to rooms as opposed to an excessively agonizing amount of ENUMS */
 #include "map.h"
 #include "../include/types.h"
+#include "../include/globals.h"
 
-static const char room_tiles[MAP_ROOM_COUNT][ROOM_HEIGHT][ROOM_WIDTH+1] = {
+static const char room_tiles[ROOM_COUNT][ROOM_HEIGHT][ROOM_WIDTH+1] = {
     {
         "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
         "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
@@ -306,7 +307,7 @@ static void init_tile(Tile *tile, char code)
 void init_map(Map *map)
 {
     int room, row, col, terminal;
-    for (room = 0; room < MAP_ROOM_COUNT; room++) {
+    for (room = 0; room < ROOM_COUNT; room++) {
         for (row = 0; row < ROOM_HEIGHT; row++) {
             for (col = 0; col < ROOM_WIDTH; col++)
                 init_tile(&map->rooms[room].room[row][col],room_tiles[room][row][col]);
