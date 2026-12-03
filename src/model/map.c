@@ -12,3 +12,49 @@ const Room *map_room_at(const Map *map, Vec2 roomCoords)
         roomCoords.y < 0 || roomCoords.y >= 3) return 0;
     return &map->rooms[roomCoords.y * 3 + roomCoords.x];
 }
+
+Vec2 getRoomCoords(int index) {
+    Vec2 roomCoords;   
+    switch(index){
+        case 0:
+            roomCoords.x = 0;
+            roomCoords.y = 0;
+            break;
+        case 1:
+            roomCoords.x = 1;
+            roomCoords.y = 0;
+            break;
+        case 2:
+            roomCoords.x = 2;
+            roomCoords.y = 0;
+            break;
+        case 3:
+            roomCoords.x = 0;
+            roomCoords.y = 1;
+            break;
+        case 4:
+            roomCoords.x = 1;
+            roomCoords.y = 1;
+            break;
+        case 5:
+            roomCoords.x = 2;
+            roomCoords.y = 1;
+            break;
+        case 6:
+            roomCoords.x = 0;
+            roomCoords.y = 2;
+            break;
+        case 7:
+            roomCoords.x = 1;
+            roomCoords.y = 2;
+            break;
+        case 8:
+            roomCoords.x = 2;
+            roomCoords.y = 2;
+            break;
+        case 9:
+            roomCoords.x = 1;
+            roomCoords.y = 3;
+            break;
+    }
+}

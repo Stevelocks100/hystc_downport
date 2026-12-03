@@ -23,15 +23,15 @@ Vec2 follow(Vec2 nextPos, Cat *catPtr[CATS]) {
 };
 
 void initCat(Cat *catPtr, Map *mapPtr){
-    int room = rand() % ROOM_COUNT;
     while(1) {
+        int room = rand() % ROOM_COUNT;
         Vec2 mapCoords;
         mapCoords.y = rand() % ROOM_HEIGHT;
         mapCoords.x = rand() % ROOM_WIDTH;
         if(mapPtr->rooms[room].room[mapCoords.y][mapCoords.x].type == NORMAL ||
         mapPtr->rooms[room].room[mapCoords.y][mapCoords.x].type == NOISETRAP ) {
-            catPtr->mapCoords.x = mapCoords.x;
-            catPtr->mapCoords.y = mapCoords.y;
+            catPtr->mapCoords = mapCoords;
+            catPtr->roomCoords = getRoomCoords(room);
             break;
         }
     }
