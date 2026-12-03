@@ -1,0 +1,333 @@
+/* Just figured it would be easier to map characters to rooms as opposed to an excessively agonizing amount of ENUMS */
+#include "map.h"
+#include "../include/types.h"
+
+static const char room_tiles[MAP_ROOM_COUNT][ROOM_HEIGHT][ROOM_WIDTH+1] = {
+    {
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWW.........WWWSSS......WWWWWW",
+        "WWWWWWWWWWWWW.........WWWSSS......WWWWWW",
+        "WWW..........N........WWWWWWWW....WWWWWW",
+        "WWW.WWWWWWWWWW........WWWWWWWW....WWWWWW",
+        "WWW.WWWWWWWWWW........WWWWWW......WWWWWW",
+        "WWW.WWWWWWWWWW........................WW",
+        "WWW.WWWWWWWWWW..N.....................WW",
+        "WWW.WWWWWWWWWW...............WW.......WW",
+        "WWW.WWWWWWWWWW..............WWWW......WW",
+        "WWW.WWWWWWWWW.........N....WWWWWW.....WW",
+        "WWW.WWWWWWW...............WWWWWWWW....WW",
+        "WWW.WWWWWWT..............WWWWWWWWWWN..WW",
+        "WWW.WWWWWWTLRWWWWWWWWW...WWWWWWWWWW...WW",
+        "WWW..........WWWWWWWWW....WWWWWWWW....WW",
+        "WWW..........WWWWWWWWW.....WWWWWW.....WW",
+        "WWW........N.WWWWWWWWW......WWWW......WW",
+        "WWW..WWWWW...WWWWWWWWW.......WW.......WW",
+        "WWW..WWWWW...WWWWWWWWWW...N...........WW",
+        "WWW..WWWWW...WWWWWWWWWW............WWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    },
+    {
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWW...SSSWNSSSW.SSSW.SSSWWWWWWWWW",
+        "WWWWWWWWWW...SSSW.SSSW.SSSW.NSSWWWWWWWWW",
+        "WWWWWWWWWW...SSSW.SSSW.SSSW.SSSWWWWWWWWW",
+        "WWWWWWWWWW..WWWWW.WWWW.WWWW.WWWWWWWWWWWW",
+        "WWWWWWWWWW..............................",
+        "WWWWWWWWWW.N............................",
+        "WWWWWWWWWW..............................",
+        "WWWWWWWWWW..WWWW.WWWW.WWWW.WWWW..WWWWWWW",
+        "WWWWWWWWWW..WSSS.WSSN.WSSS.WSSS..WWWWWWW",
+        "WWWWWWWWWW..WSSS.WSSSSWSSS.WSSS..WWWWWWW",
+        "WWWWWWWWWW..WSSSSWSSSSWSSS.WSSN..WWWWWWW",
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWN.WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    },
+    {
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WW....................................WW",
+        "WW.....WW..........WW..........WW.....WW",
+        "WW....WWWW........WWW....N....WWWW....WW",
+        "WW...WWWWWW......WWWW........WWWWWW...WW",
+        "....WWWWWWWW....WWWWWWWW....WWWWWWWW..WW",
+        "...WWWWWWWWWWN.WWWWWWWWWW..WWWWWWWWWWNWW",
+        "...WWWWWWWWWW..WWWWWWWWWW..WWWWWWWWWW.WW",
+        "WW..WWWWWWW.....WWWWWWWW.........WWW..WW",
+        "WW...WWWW........WWWWWW..........WW...WW",
+        "WW....WWW.........WWWW.........WWW....WW",
+        "WW.....WW..........WW..........WW.....WW",
+        "WW..N.................................WW",
+        "WW....................................WW",
+        "WW....................................WW",
+        "WW..................N.................WW",
+        "WWWWWWWWWWWWWWWWWWW..WWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWW..WWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWW..WWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWW..WWWWWWWWWWWWWWWWWWW",
+    },
+    {
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWWN..WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWW..WWWWW.N..................WWWWWWWWWW",
+        "WWW..WWWWW...........N........WWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWW..........WWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWW.....WWWWWWWWWW",
+        "WWW..WWWWW...WWWWWWWWWWWW.....WWWWWWWWWW",
+        "WWW..WWWWW...WSSSSSSSWWWW.....WWWWWWWWWW",
+        "WWW..WWWWW...WSSSSSSSWWWW.....WWWWWWWWWW",
+        "WWW..WWWWW.......SSSSWWWW...........N...",
+        "WWW..WWWWW.......SSSSWWWW........N......",
+        "WWW..WWWWW...W...SSSSWWWW...WWWWWWWWWWWW",
+        "WWW..........WSSSSSSSWWWW...WWWWWWWWWWWW",
+        "WWW..........WSSSSSSSWWWW...WWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWW...WWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWW...WWWWWWWWWWWW",
+    },
+    {
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWW..........WWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWW..........WWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWW.........WWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWW........WWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWW.......WWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWW......WWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWW......................WWWWWWWWWW",
+        "WWWWWWW.......................WWWWWWWWWW",
+        "WWWWWW........................WWWWWWWWWW",
+        "WWWWW...................................",
+        "WWWWW...................................",
+        "WWWWW...................................",
+        "WWWWW...............................N...",
+        "WWWWWWW..WWWWWWWWWWWWWWWWWWWWWLRWWWW..WW",
+        "WWWWWWW..WWWWWWWWWWWWWWWWWWWWW..WTWW..WW",
+        "WWWWWWW..WWWWWWWWWWWWWWWWWW........W..WW",
+        "W........WWWWWWWWWWWWWWWWWW........W..WW",
+        ".................N......N..........W..WW",
+        ".........WW..WWWWWWWWWWWWWW........W..WW",
+        "W........WS..SWWWWWWWWWWWWW........W..WW",
+        "W.WWW....WS..SWWWWWWWWWWWWW........W..WW",
+        "WSWWW....WSSSSWWWWWWWWWWWWW........W..WW",
+        "WSWWW....WSSSSWWWWWWWWWWWWW........W..WW",
+        "WWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWWW..WW",
+    },
+    {
+        "WWWWWWWWWWWWWWWWWWW..WWWWWWWWWWWWWWWWWWW",
+        "W.................................WWWWWW",
+        "W..................N..............WWWWWW",
+        "W.................................WWWWWW",
+        "W.................................WWWWWW",
+        "W.........WWWWWWWWW...............WWWWWW",
+        "W.........WWWWWWWWWWWWWWWW........WWWWWW",
+        "W.........WWWWWWWWWWWWWWWW.....N..WWWWWW",
+        "W..N......WWWWWWWWWWWWWWWW.............W",
+        "W.........WWWWWWWWWWWWWWWW.............W",
+        ".....WWWWWWWWWWWWWWWWWWWWW.............W",
+        ".....WWWWWWWWWWWWWWWWWWWWW.............W",
+        ".....WWWWWWWWWWWWWWWWWWWWW.............W",
+        ".....WWWWWWWWWWWWWWWWWWWWW.............W",
+        "W....WWWWWWWWWWWWWW.................WWWW",
+        "W...........WWWWWWW..........N......WWWW",
+        "W...................................WWWW",
+        "W...................................WWWW",
+        "W...N.............N.................WWWW",
+        "W...................................WWWW",
+        "W...................................WWWW",
+        "W........................WWWWWWWWWWWWWWW",
+        "W........N...............WWWWWWWWWWWWWWW",
+        "W........................WWWWWWWWWWWWWWW",
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    },
+    {
+        "WWWWWWWWWWWWWWWWWWWWWWWWW...WWWWWWWWWWWW",
+        "WWWWWWWWWWW.........................WWWW",
+        "WWWWWWWWWWW.........................WWWW",
+        "WWWWWWWWWWW............N...............W",
+        "WWWWWWWWWW.............................W",
+        "WWWWWW....N............................W",
+        "WWWWWW...WWWWWWWWWWWW.WWWWWWWWWW.N.....W",
+        "WWWWWW...WWWWWWWWWWWW.W.....SSSW.......W",
+        "WWWWWW...WWWWWWWWWWWW.W.....SSSW.......W",
+        "W........WWWWWWWWWWWWNW.....WWWW........",
+        "W........WWWWWWWWWWWW.W..N..WWWW....N...",
+        "W........WWWWWWWWWWWW.......WWWW........",
+        "W...N....WWWWWWWWWWWW.W.....WWWW........",
+        "W........WWWWWWWWWWWW.W.....WWWW.......W",
+        "W........WWWWWWWWWWWW.W.....WWWW..N....W",
+        "W........WWWWWWWWWWWW.WWWWWWWWWW.......W",
+        "W......N.WWWWWWWWWWWW.WWWWWWWWWW.......W",
+        "W......................................W",
+        "W..........................N...........W",
+        "WW...WWWWWWWWWWSWWWWWWWWWWWW.WWWWWWWWWWW",
+        "WWWSSWWWWWWWWWWSS............WWWWWWWWWWW",
+        "WWWWSWWWWWWWWWWWW............WWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWW............WWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    },
+    {
+        "WWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWWW..WW",
+        "W.......SSSSW.............WWWWWWWWWW..WW",
+        "W.......SSSSW.............WWWWWWWWWW..WW",
+        "W.......SSSSW.............WWWWWWWWWW..WW",
+        "W......WWWWWW.............WWWWWWWWWW..WW",
+        "W.N..N......W.............WWWWWWWWWW..WW",
+        "W...........W.............WWWWWWWWWW..WW",
+        "W........N..W...N.........WWWWWWWWWW..WW",
+        "W...........W........N....WWWWWWWWWW..WW",
+        "............W.............WWWWWWWWWW..WW",
+        "......N.....W.............WWWWTWWWWWN.WW",
+        "......................................WW",
+        "......................................WW",
+        "WWWWWWWWWWWWW........N..WWWWWWW..WWWWWWW",
+        "WWWWWWWWWWWWW...........WWWWWWW..WWWWWWW",
+        "WWWWWWWWWWWWW...........WWWWWWW..WWWWWWW",
+        "WWWWWWWWWWWWW...........WWWWWWWLRWWWWWWW",
+        "WWWWWWWWWWWWW...........WWWWWWW..WWWWWWW",
+        "WWWWWWWWWWWWW...........WWWWWWW..WWWWWWW",
+        "WWWWWWWWWWWWW....N......WWWWWWW..WWWWWWW",
+        "WWWWWWWWWWWWW...........................",
+        "WWWWWWWWWWWWW..............N............",
+        "WWWWWWWWWWWWW...........WWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWW...........WWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWW",
+    },
+    {
+        "WWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "W......................................W",
+        "W......................N...............W",
+        "W......................................W",
+        "W......................................W",
+        "W...............................N......W",
+        "W......WWWWWWWWWWWWWWWWWWWWWWWWW...N...W",
+        "W...N..WWWWWWWWWWWWWWWWWWWWWWWWW.......W",
+        "W......WWWWWWWWWWWWWWWWWWWWWWWWW.......W",
+        "WWWLRWWWWWWWWWWWWWWWWWWWWWWWWWWW.......W",
+        "W......WWWWWWWWWWWWWWWWWWWWWWWWW.......W",
+        "W......WWWWWWWSSSSSS....WWWWWWWW.......W",
+        "WN.....WWWWWWWSSSSSS....WWWWWWWW....N..W",
+        "W......WWWWWWWWWWWWW....WWWWWWWW.......W",
+        "W....N.WWWWWWWWWWWWW....WWWWWWWW.......W",
+        "W......WWWWWWWWWWWWW....WWWWWWWW.......W",
+        "W......WWTWWWWWWWWWW....WWWWWWWW.......W",
+        "W..............................N.......W",
+        "W............N.........................W",
+        "W......................................W",
+        "...N.....................N.............W",
+        ".........N......................N......W",
+        "W......................................W",
+        "W......................................W",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    },
+    {
+        "WWWWWWWWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW....WWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW....WWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW...BWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW....WWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW....WWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWW..WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWLRWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWW........T.......WWWWWWWWWWWW",
+        "WWWWWWWWWWWW................WWWWWWWWWWWW",
+        "WWWWWWWWWWWW................WWWWWWWWWWWW",
+        "WWWWWWWWWWWW................WWWWWWWWWWWW",
+        "WWWWWWWWWWWW................WWWWWWWWWWWW",
+        "WWWWWWWWWWWW................WWWWWWWWWWWW",
+        "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
+        "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
+        "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
+        "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
+        "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+    },
+};
+
+/*----- Function: init_tile -----
+ PURPOSE: Decode a tile character definition into the existing model representation.
+ INPUT: Destination tile and encoded tile character.
+ OUTPUT: Tile type and explicit door half. Exits remain ordinary floor.
+*/
+static void init_tile(Tile *tile, char code)
+{
+    tile->doorHalf = code == 'R' ? DOOR_RIGHT : DOOR_LEFT;
+    switch (code) {
+        case 'W': tile->type = WALL; break;
+        case 'N': tile->type = NOISETRAP; break;
+        case 'L':
+        case 'R': tile->type = CLOSEDDOOR; break;
+        case 'T': tile->type = TERMINAL1; break;
+        case 'U': tile->type = TERMINAL2; break;
+        case 'B': tile->type = DISPOSALBIN; break;
+        case 'S': tile->type = SAFE; break;
+        case 'E': tile->type = ELEVATOR; break;
+        default: tile->type = NORMAL; break;
+    }
+}
+
+/*----- Function: init_map -----
+ PURPOSE: Populate all ten rooms using the spreadsheet as reference.
+ INPUT: Destination map, where only one should exist.
+ OUTPUT: Tile grids, reset terminal state and terminal-to-door pointers.
+         Reinitializing restores closed doors.
+*/
+void init_map(Map *map)
+{
+    int room, row, col, terminal;
+    for (room = 0; room < MAP_ROOM_COUNT; room++) {
+        for (row = 0; row < ROOM_HEIGHT; row++) {
+            for (col = 0; col < ROOM_WIDTH; col++)
+                init_tile(&map->rooms[room].room[row][col],room_tiles[room][row][col]);
+        }
+        map->rooms[room].bin.reserved = 0;
+        for (terminal = 0; terminal < 2; terminal++) {
+            map->rooms[room].terminals[terminal].progress = 0;
+            map->rooms[room].terminals[terminal].doors[0] = 0;
+            map->rooms[room].terminals[terminal].doors[1] = 0;
+        }
+    }
+
+    /* just easier to hardcode to link the terminals to specific doors */
+    map->rooms[0].terminals[0].doors[0] = &map->rooms[0].room[16][11];
+    map->rooms[0].terminals[0].doors[1] = &map->rooms[0].room[16][12];
+    map->rooms[4].terminals[0].doors[0] = &map->rooms[4].room[14][30];
+    map->rooms[4].terminals[0].doors[1] = &map->rooms[4].room[14][31];
+    map->rooms[7].terminals[0].doors[0] = &map->rooms[7].room[16][31];
+    map->rooms[7].terminals[0].doors[1] = &map->rooms[7].room[16][32];
+    map->rooms[8].terminals[0].doors[0] = &map->rooms[8].room[9][3];
+    map->rooms[8].terminals[0].doors[1] = &map->rooms[8].room[9][4];
+    map->rooms[9].terminals[0].doors[0] = &map->rooms[9].room[8][16];
+    map->rooms[9].terminals[0].doors[1] = &map->rooms[9].room[8][17];
+}

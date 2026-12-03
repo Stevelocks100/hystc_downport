@@ -3,6 +3,7 @@
 
 #include "room.h"
 #include "vec2.h"
+#include "../include/types.h"
 
 #define MAP_ROOM_COUNT 10
 
@@ -19,5 +20,13 @@ typedef struct {
  OUTPUT: Pointer to the selected room, or zero if no room exists there.
 */
 const Room *map_room_at(const Map *map, Vec2 roomCoords);
+
+/*----- Function: init_map -----
+ PURPOSE: Populate all ten rooms using the spreadsheet as reference.
+ INPUT: Destination map, where only one should exist.
+ OUTPUT: Tile grids, reset terminal state and terminal-to-door pointers.
+         Reinitializing restores closed doors.
+*/
+void init_map(Map *map);
 
 #endif
