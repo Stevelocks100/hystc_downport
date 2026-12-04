@@ -4,7 +4,7 @@
 /*must be called after sprint_request*/
 /*called every tick by game loop*/
 /*player.moving must be set each tick depending on input*/
-void movement_request(Direction moveDir, Player *playerPtr, Room *roomPtr)
+void movement_request(bool moving, Direction moveDir, Player *playerPtr, Room *roomPtr)
 {
     if (moveDir != playerPtr->lookDir) /*reduces speed if movement penalty*/
         playerPtr->speed -= LOOKING_PENALTY;
@@ -47,9 +47,9 @@ void movement_request(Direction moveDir, Player *playerPtr, Room *roomPtr)
 };
 /*check every tick for shift input in game loop*/
 /*needs to be called before movement_request because it subtracts look penalty from player.speed*/
-void sprint_request(Player *playerPtr)
+void sprint_request(Player *playerPtr, bool sprint)
 {
-    if (can_run(playerPtr->staminaBar))
+    if (can_run(playerPtr->staminaBar) && sprint)
         playerPtr->speed = SPRINT_SPEED;
     else
         playerPtr->speed = WALK_SPEED;
@@ -71,17 +71,13 @@ void interact_request(Player *playerPtr, Cat *catPtr, Room *roomPtr)
     };
     return;
 
-    switch (roomPtr->room[playerPtr->mapCoords.y][playerPtr->mapCoords.x].type)
-    {
-    case DISPOSALBIN:
+    switch (roomPtr->room[playerPtr->mapCoords.y][playerPtr->mapCoords.x].type) {
+        case DISPOSALBIN:
         /*TODO implement disposal bin*/
-        break;
-    case TERMINAL1:
-        updateProgress(roomPtr->terminals[0]);
-        break;
-    case TERMINAL2:
-        updateProgress(roomPtr->terminals[1]);
-        break;
+            break;
+        case TERMINAL:
+            updateProgress(roomPtr->terminals[0]);
+            break;
     };
 };
 
