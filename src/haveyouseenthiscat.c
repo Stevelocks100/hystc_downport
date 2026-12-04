@@ -3,11 +3,7 @@
 #include "model/model.h"
 
 int main() {
-    /*TODO function to populate map*/
-
-    /* TODO initialize models*/
     Model model = {
-        /*player initialize*/
         { 0 },
         { 0 },
         { 0 },
@@ -23,11 +19,21 @@ int main() {
 
     /*Initialize player*/
     initPlayer(&model.player);
-    int i = 0;                                      /*Disperses Cats*/
+    model.stamBar = model.player.staminaBar;
+
+    /*Initalize cats, disperses across map*/
+    int i = 0;
     while(i < CATS){
         initCat(&(model.cats[i]), &(model.map));
         i++;
     }
+
+    /*Init Copycat*/
+    initCopyCat(&model.copycat, &model.map);
+
+    /*TODO implement disposal bins*/
+    /*TODO implement GameOver screen initialization*/
+
     
 
     /*TODO Draw main menu/splash screen*/
