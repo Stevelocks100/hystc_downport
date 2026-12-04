@@ -3,10 +3,8 @@
 
 #include "../include/types.h"
 #include "../render/raster.h"
-#include <math.h>
 #include "./vec2.h"
 
-/* math needed for min/max */
 
 /* for simplicity, position is the top left. */
 /* should be drawn as a regular rectangle, with black surrounding it (using clear region as interior) */
@@ -28,7 +26,7 @@ typedef struct
 
 void draw_staminabar(UINT8 *base, StaminaBar stamBar);
 
-void init_staminabar(StaminaBar stamBar);
+void init_staminabar(StaminaBar *stamBar);
 
 void tick_staminabar(StaminaBar stamBar, bool active);
 

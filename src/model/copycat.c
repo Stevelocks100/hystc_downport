@@ -1,14 +1,14 @@
 #include "copycat.h"
+#include <stdlib.h>
 
 void initCopyCat(CopyCat *copycatPtr, Map *mapPtr){
-        
+    int room;
     copycatPtr->roomCoords.x = rand() % 3;
     copycatPtr->roomCoords.y = 0;
     copycatPtr->caught = false;
     copycatPtr->render = false;
     copycatPtr->lookDir = SOUTH;
 
-    int room;
     switch(copycatPtr->roomCoords.x){
         case 0:
             room = 0;

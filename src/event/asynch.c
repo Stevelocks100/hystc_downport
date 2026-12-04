@@ -6,13 +6,14 @@
 /*player.moving must be set each tick depending on input*/
 void movement_request(bool moving, Direction moveDir, Player *playerPtr, Room *roomPtr)
 {
+    Vec2 moveVector; /*setting movement vector*/
     if (moveDir != playerPtr->lookDir) /*reduces speed if movement penalty*/
         playerPtr->speed -= LOOKING_PENALTY;
 
     if (!playerPtr->moving) /*resets move_timer if not moving*/
         playerPtr->move_timer = playerPtr->speed;
 
-    Vec2 moveVector; /*setting movement vector*/
+    playerPtr->moving = moving;
     switch (moveDir)
     {
     case NORTH:
@@ -44,7 +45,7 @@ void movement_request(bool moving, Direction moveDir, Player *playerPtr, Room *r
     return;
 
     playerPtr->move_timer -= 1;
-};
+}
 /*check every tick for shift input in game loop*/
 /*needs to be called before movement_request because it subtracts look penalty from player.speed*/
 void sprint_request(Player *playerPtr, bool sprint)
@@ -53,13 +54,13 @@ void sprint_request(Player *playerPtr, bool sprint)
         playerPtr->speed = SPRINT_SPEED;
     else
         playerPtr->speed = WALK_SPEED;
-};
+}
 
 /*called in game loop if q depressed*/
 void flashlight_toggle_request(Player *playerPtr)
 {
     playerPtr->flashlight = !playerPtr->flashlight;
-};
+}
 
 /*set catPtr = NULL in main game loop if no cat on tile*/
 void interact_request(Player *playerPtr, Cat *catPtr, Room *roomPtr)
@@ -76,10 +77,10 @@ void interact_request(Player *playerPtr, Cat *catPtr, Room *roomPtr)
         /*TODO implement disposal bin*/
             break;
         case TERMINAL:
-            updateProgress(roomPtr->terminals[0]);
+            updateTermProgress(&roomPtr->terminals[0]);
             break;
     };
-};
+}
 
 void look_dir_request(Player *playerPtr, bool right)
 {
@@ -126,4 +127,4 @@ void look_dir_request(Player *playerPtr, bool right)
         }
         break;
     };
-};
+}

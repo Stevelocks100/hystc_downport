@@ -11,14 +11,15 @@ void draw_staminabar(UINT8 *base, StaminaBar stamBar)
     }
 }
 
-void init_staminabar(StaminaBar stamBar)
+void init_staminabar(StaminaBar *stamBar)
 {
     /* to fill the variables */
-    stamBar.stamina = 100;
-    stamBar.staminaTotal = 100;
-    stamBar.position = {x:0,y:0};
-    stamBar.height = 5;
-    stamBar.cooldown = 0;
+    stamBar->stamina = 100;
+    stamBar->staminaTotal = 100;
+    stamBar->position.x = 0;
+    stamBar->position.y = 0;
+    stamBar->height = 5;
+    stamBar->cooldown = 0;
 }
 
 void tick_staminabar(StaminaBar stamBar, bool active)
@@ -27,7 +28,8 @@ void tick_staminabar(StaminaBar stamBar, bool active)
     {
         stamBar.cooldown = 70;
         /* assuming it's 70 ticks per second (TPS) */
-        stamBar.stamina = max(0, stamBar.stamina - 1);
+        if (stamBar.stamina > 0)
+            stamBar.stamina--;
     }
     else
     {
@@ -39,7 +41,8 @@ void tick_staminabar(StaminaBar stamBar, bool active)
         else
         {
             /* regen stamina. */
-            stamBar.stamina = min(stamBar.staminaTotal, stamBar.stamina + 1);
+            if (stamBar.stamina < stamBar.staminaTotal)
+                stamBar.stamina++;
         }
     }
 }

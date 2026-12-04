@@ -75,8 +75,7 @@ static int tile_sprite(const Tile *tile)
         return tile->doorHalf == DOOR_RIGHT ? SPR_DOOR_RIGHT : SPR_DOOR_LEFT;
     case OPENDOOR:
         return tile->doorHalf == DOOR_RIGHT ? SPR_OPEN_RIGHT : SPR_OPEN_LEFT;
-    case TERMINAL1:
-    case TERMINAL2:
+    case TERMINAL:
         return SPR_TERMINAL;
     case DISPOSALBIN:
         return SPR_BIN;

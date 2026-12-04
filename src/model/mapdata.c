@@ -289,8 +289,8 @@ static void init_tile(Tile *tile, char code)
         case 'N': tile->type = NOISETRAP; break;
         case 'L':
         case 'R': tile->type = CLOSEDDOOR; break;
-        case 'T': tile->type = TERMINAL1; break;
-        case 'U': tile->type = TERMINAL2; break;
+        case 'T':
+        case 'U': tile->type = TERMINAL; break;
         case 'B': tile->type = DISPOSALBIN; break;
         case 'S': tile->type = SAFE; break;
         case 'E': tile->type = ELEVATOR; break;

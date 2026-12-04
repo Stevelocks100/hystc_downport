@@ -174,7 +174,7 @@ void shutdown_input(void)
  INPUT: true enables the click, false disables it. Called in user mode.
  OUTPUT: Previous click setting, for restoration when this test exits.
 */
-static bool set_keysound(bool enabled)
+bool set_keysound(bool enabled)
 {
     volatile UINT8 *conterm;
     long previous;

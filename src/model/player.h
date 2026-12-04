@@ -22,6 +22,7 @@ typedef struct {
     int speed;
     int move_timer;
     Direction lastMoveDir;
+    bool moving;
 }Player;
 
 void movePlayer(Vec2 vec, Player* playerPtr, Room* roomPtr);
@@ -36,20 +37,4 @@ void flashToggle(Player* player);
  OUTPUT: N/A
 */
 void initPlayer(Player *playerPtr);
-void initPlayer(Player *playerPtr) {
-    playerPtr->mapCoords.x = 22;
-    playerPtr->mapCoords.y = 12;
-    playerPtr->roomCoords.x = 1;
-    playerPtr->roomCoords.y = 3;
-    int i = 0;
-    while(i < CATS){
-        playerPtr->playerCats[i] = NULL;
-    };
-    init_staminabar(playerPtr->staminaBar);
-    playerPtr->lookDir = NORTH;
-    playerPtr->safe = false;
-    playerPtr->speed = WALK_SPEED;
-    playerPtr->move_timer = playerPtr->speed;
-    Direction lastMoveDir = NORTH;
-}
 #endif

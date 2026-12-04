@@ -2,18 +2,98 @@ all: hystc.tos
 
 game: hystc.tos
 
-hystc.tos: hystc.o input.o
-	cc68x -mshort hystc.o input.o -o hystc.tos
-	%rm hystc.o input.o
+hystc.tos: hystc.o input.o gn.o gr.o gs.o gd.o gp.o gm.o ge.o pl.o ca.o ct.o st.o ma.o wd.o ae.o ce.o te.o
+	cc68x -mshort hystc.o input.o gn.o gr.o gs.o gd.o gp.o gm.o ge.o pl.o ca.o ct.o st.o ma.o wd.o ae.o ce.o te.o -o hystc.tos
+	%rm hystc.o input.o gn.o gr.o gs.o gd.o gp.o gm.o ge.o pl.o ca.o ct.o st.o ma.o wd.o ae.o ce.o te.o
 
-hystc.o: src\hystc.c src\input\input.h src\include\types.h
+hystc.o: src\hystc.c src\menu.h src\model\model.h src\model\player.h src\input\input.h src\event\asynch.h src\include\types.h
 	cc68x -mshort -c src\hystc.c -o hystc.o
 
 input.o: src\input\input.c src\input\input.h src\include\types.h
 	cc68x -mshort -c src\input\input.c -o input.o
 
-splash.o: src\render\splash.c src\render\splash.h src\include\types.h
-	cc68x -mshort -O -c src\render\splash.c -o splash.o
+# Game objects are separate from test objects; link tails must fit 126 bytes.
+gn.o: src\menu.c src\menu.h src\input\input.h src\render\raster.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\menu.c -o gn.o
+
+gr.o: src\render\raster.c src\render\raster.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\render\raster.c -o gr.o
+
+gs.o: src\render\splash.c src\render\splash.h src\include\types.h
+	cc68x -mshort -c src\render\splash.c -o gs.o
+
+gd.o: src\render\spldata.s
+	cc68x -mshort -c src\render\spldata.s -o gd.o
+
+gp.o: src\sound\psg.c src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\psg.c -o gp.o
+
+gm.o: src\sound\music.c src\sound\music.h src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\music.c -o gm.o
+
+ge.o: src\sound\effects.c src\sound\effects.h src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\effects.c -o ge.o
+
+pl.o: src\model\player.c src\model\player.h src\model\stamina.h src\model\cat.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\model\player.c -o pl.o
+
+ca.o: src\model\cat.c src\model\cat.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\model\cat.c -o ca.o
+
+ct.o: src\model\copycat.c src\model\copycat.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\model\copycat.c -o ct.o
+
+st.o: src\model\stamina.c src\model\stamina.h src\render\raster.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\model\stamina.c -o st.o
+
+ma.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\model\map.c -o ma.o
+
+wd.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\model\mapdata.c -o wd.o
+
+ae.o: src\event\asynch.c src\event\asynch.h src\model\player.h src\model\stamina.h src\model\terminal.h src\model\tile.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\event\asynch.c -o ae.o
+
+ce.o: src\event\cond.c src\event\cond.h src\model\terminal.h src\model\tile.h
+	cc68x -mshort -c src\event\cond.c -o ce.o
+
+te.o: src\model\terminal.c src\model\terminal.h src\event\cond.h src\model\tile.h src\include\globals.h
+	cc68x -mshort -c src\model\terminal.c -o te.o
+
+# Standalone title menu; short object names keep the link within the TOS tail.
+menu: menutest.tos
+
+menutest.tos: mt.o mn.o mi.o mr.o ms.o md.o mp.o mm.o me.o
+	cc68x -mshort mt.o mn.o mi.o mr.o ms.o md.o mp.o mm.o me.o -o menutest.tos
+	%rm mt.o mn.o mi.o mr.o ms.o md.o mp.o mm.o me.o
+
+mt.o: src\menutest.c src\menu.h src\input\input.h src\render\raster.h src\sound\psg.h src\sound\music.h src\sound\effects.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\menutest.c -o mt.o
+
+mn.o: src\menu.c src\menu.h src\input\input.h src\render\raster.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\menu.c -o mn.o
+
+mi.o: src\input\input.c src\input\input.h src\include\types.h
+	cc68x -mshort -c src\input\input.c -o mi.o
+
+mr.o: src\render\raster.c src\render\raster.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\render\raster.c -o mr.o
+
+ms.o: src\render\splash.c src\render\splash.h src\include\types.h
+	cc68x -mshort -c src\render\splash.c -o ms.o
+
+md.o: src\render\spldata.s
+	cc68x -mshort -c src\render\spldata.s -o md.o
+
+mp.o: src\sound\psg.c src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\psg.c -o mp.o
+
+mm.o: src\sound\music.c src\sound\music.h src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\music.c -o mm.o
+
+me.o: src\sound\effects.c src\sound\effects.h src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\effects.c -o me.o
 
 test: rasttest.tos
 

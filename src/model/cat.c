@@ -2,7 +2,7 @@
 
 void wander(Cat *catPtr) {
     
-};
+}
 
 Vec2 follow(Vec2 nextPos, Cat *catPtr[CATS]) {
     int i = 0;
@@ -20,7 +20,8 @@ Vec2 follow(Vec2 nextPos, Cat *catPtr[CATS]) {
         nextPos.y = lastPos.y;
         i++;
     };
-};
+    return nextPos;
+}
 /*----- Function: initCat -----
  PURPOSE: Initializes cat coordinates, randomly rolling room and tile coordinates until valid tile found
  INPUT: Pointer to cat stored in model, Pointer to map stored in model
@@ -43,4 +44,4 @@ void initCat(Cat *catPtr, Map *mapPtr){
             break;
         }
     }
-};
+}
