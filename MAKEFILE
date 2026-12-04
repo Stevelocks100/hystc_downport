@@ -17,7 +17,7 @@ gn.o: src\menu.c src\menu.h src\input\input.h src\render\raster.h src\render\spl
 	cc68x -mshort -c src\menu.c -o gn.o
 
 gr.o: src\render\raster.c src\render\raster.h src\include\globals.h src\include\types.h
-	cc68x -mshort -c src\render\raster.c -o gr.o
+	cc68x -mshort -O -c src\render\raster.c -o gr.o
 
 gs.o: src\render\splash.c src\render\splash.h src\include\types.h
 	cc68x -mshort -c src\render\splash.c -o gs.o
@@ -78,7 +78,7 @@ mi.o: src\input\input.c src\input\input.h src\include\types.h
 	cc68x -mshort -c src\input\input.c -o mi.o
 
 mr.o: src\render\raster.c src\render\raster.h src\include\globals.h src\include\types.h
-	cc68x -mshort -c src\render\raster.c -o mr.o
+	cc68x -mshort -O -c src\render\raster.c -o mr.o
 
 ms.o: src\render\splash.c src\render\splash.h src\include\types.h
 	cc68x -mshort -c src\render\splash.c -o ms.o
@@ -98,7 +98,7 @@ me.o: src\sound\effects.c src\sound\effects.h src\sound\psg.h src\include\types.
 test: rasttest.tos
 
 rasttest.tos: src\render\tests.c src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
-	cc68x -mshort src\render\tests.c src\render\raster.c -o rasttest.tos
+	cc68x -mshort -O src\render\tests.c src\render\raster.c -o rasttest.tos
 
 map.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\model\map.c -o map.o

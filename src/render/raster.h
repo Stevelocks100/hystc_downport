@@ -197,6 +197,8 @@ void plot_character(UINT8 *base, const UINT8 *font, int row, int col, char ch);
 void plot_string(UINT8 *base, const UINT8 *font, int row, int col, const char *text);
 
 /* Bitmaps replace visible zero/one pixels and preserve surrounding pixels.
+ * Byte-aligned 16/32-bit bitmaps use direct row copies when fully on screen
+ * horizontally. Odd destinations use bytes to avoid 68000 alignment faults.
  * Glyphs use TOS layout: font[ASCII + 256 * glyph_row].
  * Lines include both endpoints. Triangles draw exactly height rows.
  * Callers provide valid source/destination storage, not NULL pointers.

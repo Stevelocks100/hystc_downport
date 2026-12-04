@@ -6,7 +6,7 @@ typedef struct {
 
 /*----- Function: clip_region -----
 
- PURPOSE: Clip a rectangular area before calculating any frame buffer addresses.
+ PURPOSE: Clip a rectangar area before calcating any frame buffer addresses.
  INPUT: Position and dimensions: updated in place to the visible intersection.
  OUTPUT: true if a nonempty area remains, otherwise false.
 
@@ -35,7 +35,7 @@ static bool clip_region(int *row, int *col, UINT16 *length, UINT16 *width)
 
  PURPOSE: Find visible source rows without changing the source bitmap's origin.
  INPUT: Destination coordinates, bitmap width and height, output row pointers.
- OUTPUT: true if visible; first/last delimit the source rows to read.
+ OUTPUT: true if visible.
 
 */
 static bool clip_bitmap_rows(int row, int col, int width, UINT16 height,
@@ -66,9 +66,9 @@ static bool clip_bounds(Bounds *b)
 
 /*----- Function: byte_offset -----
 
- PURPOSE: Calculate a frame buffer byte offset.
- INPUT: Row and column: must already be on screen.
- OUTPUT: Byte offset from base; at most 31999.
+ PURPOSE: Calcate a frame buffer byte offset.
+ INPUT: Row and column, which must already be on screen.
+ OUTPUT: Byte offset from base must be less than 32000.
 
 */
 static int byte_offset(int row, int col)
@@ -76,39 +76,126 @@ static int byte_offset(int row, int col)
     return (row << 6) + (row << 4) + (col >> 3);
 }
 
+/*----- Function: fill_bytes -----
+
+ PURPOSE: Fill complete bytes longs.
+ INPUT: Destination, byte count and set/clear flag.
+ OUTPUT: Black or white bytes. An odd starting byte is handled separately.
+
+*/
+static void fill_bytes(UINT8 *base, UINT16 count, bool set)
+{
+    UINT32 *words;
+    UINT32 pixels;
+    if (count == 0) return;
+    pixels = set ? 0xFFFFFFFF : 0;
+    if (count != 0 && ((unsigned long)base & 1)) {
+        *base++ = (UINT8)pixels;
+        count--;
+    }
+    words = (UINT32 *)base;
+    while (count >= 16) {
+        *words++ = pixels;
+        *words++ = pixels;
+        *words++ = pixels;
+        *words++ = pixels;
+        count -= 16;
+    }
+    while (count >= 4) {
+        *words++ = pixels;
+        count -= 4;
+    }
+    base = (UINT8 *)words;
+    while (count != 0) {
+        *base++ = (UINT8)pixels;
+        count--;
+    }
+}
+
+/*----- Function: fill_rows -----
+
+ PURPOSE: Fill clipped rows without testing every interior byte for edges.
+ INPUT: First destination byte, row count, byte width, edge masks and colour.
+ OUTPUT: Interior bytes replaced. neighbouring pixels in edge bytes are preserved.
+
+*/
+static void fill_rows(UINT8 *base, UINT16 rows, UINT16 bytes,
+                      UINT8 first, UINT8 last, bool set)
+{
+    if (bytes == 1) {
+        first &= last;
+        do {
+            if (set) *base |= first;
+            else *base &= (UINT8)~first;
+            base += SCREEN_WIDTH_BYTES;
+        } while (--rows != 0);
+    } else if (first == 0xFF && last == 0xFF) {
+        do {
+            fill_bytes(base,bytes,set);
+            base += SCREEN_WIDTH_BYTES;
+        } while (--rows != 0);
+    } else {
+        do {
+            if (set) {
+                base[0] |= first;
+                base[bytes-1] |= last;
+            } else {
+                base[0] &= (UINT8)~first;
+                base[bytes-1] &= (UINT8)~last;
+            }
+            fill_bytes(base+1,(UINT16)(bytes-2),set);
+            base += SCREEN_WIDTH_BYTES;
+        } while (--rows != 0);
+    }
+}
+
+/*----- Function: fill_region -----
+
+ PURPOSE: Clip once and prepare masks shared by all rows of a filled region.
+ INPUT: Screen base, top left, dimensions and set/clear flag.
+ OUTPUT: Filled rectangle.
+
+*/
+static void fill_region(UINT8 *base, int row, int col, UINT16 length,
+                        UINT16 width, bool set)
+{
+    int first, last;
+    UINT8 mask1, mask2;
+    if (!clip_region(&row,&col,&length,&width)) return;
+    base += byte_offset(row,col);
+    if (col == 0 && width == SCREEN_WIDTH) {
+        fill_bytes(base,(UINT16)(length*SCREEN_WIDTH_BYTES),set);
+        return;
+    }
+    first = col >> 3;
+    last = (col+width-1) >> 3;
+    mask1 = (UINT8)(0xFFU >> (col & 7));
+    mask2 = (UINT8)(0xFFU << (7-((col+width-1) & 7)));
+    fill_rows(base,length,(UINT16)(last-first+1),mask1,mask2,set);
+}
+
 /*----- Function: write_span -----
 
  PURPOSE: Set or clear a clipped horizontal span.
  INPUT: Base, row, left/right exclusive bounds, and set/clear flag.
- OUTPUT: None. Pixels outside the span are preserved.
+ OUTPUT: None.
 
 */
 static void write_span(UINT8 *base, long row, long left, long right, bool set)
 {
-    int first, last, j;
-    UINT8 mask;
     if (row < 0 || row >= SCREEN_HEIGHT || right <= 0 || left >= SCREEN_WIDTH)
         return;
     if (left < 0) left = 0;
     if (right > SCREEN_WIDTH) right = SCREEN_WIDTH;
     if (left >= right) return;
-    first = (int)left >> 3;
-    last = ((int)right - 1) >> 3;
-    base += byte_offset((int)row, 0);
-    for (j = first; j <= last; j++) {
-        mask = 0xFF;
-        if (j == first) mask &= (UINT8)(0xFFU >> ((int)left & 7));
-        if (j == last) mask &= (UINT8)(0xFFU << (7 - (((int)right - 1) & 7)));
-        if (set) base[j] |= mask;
-        else base[j] &= (UINT8)~mask;
-    }
+    fill_region(base,(int)row,(int)left,1,(UINT16)(right-left),set);
 }
 
 /*----- Function: magnitude -----
 
- PURPOSE: Return the magnitude of a coordinate difference.
- INPUT: Value: signed difference, no larger than 65535 in magnitude.
- OUTPUT: Nonnegative magnitude, represented as long.
+ PURPOSE: It's just abs()
+ INPUT: Value: signed difference, no larger than +-65535.
+ OUTPUT: Non-negative long magnitude.
 
 */
 static long magnitude(long value)
@@ -126,8 +213,7 @@ static long magnitude(long value)
 */
 void clear_screen(UINT8 *base)
 {
-    int i;
-    for (i = 0; i < BYTES_PER_SCREEN; i++) base[i] = 0;
+    fill_bytes(base,BYTES_PER_SCREEN,false);
 }
 
 /*----- Function: clear_region -----
@@ -144,49 +230,7 @@ void clear_screen(UINT8 *base)
 */
 void clear_region(UINT8 *base, int row, int col, UINT16 length, UINT16 width)
 {
-    int byte1;
-    int byte2;
-    int bit1;
-    int bit2;
-    int i;
-    int j; /* loop vars */
-    UINT8 mask;
-
-    if (!clip_region(&row, &col, &length, &width))
-        return;
-
-
-    if (length == 0 || width == 0)
-    {
-        return; /* if the size happens to be 0, don't make it do anything */
-    }
-
-    byte1 = col >> 3;
-    byte2 = (col + width - 1) >> 3; /* first/last byte */
-
-    bit1 = col & 7;
-    bit2 = (col + width - 1) & 7; /* first/last bit */
-
-
-    for (i = row; i < row + (int)length; i++) {
-        for (j = byte1; j <= byte2; j++) {
-            if (byte1 == byte2) {
-                mask = (UINT8)((0xFF >> bit1) & (0xFF << (7 - bit2)));
-                *(base + i * SCREEN_WIDTH_BYTES + j) &= (UINT8)~mask;
-            } else if (j == byte1) {
-                mask = (UINT8)(0xFF >> bit1);
-                *(base + i * SCREEN_WIDTH_BYTES + j) &= (UINT8)~mask;
-            } else if (j == byte2) {
-                mask = (UINT8)(0xFF << (7 - bit2));
-                *(base + i * SCREEN_WIDTH_BYTES + j) &= (UINT8)~mask;
-            } else {
-                *(base + i * SCREEN_WIDTH_BYTES + j) = 0;
-            }
-
-            /* essentially if it's an edge byte, do NOT wipe the whole thing. */
-            /* accomplish this by cutting bits off a UINT8 then doing inverse of that */
-        }
-    }
+    fill_region(base,row,col,length,width,false);
 }
 
 /*----- Function: plot_pixel -----
@@ -219,55 +263,7 @@ void plot_pixel(UINT8 *base, int row, int col)
 */
 void plot_horizontal_line(UINT8 *base, int row, int col, UINT16 length)
 {
-    int byte1;
-    int byte2; /* first/last byte */
-    int bit1;
-    int bit2; /* first/last bit */
-    int j; /* loop vars */
-    UINT8 mask;
-    UINT16 rows = 1;
-
-    if (!clip_region(&row, &col, &rows, &length))
-        return;
-
-    byte1 = col >> 3;
-    byte2 = (col + length - 1) >> 3;
-    bit1 = col & 7;
-    bit2 = (col + length - 1) & 7;
-
-    if (length == 0)
-    {
-        return; /* if the size happens to be 0, don't make it do anything */
-    }
-
-    /* it's basically the same as clear region, except that it will be doing it for one row. */
-
-    for (j = byte1; j <= byte2; j++)
-    {
-        if (byte1 == byte2)
-        {
-            mask = (UINT8)((0xFF >> bit1) & (0xFF << (7 - bit2)));
-            *(base + row *SCREEN_WIDTH_BYTES + j) |= (UINT8)mask;
-        }
-        else if (j == byte1)
-        {
-            mask = (UINT8)(0xFF >> bit1);
-            *(base + row * SCREEN_WIDTH_BYTES + j) |= (UINT8)mask;
-        }
-        else if (j == byte2)
-        {
-            mask = (UINT8)(0xFF << (7 - bit2));
-            *(base + row * SCREEN_WIDTH_BYTES + j) |= (UINT8)mask;
-        }
-        else
-        {
-            *(base + row * SCREEN_WIDTH_BYTES + j) = -1; /* -1 is the equivalent of 0xFF for however large the data size is. */
-        }
-
-        /* essentially if it's an edge byte, do NOT wipe the whole thing. */
-        /* accomplish this by cutting bits off a UINT8 */
-    }
-
+    fill_region(base,row,col,1,length,true);
 }
 
 /*----- Function: clear_horizontal_line -----
@@ -282,54 +278,7 @@ void plot_horizontal_line(UINT8 *base, int row, int col, UINT16 length)
 */
 void clear_horizontal_line(UINT8 *base, int row, int col, UINT16 length)
 {
-    int byte1;
-    int byte2; /* first/last byte */
-    int bit1;
-    int bit2; /* first/last bit */
-    int j;    /* loop vars */
-    UINT8 mask;
-    UINT16 rows = 1;
-
-    if (!clip_region(&row, &col, &rows, &length))
-        return;
-
-    byte1 = col >> 3;
-    byte2 = (col + length - 1) >> 3;
-    bit1 = col & 7;
-    bit2 = (col + length - 1) & 7;
-
-    if (length == 0)
-    {
-        return; /* if the size happens to be 0, don't make it do anything */
-    }
-
-    /* it's basically the same as clear region, except that it will be doing it for one row. */
-
-    for (j = byte1; j <= byte2; j++)
-    {
-        if (byte1 == byte2)
-        {
-            mask = (UINT8)((0xFF >> bit1) & (0xFF << (7 - bit2)));
-            *(base + row * SCREEN_WIDTH_BYTES + j) &= ~(UINT8)mask;
-        }
-        else if (j == byte1)
-        {
-            mask = (UINT8)(0xFF >> bit1);
-            *(base + row * SCREEN_WIDTH_BYTES + j) &= ~(UINT8)mask;
-        }
-        else if (j == byte2)
-        {
-            mask = (UINT8)(0xFF << (7 - bit2));
-            *(base + row * SCREEN_WIDTH_BYTES + j) &= ~(UINT8)mask;
-        }
-        else
-        {
-            *(base + row * SCREEN_WIDTH_BYTES + j) = 0; /* -1 is the equivalent of 0xFF for however large the data size is. */
-        }
-
-        /* essentially if it's an edge byte, do NOT wipe the whole thing. */
-        /* accomplish this by cutting bits off a UINT8 */
-    }
+    fill_region(base,row,col,1,length,false);
 }
 
 /*----- Function: plot_vertical_line -----
@@ -402,56 +351,7 @@ void plot_line(UINT8 *base, int start_row, int start_col, int end_row, int end_c
 */
 void plot_rectangle(UINT8 *base, int row, int col, UINT16 length, UINT16 width)
 {
-
-    int byte1;
-    int byte2;
-    int bit1;
-    int bit2;
-    UINT8 mask;
-    int i;
-    int j; /* loop vars */
-
-    if (!clip_region(&row, &col, &length, &width))
-        return;
-
-    if (length == 0 || width == 0) {
-        return; /* if the size happens to be 0, don't make it do anything */
-    }
-
-    byte1 = col >> 3;
-    byte2 = (col + width - 1) >> 3; /* first/last byte */
-
-    bit1 = col & 7;
-    bit2 = (col + width - 1) & 7; /* first/last bit */
-
-    for (i = row; i < row + (int)length; i++)
-    {
-        for (j = byte1; j <= byte2; j++)
-        {
-            if (byte1 == byte2)
-            {
-                mask = (UINT8)((0xFF >> bit1) & (0xFF << (7 - bit2)));
-                *(base + i * SCREEN_WIDTH_BYTES + j) |= (UINT8)mask;
-            }
-            else if (j == byte1)
-            {
-                mask = (UINT8)(0xFF >> bit1);
-                *(base + i * SCREEN_WIDTH_BYTES + j) |= (UINT8)mask;
-            }
-            else if (j == byte2)
-            {
-                mask = (UINT8)(0xFF << (7 - bit2));
-                *(base + i * SCREEN_WIDTH_BYTES + j) |= (UINT8)mask;
-            }
-            else
-            {
-                *(base + i * SCREEN_WIDTH_BYTES + j) = -1;
-            }
-
-            /* essentially if it's an edge byte, do NOT wipe the whole thing. */
-            /* accomplish this by cutting bits off a UINT8 then doing inverse of that */
-        }
-    }
+    fill_region(base,row,col,length,width,true);
 }
 
 /*----- Function: plot_square -----
@@ -484,7 +384,7 @@ void plot_square(UINT8 *base, int row, int col, UINT16 side)
               3 - Coordinate is the bottom right point of the triangle
 
 
- OUTPUT: None. Dimensions count pixels; zero sizes and invalid directions do nothing.
+ OUTPUT: None. Zero sizes and invalid directions do nothing.
 */
 void plot_triangle(UINT8 *base, int row, int col, UINT16 triangle_base,
                    UINT16 height, UINT8 direction)
@@ -564,6 +464,58 @@ void plot_8bit_bitmap(UINT8 *base, int row, int col, const UINT8 *bitmap, UINT16
     }
 }
 
+/*----- Function: copy_bitmap16 -----
+
+ PURPOSE: In the case the bitmap is byte-aligned, it just copies the data directly.
+ INPUT: Visible destination, source rows and row count.
+ OUTPUT: A 16 bit sprite that is byte-aligned. If it's not byte-aligned, it splits into bytes.
+
+*/
+static void copy_bitmap16(UINT8 *base, const UINT16 *bitmap, UINT16 rows)
+{
+    UINT16 pixels;
+    if (((unsigned long)base & 1) == 0) {
+        do {
+            *(UINT16 *)base = *bitmap++;
+            base += SCREEN_WIDTH_BYTES;
+        } while (--rows != 0);
+    } else {
+        do {
+            pixels = *bitmap++;
+            base[0] = (UINT8)(pixels >> 8);
+            base[1] = (UINT8)pixels;
+            base += SCREEN_WIDTH_BYTES;
+        } while (--rows != 0);
+    }
+}
+
+/*----- Function: copy_bitmap32 -----
+
+ PURPOSE: Copy byte-aligned 32 bit rows directly.
+ INPUT: Visible destination, source rows and row count.
+ OUTPUT:  16 bit sprite that is byte-aligned. If it's not byte-aligned, it splits into bytes.
+
+*/
+static void copy_bitmap32(UINT8 *base, const UINT32 *bitmap, UINT16 rows)
+{
+    UINT32 pixels;
+    if (((unsigned long)base & 1) == 0) {
+        do {
+            *(UINT32 *)base = *bitmap++;
+            base += SCREEN_WIDTH_BYTES;
+        } while (--rows != 0);
+    } else {
+        do {
+            pixels = *bitmap++;
+            base[0] = (UINT8)(pixels >> 24);
+            base[1] = (UINT8)(pixels >> 16);
+            base[2] = (UINT8)(pixels >> 8);
+            base[3] = (UINT8)pixels;
+            base += SCREEN_WIDTH_BYTES;
+        } while (--rows != 0);
+    }
+}
+
 /*----- Function: plot_16bit_bitmap -----
 
  PURPOSE: Plots a bitmap to the screen given by the top left pixel of the bitmap and the height of bitmap.
@@ -576,24 +528,22 @@ void plot_8bit_bitmap(UINT8 *base, int row, int col, const UINT8 *bitmap, UINT16
 */
 void plot_16bit_bitmap(UINT8 *base, int row, int col, const UINT16 *bitmap, UINT16 height)
 {
-    long i;
-    long first;
-    long last;
+    long i, first, last;
     UINT16 pixels;
-    UINT8 part1;
-    UINT8 part2;
+    UINT8 part1, part2;
 
-
-    if (!clip_bitmap_rows(row, col, 16, height, &first, &last))
+    if (!clip_bitmap_rows(row,col,16,height,&first,&last)) return;
+    if (col >= 0 && col <= SCREEN_WIDTH-16 && (col & 7) == 0) {
+        copy_bitmap16(base+byte_offset((int)((long)row+first),col),
+                      bitmap+(UINT16)first,(UINT16)(last-first));
         return;
-
+    }
     for (i = first; i < last; i++) {
         pixels = bitmap[(UINT16)i];
         part1 = (UINT8)(pixels >> 8);
-        part2 = (UINT8)pixels; /* hopefully truncate the first 8 bits */
-
-        plot_8bit_bitmap(base, (int)((long)row + i), col, &part1, 1);
-        plot_8bit_bitmap(base, (int)((long)row + i), col + 8, &part2, 1);
+        part2 = (UINT8)pixels;
+        plot_8bit_bitmap(base,(int)((long)row+i),col,&part1,1);
+        plot_8bit_bitmap(base,(int)((long)row+i),col+8,&part2,1);
     }
 }
 
@@ -609,24 +559,26 @@ void plot_16bit_bitmap(UINT8 *base, int row, int col, const UINT16 *bitmap, UINT
 */
 void plot_32bit_bitmap(UINT8 *base, int row, int col, const UINT32 *bitmap, UINT16 height)
 {
-    long i;
-    long first;
-    long last;
+    long i, first, last;
     UINT32 pixels;
-    UINT16 part1;
-    UINT16 part2;
+    UINT8 part1, part2, part3, part4;
 
-    if (!clip_bitmap_rows(row, col, 32, height, &first, &last))
+    if (!clip_bitmap_rows(row,col,32,height,&first,&last)) return;
+    if (col >= 0 && col <= SCREEN_WIDTH-32 && (col & 7) == 0) {
+        copy_bitmap32(base+byte_offset((int)((long)row+first),col),
+                      bitmap+(UINT16)first,(UINT16)(last-first));
         return;
-
-    for (i = first; i < last; i++)
-    {
+    }
+    for (i = first; i < last; i++) {
         pixels = bitmap[(UINT16)i];
-        part1 = (UINT16)(pixels >> 16);
-        part2 = (UINT16)pixels; /* hopefully truncate the first 16 bits */
-
-        plot_16bit_bitmap(base, (int)((long)row + i), col, &part1, 1);
-        plot_16bit_bitmap(base, (int)((long)row + i), col + 16, &part2, 1);
+        part1 = (UINT8)(pixels >> 24);
+        part2 = (UINT8)(pixels >> 16);
+        part3 = (UINT8)(pixels >> 8);
+        part4 = (UINT8)pixels;
+        plot_8bit_bitmap(base,(int)((long)row+i),col,&part1,1);
+        plot_8bit_bitmap(base,(int)((long)row+i),col+8,&part2,1);
+        plot_8bit_bitmap(base,(int)((long)row+i),col+16,&part3,1);
+        plot_8bit_bitmap(base,(int)((long)row+i),col+24,&part4,1);
     }
 }
 

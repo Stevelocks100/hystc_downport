@@ -18,16 +18,16 @@
 void render(const Model *model, UINT8 *base);
 
 /*----- Function: render_tile -----
- PURPOSE: Draw a tile using its type and, for doors, its explicit half.
- INPUT: Tile object, zero-based map row/column, and framebuffer.
- OUTPUT: One 16x16 tile. Unassigned/unsupported types remain blank.
+ PURPOSE: Draw one tile in its fixed, centered grid position.
+ INPUT: Tile, map row/column and framebuffer.
+ OUTPUT: One sprite. Unknown types and out-of-board coordinates do nothing.
 */
 void render_tile(const Tile *tile, int row, int col, UINT8 *base);
 
 /*----- Function: render_board -----
- PURPOSE: Draw only tiles which can appear in the player's current view.
- INPUT: Tile grid, viewing player and framebuffer.
- OUTPUT: Centered tile graphics. Only the selected room's local tile grid is supplied.
+ PURPOSE: Draw visible column ranges from the player's currently selected room.
+ INPUT: Board object, viewing player and framebuffer.
+ OUTPUT: Visible tile sprites with a room-centered camera.
 */
 void render_board(const Room *board, const Player *viewer, UINT8 *base);
 
@@ -46,10 +46,9 @@ void render_player(const Player *player, UINT8 *base);
 void render_cat(const Cat *cat, UINT8 *base);
 
 /*----- Function: render_copycat -----
- PURPOSE: Center a 32x32 copycat image over its one logical tile.
- INPUT: Copycat; position[0] is column, position[1] is row; framebuffer.
- OUTPUT: Sprite shifted -8 pixels on each axis, with raster clipping.
-         A false render flag hides the copycat. No larger collision is added.
+ PURPOSE: Draw copycat. Account for it being larger when determining if it's out of view
+ INPUT: Copycat object and framebuffer.
+ OUTPUT: A centered 32x32 sprite.
 */
 void render_copycat(const CopyCat *copycat, UINT8 *base);
 
