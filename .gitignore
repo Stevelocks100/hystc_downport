@@ -47,6 +47,7 @@ AGENTS.md
 SOUND.md
 INPUT.md
 keep_later.c
+src/model/path.md
 
 #clangd
 .clangd

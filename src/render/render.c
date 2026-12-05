@@ -14,6 +14,16 @@ static bool on_board(int row, int col)
     return row >= 0 && row < ROOM_HEIGHT && col >= 0 && col < ROOM_WIDTH;
 }
 
+/*----- Function: room_is_lit -----
+ PURPOSE: Exempt the starting room from flashlight culling and darkness.
+ INPUT: Viewing player, including room coordinates.
+ OUTPUT: true only in room (1,3). The player's flashlight setting is preserved.
+*/
+static bool room_is_lit(const Player *viewer)
+{
+    return viewer->roomCoords.x == 1 && viewer->roomCoords.y == 3;
+}
+
 /*----- Function: tile_cone_interval -----
  PURPOSE: Find the flashlight's visible tile columns on one room row.
  INPUT: Viewer, local room row and pointers receiving half-open bounds.
@@ -54,6 +64,11 @@ static void tile_cone_interval(const Player *viewer, int row, int *left, int *ri
 static void tile_interval(const Player *viewer, int row, int *left, int *right)
 {
     int distance, cone_left, cone_right;
+    if (room_is_lit(viewer)) {
+        *left = 0;
+        *right = ROOM_WIDTH;
+        return;
+    }
     distance = row-viewer->mapCoords.y;
     *left = *right = 0;
     if (distance >= -LOCAL_VIEW_TILES && distance <= LOCAL_VIEW_TILES) {
@@ -142,7 +157,7 @@ void render_board(const Room *board, const Player *viewer, UINT8 *base)
     if (!on_board(viewer->mapCoords.y,viewer->mapCoords.x)) return;
     top = 0;
     bottom = ROOM_HEIGHT;
-    if (!viewer->flashlight) {
+    if (!viewer->flashlight && !room_is_lit(viewer)) {
         top = viewer->mapCoords.y-LOCAL_VIEW_TILES;
         bottom = viewer->mapCoords.y+LOCAL_VIEW_TILES+1;
         if (top < 0) top = 0;
@@ -308,14 +323,15 @@ static void light_interval(const Player *viewer, int row, int *left, int *right)
 }
 
 /*----- Function: render_darkness -----
- PURPOSE: Cover darkness with horizontal lines after drawing room objects.
+ PURPOSE: Cover darkness using horizontal lines around the visible square/cone.
  INPUT: Viewing player and framebuffer.
- OUTPUT: Smooth cone edges.
-         Bounds are right-exclusive so the opening never exposes a neighbouring tile skipped by culling.
+ OUTPUT: Smooth flashlight edges. Call after all room objects are drawn.
+         Room (1,3) has no darkness. Elsewhere walls do not block the cone.
 */
 void render_darkness(const Player *viewer, UINT8 *base)
 {
     int row, left, right, room_right;
+    if (room_is_lit(viewer)) return;
     room_right = MAP_LEFT+ROOM_WIDTH*TILE_SIZE;
     if (!on_board(viewer->mapCoords.y,viewer->mapCoords.x)) {
         plot_rectangle(base,MAP_TOP,MAP_LEFT,ROOM_HEIGHT*TILE_SIZE,
@@ -345,10 +361,119 @@ static bool same_room(Vec2 first, Vec2 second)
     return first.x == second.x && first.y == second.y;
 }
 
+/*----- Function: actor_state -----
+ PURPOSE: Capture an actor's drawing properties without behaviour/path data.
+ INPUT: Tile position, room, facing and current visibility.
+ OUTPUT: Small rendering snapshot.
+*/
+static RenderActor actor_state(Vec2 position, Vec2 roomCoords,
+                               Direction lookDir, bool visible)
+{
+    RenderActor actor;
+    actor.position = position;
+    actor.roomCoords = roomCoords;
+    actor.lookDir = lookDir;
+    actor.visible = visible;
+    return actor;
+}
+
+/*----- Function: capture_render_state -----
+ PURPOSE: Read only the model fields that affect the current room's image.
+ INPUT: Initialized model and snapshot destination.
+ OUTPUT: Fully initialized state. invisible actors do not force future redraws.
+*/
+static void capture_render_state(const Model *model, RenderState *state)
+{
+    int i;
+    bool visible;
+    const Player *viewer = &model->player;
+    state->room = map_room_at(&model->map,viewer->roomCoords);
+    state->roomRevision = state->room ? state->room->pathRevision : 0;
+    state->flashlight = viewer->flashlight && !room_is_lit(viewer);
+    state->staminaBar = viewer->staminaBar;
+    state->player = actor_state(viewer->mapCoords,viewer->roomCoords,viewer->lookDir,true);
+    for (i = 0; i < CATS; i++) {
+        visible = same_room(model->cats[i].roomCoords,viewer->roomCoords) &&
+                  tile_visible(viewer,model->cats[i].mapCoords.y,model->cats[i].mapCoords.x);
+        state->cats[i] = actor_state(model->cats[i].mapCoords,model->cats[i].roomCoords,
+                                     model->cats[i].lookDir,visible);
+    }
+    visible = same_room(model->copycat.roomCoords,viewer->roomCoords) &&
+              copycat_visible(viewer,&model->copycat);
+    state->copycat = actor_state(model->copycat.position,model->copycat.roomCoords,
+                                 model->copycat.lookDir,visible);
+    state->valid = true;
+}
+
+/*----- Function: same_actor -----
+ PURPOSE: Compare drawing properties, ignoring actors invisible in both states.
+ INPUT: Previous and current actor snapshots.
+ OUTPUT: true if this actor does not require a redraw.
+*/
+static bool same_actor(const RenderActor *first, const RenderActor *second)
+{
+    if (first->visible != second->visible) return false;
+    if (!first->visible) return true;
+    return same_room(first->position,second->position) &&
+           same_room(first->roomCoords,second->roomCoords) &&
+           first->lookDir == second->lookDir;
+}
+
+/*----- Function: same_frame -----
+ PURPOSE: Compare snapshots without scanning tile grids or the BFS workspace.
+ INPUT: Two initialized snapshots.
+ OUTPUT: true if the room, lighting and visible actors are unchanged.
+*/
+static bool same_frame(const RenderState *first, const RenderState *second)
+{
+    int i;
+    if (first->room != second->room || first->roomRevision != second->roomRevision ||
+        first->flashlight != second->flashlight ||
+        !same_actor(&first->player,&second->player) ||
+        !same_actor(&first->copycat,&second->copycat)) return false;
+    for (i = 0; i < CATS; i++)
+        if (!same_actor(&first->cats[i],&second->cats[i])) return false;
+    return true;
+}
+
+/*----- Function: same_bar_geometry -----
+ PURPOSE: Detect UI moves/resizes that also require restoring its old background.
+ INPUT: Previous and current bar.
+ OUTPUT: true if position and dimensions are unchanged. Cooldown is not visible.
+*/
+static bool same_bar_geometry(const StaminaBar *first, const StaminaBar *second)
+{
+    return same_room(first->position,second->position) &&
+           first->staminaTotal == second->staminaTotal && first->height == second->height;
+}
+
+/*----- Function: render_if_changed -----
+ PURPOSE: Render the initial frame or a change to visible model state.
+ INPUT: Model, destination framebuffer, and last drawn state (valid=false first).
+ OUTPUT: true if room or stamina pixels changed, and saves a small property snapshot.
+         Stamina-only changes do not clear/redraw the world. Full frames restore UI.
+*/
+bool render_if_changed(const Model *model, UINT8 *base, RenderState *state)
+{
+    RenderState current;
+    bool world_changed;
+    capture_render_state(model,&current);
+    world_changed = !state->valid || !same_frame(state,&current) ||
+                    !same_bar_geometry(&state->staminaBar,&current.staminaBar);
+    if (world_changed)
+        render(model,base);
+    else if (state->staminaBar.stamina != current.staminaBar.stamina)
+        redraw_staminabar(base,state->staminaBar,current.staminaBar);
+    else
+        return false;
+    *state = current;
+    return true;
+}
+
 /*----- Function: render -----
  PURPOSE: Render one model snapshot without changing game state.
  INPUT: Model object with initialized map and local actor/room positions.
- OUTPUT: Centered map, visible actors, then the final darkness mask.
+ OUTPUT: Centered map, visible actors, darkness, then stamina above the room.
 */
 void render(const Model *model, UINT8 *base)
 {
@@ -356,7 +481,10 @@ void render(const Model *model, UINT8 *base)
     const Room *board;
     clear_screen(base);
     board = map_room_at(&model->map,model->player.roomCoords);
-    if (!board) return;
+    if (!board) {
+        draw_staminabar(base,model->player.staminaBar);
+        return;
+    }
     render_board(board,&model->player,base);
     for (i = 0; i < CATS; i++) {
         if (same_room(model->cats[i].roomCoords,model->player.roomCoords) &&
@@ -369,4 +497,5 @@ void render(const Model *model, UINT8 *base)
         render_copycat(&model->copycat,base);
     render_player(&model->player,base);
     render_darkness(&model->player,base);
+    draw_staminabar(base,model->player.staminaBar);
 }

@@ -2,22 +2,28 @@ all: hystc.tos
 
 game: hystc.tos
 
-hystc.tos: hystc.o input.o gn.o gr.o gs.o gd.o gp.o gm.o ge.o pl.o ca.o ct.o st.o ma.o wd.o ae.o ce.o te.o
-	cc68x -mshort hystc.o input.o gn.o gr.o gs.o gd.o gp.o gm.o ge.o pl.o ca.o ct.o st.o ma.o wd.o ae.o ce.o te.o -o hystc.tos
-	%rm hystc.o input.o gn.o gr.o gs.o gd.o gp.o gm.o ge.o pl.o ca.o ct.o st.o ma.o wd.o ae.o ce.o te.o
+hystc.tos: h.o i.o n.o gr.o gs.o gd.o gp.o gm.o ge.o pl.o ca.o ct.o st.o ma.o wd.o ae.o ce.o te.o pf.o sy.o v.o b.o
+	cc68x -mshort h.o i.o n.o gr.o gs.o gd.o gp.o gm.o ge.o pl.o ca.o ct.o st.o ma.o wd.o ae.o ce.o te.o pf.o sy.o v.o b.o -o hystc.tos
+	%rm h.o i.o n.o gr.o gs.o gd.o gp.o gm.o ge.o pl.o ca.o ct.o st.o ma.o wd.o ae.o ce.o te.o pf.o sy.o v.o b.o
 
-hystc.o: src\hystc.c src\menu.h src\model\model.h src\model\player.h src\input\input.h src\event\asynch.h src\include\types.h
-	cc68x -mshort -c src\hystc.c -o hystc.o
+h.o: src\hystc.c src\menu.h src\render\render.h src\model\model.h src\model\player.h src\input\input.h src\event\asynch.h src\event\synch.h src\model\path.h src\include\types.h
+	cc68x -mshort -c src\hystc.c -o h.o
 
-input.o: src\input\input.c src\input\input.h src\include\types.h
-	cc68x -mshort -c src\input\input.c -o input.o
+i.o: src\input\input.c src\input\input.h src\include\types.h
+	cc68x -mshort -c src\input\input.c -o i.o
 
 # Game objects are separate from test objects; link tails must fit 126 bytes.
-gn.o: src\menu.c src\menu.h src\input\input.h src\render\raster.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h src\include\globals.h src\include\types.h
-	cc68x -mshort -c src\menu.c -o gn.o
+n.o: src\menu.c src\menu.h src\input\input.h src\render\raster.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h src\include\globals.h src\include\types.h
+	cc68x -mshort -c src\menu.c -o n.o
 
 gr.o: src\render\raster.c src\render\raster.h src\include\globals.h src\include\types.h
 	cc68x -mshort -O -c src\render\raster.c -o gr.o
+
+v.o: src\render\render.c src\render\render.h src\render\raster.h src\render\sprites.h src\model\stamina.h src\model\model.h src\model\room.h src\include\globals.h src\include\types.h
+	cc68x -mshort -O -c src\render\render.c -o v.o
+
+b.o: src\render\sprites.c src\render\sprites.h src\include\types.h
+	cc68x -mshort -c src\render\sprites.c -o b.o
 
 gs.o: src\render\splash.c src\render\splash.h src\include\types.h
 	cc68x -mshort -c src\render\splash.c -o gs.o
@@ -40,7 +46,7 @@ pl.o: src\model\player.c src\model\player.h src\model\stamina.h src\model\cat.h 
 ca.o: src\model\cat.c src\model\cat.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\model\cat.c -o ca.o
 
-ct.o: src\model\copycat.c src\model\copycat.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
+ct.o: src\model\copycat.c src\model\copycat.h src\model\cat.h src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\model\copycat.c -o ct.o
 
 st.o: src\model\stamina.c src\model\stamina.h src\render\raster.h src\include\globals.h src\include\types.h
@@ -55,11 +61,17 @@ wd.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h src\
 ae.o: src\event\asynch.c src\event\asynch.h src\model\player.h src\model\stamina.h src\model\terminal.h src\model\tile.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\event\asynch.c -o ae.o
 
-ce.o: src\event\cond.c src\event\cond.h src\model\terminal.h src\model\tile.h
+ce.o: src\event\cond.c src\event\cond.h src\model\copycat.h src\model\path.h src\model\room.h src\model\terminal.h src\model\tile.h
 	cc68x -mshort -c src\event\cond.c -o ce.o
 
 te.o: src\model\terminal.c src\model\terminal.h src\event\cond.h src\model\tile.h src\include\globals.h
 	cc68x -mshort -c src\model\terminal.c -o te.o
+
+pf.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\terminal.h src\model\tile.h src\include\globals.h src\include\types.h
+	cc68x -mshort -O -c src\model\path.c -o pf.o
+
+sy.o: src\event\synch.c src\event\synch.h src\event\cond.h src\model\model.h src\model\copycat.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\event\synch.c -o sy.o
 
 # Standalone title menu; short object names keep the link within the TOS tail.
 menu: menutest.tos
@@ -127,3 +139,37 @@ music.o: src\sound\music.c src\sound\music.h src\sound\psg.h src\include\types.h
 
 effects.o: src\sound\effects.c src\sound\effects.h src\sound\psg.h src\include\types.h
 	cc68x -mshort -c src\sound\effects.c -o effects.o
+
+# Standalone model tests; make test remains the visual raster showcase.
+path: pathtest.tos
+
+pathtest.tos: pt.o pp.o pc.o pa.o pm.o pw.o pe.o py.o pd.o
+	cc68x -mshort pt.o pp.o pc.o pa.o pm.o pw.o pe.o py.o pd.o -o pathtest.tos
+	%rm pt.o pp.o pc.o pa.o pm.o pw.o pe.o py.o pd.o
+
+pt.o: src\model\pathtest.c src\model\path.h src\model\model.h src\event\events.h src\event\cond.h src\event\synch.h
+	cc68x -mshort -c src\model\pathtest.c -o pt.o
+
+pp.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\terminal.h src\include\globals.h src\include\types.h
+	cc68x -mshort -O -c src\model\path.c -o pp.o
+
+pc.o: src\model\copycat.c src\model\copycat.h src\model\path.h src\model\cat.h src\model\map.h src\model\room.h
+	cc68x -mshort -c src\model\copycat.c -o pc.o
+
+pa.o: src\model\cat.c src\model\cat.h src\model\map.h src\model\room.h src\model\terminal.h
+	cc68x -mshort -c src\model\cat.c -o pa.o
+
+pm.o: src\model\map.c src\model\map.h src\model\room.h src\model\terminal.h
+	cc68x -mshort -c src\model\map.c -o pm.o
+
+pw.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\terminal.h
+	cc68x -mshort -c src\model\mapdata.c -o pw.o
+
+pe.o: src\event\cond.c src\event\cond.h src\model\copycat.h src\model\path.h src\model\room.h src\model\terminal.h
+	cc68x -mshort -c src\event\cond.c -o pe.o
+
+py.o: src\event\synch.c src\event\synch.h src\event\cond.h src\model\model.h src\model\copycat.h src\model\path.h
+	cc68x -mshort -c src\event\synch.c -o py.o
+
+pd.o: src\model\terminal.c src\model\terminal.h src\event\cond.h src\model\room.h
+	cc68x -mshort -c src\model\terminal.c -o pd.o

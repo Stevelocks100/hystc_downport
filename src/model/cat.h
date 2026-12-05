@@ -7,15 +7,16 @@
 #include <stdlib.h>
 #include "map.h"
 
-
-typedef struct {
+typedef struct
+{
     Vec2 mapCoords;
     Vec2 roomCoords; /* Room column/row; tile coordinates remain local. */
     bool found;
+    bool target; /* true while this cat is the copycat's selected target. */
     bool moving;
     int moveTimer;
     Direction lookDir; /* Facing, independent of the movement timer. */
-}Cat;
+} Cat;
 
 void wander(Cat *catPtr);
 

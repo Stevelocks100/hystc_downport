@@ -94,12 +94,13 @@ static void render_menu(const Menu *menu, UINT8 *base, const UINT8 *font)
 
 /*----- Function: update_menu -----
  PURPOSE: Move the selection or confirm a menu action from a new press.
- INPUT: Menu state, make code, screen base and font address.
+ INPUT: Menu state, press/release event, screen base and font address.
  OUTPUT: Confirmed action, or MENU_NONE.
 */
 static MenuAction update_menu(Menu *menu, UINT8 key, UINT8 *base, const UINT8 *font)
 {
     MenuAction previous;
+    if (key & RELEASE) return MENU_NONE;
     previous = menu->selected;
     switch (key) {
         case KEY_UP:
@@ -118,7 +119,7 @@ static MenuAction update_menu(Menu *menu, UINT8 key, UINT8 *base, const UINT8 *f
  PURPOSE: Prevent the confirming press from carrying into other parts of the system.
          Aka fix the extremely annoying bug.
  INPUT: Confirmation make code and the menu's previous audio clock reading.
- OUTPUT: Key is released and queued presses discarded.
+ OUTPUT: Key is released and queued events discarded.
 */
 static void release_key(UINT8 key, UINT32 *previous)
 {

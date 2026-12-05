@@ -1,7 +1,6 @@
-/* Have You Seen This Cat? - incremental room pathfinding.
- * Reverse BFS and target-trail updates; independent of input and rendering.
- */
 #include "path.h"
+
+/* Reverse Breadth First Search implementation for the copycat. */
 
 /*----- Function: same_tile -----
  PURPOSE: Compare two room-local tile coordinates.
@@ -32,7 +31,8 @@ static bool in_room(Vec2 tile)
 static bool walkable(const Room *room, Vec2 tile)
 {
     TileType type;
-    if (room == 0 || !in_room(tile)) return false;
+    if (room == 0 || !in_room(tile))
+        return false;
     type = room->room[tile.y][tile.x].type;
     return type == NORMAL || type == OPENDOOR ||
            type == NOISETRAP || type == EXIT;
@@ -41,21 +41,30 @@ static bool walkable(const Room *room, Vec2 tile)
 /*----- Function: next_tile -----
  PURPOSE: Find the neighbour in one of the four movement directions.
  INPUT: Starting coordinates and direction.
- OUTPUT: Neighbour coordinates; callers check bounds before indexing.
+ OUTPUT: Neighbour coordinates.
 */
 static Vec2 next_tile(Vec2 tile, UINT8 direction)
 {
-    switch (direction) {
-    case NORTH: tile.y--; break;
-    case EAST: tile.x++; break;
-    case SOUTH: tile.y++; break;
-    case WEST: tile.x--; break;
+    switch (direction)
+    {
+    case NORTH:
+        tile.y--;
+        break;
+    case EAST:
+        tile.x++;
+        break;
+    case SOUTH:
+        tile.y++;
+        break;
+    case WEST:
+        tile.x--;
+        break;
     }
     return tile;
 }
 
 /*----- Function: init_path -----
- PURPOSE: Reset path metadata; the large arrays are cleared over future ticks.
+ PURPOSE: Reset path metadata. the large arrays are cleared over future ticks.
  INPUT: Path workspace.
  OUTPUT: Idle field with no room or usable directions.
 */
@@ -71,9 +80,9 @@ void init_path(Path *path)
 }
 
 /*----- Function: rebuild_path -----
- PURPOSE: Schedule a full BFS after initialization or a topology change.
+ PURPOSE: Schedule a full BFS after initialization or a room change (eg door closing).
  INPUT: Path whose room and requested target have been assigned.
- OUTPUT: Clearing scheduled; no old direction can be used while rebuilding.
+ OUTPUT: Clearing scheduled.
 */
 static void rebuild_path(Path *path)
 {
@@ -87,21 +96,24 @@ static void rebuild_path(Path *path)
 /*----- Function: retarget_path -----
  PURPOSE: Follow an adjacent cat cheaply, or schedule reversal of a longer route.
  INPUT: Completed field and latest requested target.
- OUTPUT: Two changed bytes for a one-tile move; bounded future work otherwise.
-         New target is cleared to PATH_TARGET to prevent direction loops.
+ OUTPUT: New target is cleared to PATH_TARGET to prevent direction loops.
 */
 static void retarget_path(Path *path)
 {
     UINT8 direction;
     Vec2 tile;
-    if (same_tile(path->target, path->requested)) return;
-    if (path->direction[path->requested.y][path->requested.x] == PATH_UNVISITED) {
+    if (same_tile(path->target, path->requested))
+        return;
+    if (path->direction[path->requested.y][path->requested.x] == PATH_UNVISITED)
+    {
         rebuild_path(path);
         return;
     }
-    for (direction = NORTH; direction <= WEST; direction++) {
+    for (direction = NORTH; direction <= WEST; direction++)
+    {
         tile = next_tile(path->target, direction);
-        if (same_tile(tile, path->requested)) {
+        if (same_tile(tile, path->requested))
+        {
             path->direction[path->target.y][path->target.x] = direction;
             path->direction[tile.y][tile.x] = PATH_TARGET;
             path->target = tile;
@@ -117,23 +129,26 @@ static void retarget_path(Path *path)
 /*----- Function: request_path -----
  PURPOSE: Receive a cat-location event without restarting a running search.
  INPUT: Path, current target room, and current target tile.
- OUTPUT: Rebuild on room/door changes; otherwise update or remember the target.
+ OUTPUT: Rebuild on room/door changes. otherwise update or remember the target.
 */
 void request_path(Path *path, const Room *room, Vec2 target)
 {
     const Room *previous = path->room;
     path->room = room;
     path->requested = target;
-    if (!walkable(room, target)) {
+    if (!walkable(room, target))
+    {
         path->state = PATH_IDLE;
         return;
     }
     if (previous != room || path->state == PATH_IDLE ||
-        path->revision != room->pathRevision) {
+        path->revision != room->pathRevision)
+    {
         rebuild_path(path);
         return;
     }
-    if (path->state == PATH_READY) retarget_path(path);
+    if (path->state == PATH_READY)
+        retarget_path(path);
 }
 
 /*----- Function: clear_path_tile -----
@@ -146,11 +161,13 @@ static void clear_path_tile(Path *path)
     path->direction[path->cursor.y][path->cursor.x] = PATH_UNVISITED;
     path->cleared++;
     path->cursor.x++;
-    if (path->cursor.x == ROOM_WIDTH) {
+    if (path->cursor.x == ROOM_WIDTH)
+    {
         path->cursor.x = 0;
         path->cursor.y++;
     }
-    if (path->cleared == PATH_TILES) {
+    if (path->cleared == PATH_TILES)
+    {
         path->direction[path->target.y][path->target.x] = PATH_TARGET;
         path->queue[path->tail++] = (UINT16)((path->target.y << 6) | path->target.x);
         path->state = PATH_SEARCH;
@@ -160,7 +177,7 @@ static void clear_path_tile(Path *path)
 /*----- Function: search_path_tile -----
  PURPOSE: Expand one reverse-BFS tile and point new neighbours back toward it.
  INPUT: Path with a non-empty search queue.
- OUTPUT: At most four neighbours queued; each tile can be queued only once.
+ OUTPUT: At most four neighbours queued (each tile can only be queued once).
          Six bits encode x (room width must be at most 64).
 */
 static void search_path_tile(Path *path)
@@ -170,14 +187,18 @@ static void search_path_tile(Path *path)
     Vec2 tile, neighbour;
     tile.x = packed & 63;
     tile.y = packed >> 6;
-    for (direction = NORTH; direction <= WEST; direction++) {
+    for (direction = NORTH; direction <= WEST; direction++)
+    {
         neighbour = next_tile(tile, direction);
-        if (!walkable(path->room, neighbour)) continue;
-        if (path->direction[neighbour.y][neighbour.x] != PATH_UNVISITED) continue;
+        if (!walkable(path->room, neighbour))
+            continue;
+        if (path->direction[neighbour.y][neighbour.x] != PATH_UNVISITED)
+            continue;
         path->direction[neighbour.y][neighbour.x] = (UINT8)((direction + 2) & 3);
         path->queue[path->tail++] = (UINT16)((neighbour.y << 6) | neighbour.x);
     }
-    if (path->head == path->tail) path->state = PATH_READY;
+    if (path->head == path->tail)
+        path->state = PATH_READY;
 }
 
 /*----- Function: reverse_path_tile -----
@@ -190,7 +211,8 @@ static void reverse_path_tile(Path *path)
 {
     UINT8 direction = path->direction[path->cursor.y][path->cursor.x];
     Vec2 next;
-    if (direction == PATH_TARGET) {
+    if (direction == PATH_TARGET)
+    {
         path->direction[path->cursor.y][path->cursor.x] = path->reverse;
         path->target = path->destination;
         path->state = PATH_READY;
@@ -198,7 +220,8 @@ static void reverse_path_tile(Path *path)
     }
     next = next_tile(path->cursor, direction);
     if (direction > WEST || !walkable(path->room, next) ||
-        ++path->steps >= PATH_TILES) {
+        ++path->steps >= PATH_TILES)
+    {
         rebuild_path(path);
         return;
     }
@@ -214,18 +237,31 @@ static void reverse_path_tile(Path *path)
 */
 void tick_path(Path *path, int budget)
 {
-    if (path->state == PATH_IDLE || budget <= 0) return;
-    if (path->revision != path->room->pathRevision) rebuild_path(path);
-    while (budget-- > 0) {
-        if (path->state == PATH_READY) {
+    if (path->state == PATH_IDLE || budget <= 0)
+        return;
+    if (path->revision != path->room->pathRevision)
+        rebuild_path(path);
+    while (budget-- > 0)
+    {
+        if (path->state == PATH_READY)
+        {
             retarget_path(path);
-            if (path->state == PATH_READY) return;
+            if (path->state == PATH_READY)
+                return;
         }
-        switch (path->state) {
-        case PATH_CLEAR: clear_path_tile(path); break;
-        case PATH_SEARCH: search_path_tile(path); break;
-        case PATH_RETARGET: reverse_path_tile(path); break;
-        default: return;
+        switch (path->state)
+        {
+        case PATH_CLEAR:
+            clear_path_tile(path);
+            break;
+        case PATH_SEARCH:
+            search_path_tile(path);
+            break;
+        case PATH_RETARGET:
+            reverse_path_tile(path);
+            break;
+        default:
+            return;
         }
     }
 }
@@ -233,7 +269,7 @@ void tick_path(Path *path, int budget)
 /*----- Function: path_ready -----
  PURPOSE: Prevent movement using partial or stale direction fields.
  INPUT: Initialized path.
- OUTPUT: true only for the requested target and unchanged room topology.
+ OUTPUT: true only for the requested target and unchanged room layout.
 */
 bool path_ready(const Path *path)
 {
@@ -253,7 +289,8 @@ bool path_direction(const Path *path, Vec2 position, Direction *direction)
     if (direction == 0 || !path_ready(path) || !walkable(path->room, position))
         return false;
     step = path->direction[position.y][position.x];
-    if (step > WEST || !walkable(path->room, next_tile(position, step))) return false;
+    if (step > WEST || !walkable(path->room, next_tile(position, step)))
+        return false;
     *direction = (Direction)step;
     return true;
 }

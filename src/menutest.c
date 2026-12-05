@@ -73,7 +73,7 @@ static void update_sound(MenuTest *test)
 /*----- Function: release_key -----
  PURPOSE: Keep a confirmation press from carrying into the following screen.
  INPUT: Test context and the make code that confirmed an action.
- OUTPUT: Key is released and queued presses are discarded; audio keeps running.
+ OUTPUT: Key is released and queued events are discarded; audio keeps running.
 */
 static void release_key(MenuTest *test, UINT8 key)
 {

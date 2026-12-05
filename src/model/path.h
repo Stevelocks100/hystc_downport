@@ -34,31 +34,30 @@ typedef struct {
 void init_path(Path *path);
 
 /*----- Function: request_path -----
- PURPOSE: Report the target cat's current room/tile and detect door changes.
- INPUT: Initialized path, room pointer, and target tile coordinates.
- OUTPUT: Starts a rebuild or changes the target. No full-room loop here.
-         Repeated requests while building do not restart an unchanged room.
+ PURPOSE: Receive a cat-location event without restarting a running search.
+ INPUT: Path, current target room, and current target tile.
+ OUTPUT: Rebuild on room/door changes. otherwise update or remember the target.
 */
 void request_path(Path *path, const Room *room, Vec2 target);
 
 /*----- Function: tick_path -----
- PURPOSE: Advance clearing, BFS or a multi-tile target update by bounded work.
- INPUT: Initialized path and maximum tile operations for this game tick.
- OUTPUT: Partially built or ready field. No movement or rendering occurs here.
+ PURPOSE: Share clearing, searching and long target updates across game ticks.
+ INPUT: Initialized workspace and positive tile-work budget.
+ OUTPUT: At most budget tile operations. Door changes invalidate any phase.
 */
 void tick_path(Path *path, int budget);
 
 /*----- Function: path_ready -----
- PURPOSE: Check that the whole field matches the current room and target.
+ PURPOSE: Prevent movement using partial or stale direction fields.
  INPUT: Initialized path.
- OUTPUT: false while building, retargeting, or invalidated by a door change.
+ OUTPUT: true only for the requested target and unchanged room layout.
 */
 bool path_ready(const Path *path);
 
 /*----- Function: path_direction -----
- PURPOSE: Read one safe copycat step from a completed direction field.
- INPUT: Path, current tile, and destination for the movement direction.
- OUTPUT: true with a direction, or false at the target/unreachable/unfinished.
+ PURPOSE: Supply a safe next step without running a search.
+ INPUT: Path, copycat tile, and output direction pointer.
+ OUTPUT: false for unavailable fields, blocked/unreachable tiles or the target.
 */
 bool path_direction(const Path *path, Vec2 position, Direction *direction);
 

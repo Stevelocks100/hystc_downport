@@ -6,7 +6,7 @@
 #include "./vec2.h"
 
 
-/* for simplicity, position is the top left. */
+/* for simplicity, position is the top left: x is column, y is row. */
 /* should be drawn as a regular rectangle, with black surrounding it (using clear region as interior) */
 
 /* size is now height, and width is determined from stamina total. */
@@ -25,6 +25,13 @@ typedef struct
 /* hypothetically, function overrides exist. */
 
 void draw_staminabar(UINT8 *base, StaminaBar stamBar);
+
+/*----- Function: redraw_staminabar -----
+ PURPOSE: Change only pixels between the previous and current stamina levels.
+ INPUT: Framebuffer and two bars with the same position and dimensions.
+ OUTPUT: Narrow strip updated. No drawing if clamped fill widths are unchanged.
+*/
+void redraw_staminabar(UINT8 *base, StaminaBar previous, StaminaBar current);
 
 void init_staminabar(StaminaBar *stamBar);
 

@@ -11,7 +11,7 @@
 
 static bool active;
 static bool held[128];
-static UINT8 presses[QUEUE_SIZE];
+static UINT8 events[QUEUE_SIZE];
 static UINT8 head, tail;
 static UINT8 packet_remaining;
 
@@ -44,7 +44,8 @@ static UINT8 report_length(UINT8 byte)
 /*----- Function: receive_byte -----
  PURPOSE: Separate keyboard codes from reports and track press/release edges.
  INPUT: One received byte. Partial report state survives between polls.
- OUTPUT: One queued event for an up-to-down transition; releases rearm the key.
+ OUTPUT: Press/release event with its original release bit and updated held state.
+         Repeated makes while held are ignored.
 */
 static void receive_byte(UINT8 byte)
 {
@@ -57,21 +58,23 @@ static void receive_byte(UINT8 byte)
     packet_remaining = report_length(byte);
     if (packet_remaining != 0)
         return;
-    key = byte & 0x7F;
+    key = byte & MASK8;
     if (key == 0)
         return;
-    if (byte & 0x80)
+    if (byte & RELEASE)
     {
         held[key] = false;
-        return;
     }
-    if (held[key])
-        return;
-    held[key] = true;
+    else
+    {
+        if (held[key])
+            return;
+        held[key] = true;
+    }
     next = (UINT8)((head + 1) & (QUEUE_SIZE - 1));
     if (next != tail)
     {
-        presses[head] = key;
+        events[head] = byte;
         head = next;
     }
 }
@@ -100,7 +103,7 @@ void init_input(void)
 /*----- Function: poll_input -----
  PURPOSE: Drain available bytes, including releases and partial mouse reports.
  INPUT: None. Must be called frequently since this is not an interrupt handler.
- OUTPUT: Updated press queue and held states. Returns when no byte is ready.
+ OUTPUT: Updated press/release queue and held states.
 */
 void poll_input(void)
 {
@@ -114,9 +117,9 @@ void poll_input(void)
 }
 
 /*----- Function: has_input -----
- PURPOSE: Refresh input and check for a queued press without consuming it.
+ PURPOSE: Refresh input and check for a queued key event without consuming it.
  INPUT: None.
- OUTPUT: true if a new press is waiting.
+ OUTPUT: true if a press or release is waiting.
 */
 bool has_input(void)
 {
@@ -125,16 +128,16 @@ bool has_input(void)
 }
 
 /*----- Function: get_input -----
- PURPOSE: Return the oldest queued press, with no ASCII translation.
+ PURPOSE: Return the oldest queued key event, with no ASCII translation.
  INPUT: None.
- OUTPUT: Make code, or zero when nothing is queued.
+ OUTPUT: Make code or release code (make | RELEASE), or zero when none is queued.
 */
 UINT8 get_input(void)
 {
     UINT8 key;
     if (!has_input())
         return 0;
-    key = presses[tail];
+    key = events[tail];
     tail = (UINT8)((tail + 1) & (QUEUE_SIZE - 1));
     return key;
 }

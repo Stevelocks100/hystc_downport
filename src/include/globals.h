@@ -22,6 +22,8 @@
 #define TERM_SPEED 15
 #define TERM_INTERACT 70
 
+#define PATH_WORK_PER_TICK 32 /* adjust depending on the overall lag caused */
+
 typedef enum
 {
     NORTH,

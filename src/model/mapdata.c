@@ -3,7 +3,7 @@
 #include "../include/types.h"
 #include "../include/globals.h"
 
-static const char room_tiles[ROOM_COUNT][ROOM_HEIGHT][ROOM_WIDTH+1] = {
+static const char room_tiles[ROOM_COUNT][ROOM_HEIGHT][ROOM_WIDTH + 1] = {
     {
         "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
         "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
@@ -284,17 +284,34 @@ static const char room_tiles[ROOM_COUNT][ROOM_HEIGHT][ROOM_WIDTH+1] = {
 static void init_tile(Tile *tile, char code)
 {
     tile->doorHalf = code == 'R' ? DOOR_RIGHT : DOOR_LEFT;
-    switch (code) {
-        case 'W': tile->type = WALL; break;
-        case 'N': tile->type = NOISETRAP; break;
-        case 'L':
-        case 'R': tile->type = CLOSEDDOOR; break;
-        case 'T':
-        case 'U': tile->type = TERMINAL; break;
-        case 'B': tile->type = DISPOSALBIN; break;
-        case 'S': tile->type = SAFE; break;
-        case 'E': tile->type = ELEVATOR; break;
-        default: tile->type = NORMAL; break;
+    switch (code)
+    {
+    case 'W':
+        tile->type = WALL;
+        break;
+    case 'N':
+        tile->type = NOISETRAP;
+        break;
+    case 'L':
+    case 'R':
+        tile->type = CLOSEDDOOR;
+        break;
+    case 'T':
+    case 'U':
+        tile->type = TERMINAL;
+        break;
+    case 'B':
+        tile->type = DISPOSALBIN;
+        break;
+    case 'S':
+        tile->type = SAFE;
+        break;
+    case 'E':
+        tile->type = ELEVATOR;
+        break;
+    default:
+        tile->type = NORMAL;
+        break;
     }
 }
 
@@ -307,14 +324,19 @@ static void init_tile(Tile *tile, char code)
 void init_map(Map *map)
 {
     int room, row, col, terminal;
-    for (room = 0; room < ROOM_COUNT; room++) {
-        for (row = 0; row < ROOM_HEIGHT; row++) {
+    for (room = 0; room < ROOM_COUNT; room++)
+    {
+        map->rooms[room].pathRevision = 0;
+        for (row = 0; row < ROOM_HEIGHT; row++)
+        {
             for (col = 0; col < ROOM_WIDTH; col++)
-                init_tile(&map->rooms[room].room[row][col],room_tiles[room][row][col]);
+                init_tile(&map->rooms[room].room[row][col], room_tiles[room][row][col]);
         }
         map->rooms[room].bin.reserved = 0;
-        for (terminal = 0; terminal < 2; terminal++) {
+        for (terminal = 0; terminal < 2; terminal++)
+        {
             map->rooms[room].terminals[terminal].progress = 0;
+            map->rooms[room].terminals[terminal].pathRevision = &map->rooms[room].pathRevision;
             map->rooms[room].terminals[terminal].doors[0] = 0;
             map->rooms[room].terminals[terminal].doors[1] = 0;
         }

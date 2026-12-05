@@ -44,11 +44,12 @@ static void handle_effect_key(int key)
 
 /*----- Function: handle_key -----
  PURPOSE: Trigger individual sounds or toggle the music loop.
- INPUT: Make scan code and pointer to the audition's music switch.
+ INPUT: Press/release event and pointer to the audition's music switch.
  OUTPUT: true to quit; other keys leave the program running.
 */
 static bool handle_key(int key, bool *music_on)
 {
+    if (key & RELEASE) return false;
     switch (key) {
         case KEY_A:
             start_ambient_music();

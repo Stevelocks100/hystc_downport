@@ -1,7 +1,3 @@
-/* Have You Seen This Cat? - standalone model/path regression tests.
- * Uses the TOS 70 Hz clock for timing; no graphics or sound setup needed.
- * Run with make path.
- */
 #include "path.h"
 #include "model.h"
 #include "../event/events.h"
@@ -9,6 +5,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <osbind.h>
+
+/* pathing tests. */
 
 #define TIMING_RUNS 16
 #define TICKS_PER_SECOND 70UL

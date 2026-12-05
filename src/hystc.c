@@ -8,11 +8,27 @@
 #include "event/synch.h"
 #include "menu.h"
 #include "render/raster.h"
+#include "render/render.h"
 #include "sound/music.h"
 #include "sound/effects.h"
 #include "sound/psg.h"
 #include <linea.h>
 #include <osbind.h>
+
+/*----- Function: get_time -----
+ PURPOSE: Read the 70 Hz clock for synchronous game events.
+ INPUT: None.
+ OUTPUT: Current tick count, using the checkpoint 3 system-clock method.
+*/
+static UINT32 get_time(void)
+{
+    long previous;
+    UINT32 ticks;
+    previous = Super(0L);
+    ticks = *(volatile UINT32 *)0x462L;
+    Super(previous);
+    return ticks;
+}
 
 /*----- Function: shutdown_program -----
  PURPOSE: Restore the console when quitting from the menu or game.
@@ -40,6 +56,7 @@ static void shutdown_program(UINT8 *base, bool keysound)
 int main(void)
 {
     static Model model;
+    static RenderState drawn;
     UINT8 *base;
     const UINT8 *font;
     bool keysound, quit;
@@ -87,28 +104,31 @@ int main(void)
     /*TODO implement disposal bins*/
     /*TODO implement GameOver screen initialization*/
 
+    /* Draw initialized models before starting the gameplay clock. */
+    drawn.valid = false;
+    render_if_changed(&model, base, &drawn);
+
     /*player input*/
     quit = false;
+    timeThen = get_time();
     while (!quit)
     {
-        timeNow = get_time();
-        timeElapsed = timeNow - timeThen;
-        if(timeElapsed > 0){                /*Synchronous event trigger*/
-            
-        }
-        
         poll_input();
 
-        while (has_input()) {
+        while (!quit && has_input()) {
             UINT8 scancode = get_input();
             UINT8 releaseMasked = scancode & RELEASE;
             switch(scancode & MASK8){
+                case KEY_ESCAPE:
+                    if(releaseMasked != RELEASE)
+                        quit = true;
+                    break;
                 case KEY_LEFT_SHIFT:
                 case KEY_RIGHT_SHIFT:
-                    if((releaseMasked != RELEASE))   /*TODO update these if statements to be false if disposal bin/some menu is rendered*/
-                        sprint_request(&model.player, true);
-                    else
-                        sprint_request(&model.player, false);
+                    /* Releasing one Shift must not cancel the other held Shift. */
+                    /*TODO ignore sprint while a disposal bin/menu is rendered*/
+                    sprint_request(&model.player, is_key_down(KEY_LEFT_SHIFT) ||
+                                                  is_key_down(KEY_RIGHT_SHIFT));
                         
                     break;
                 case KEY_W:
@@ -146,12 +166,23 @@ int main(void)
                     }
                     break;
                 case KEY_A:
-                    turn_request(&model.player, false);
+                    if(releaseMasked != RELEASE)
+                        turn_request(&model.player, false);
                     break;
                 case KEY_D:
-                    turn_request(&model.player, true);
+                    if(releaseMasked != RELEASE)
+                        turn_request(&model.player, true);
                     break;
             }
+        }
+        timeNow = get_time();
+        timeElapsed = timeNow - timeThen;
+        if (!quit && timeElapsed != 0) {    /*Synchronous event trigger*/
+            timeThen = timeNow;
+            /*TODO timed movement and door events belong before path updates. */
+            /* After cat movement/door events. */
+            tick_copycat_path(&model);
+            render_if_changed(&model, base, &drawn);
         }
     }
     while (is_key_down(KEY_ESCAPE))
