@@ -27,7 +27,6 @@ typedef struct {
 
 void movePlayer(Vec2 vec, Player* playerPtr, Room* roomPtr);
 
-void turn(Player player, bool right);
 
 void flashToggle(Player* player);
 

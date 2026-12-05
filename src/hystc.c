@@ -42,9 +42,9 @@ int main(void)
     static Model model;
     UINT8 *base;
     const UINT8 *font;
-    Room *roomPtr;
     bool keysound, quit;
     int i;
+    UINT32 timeThen, timeNow, timeElapsed;
 
     linea0();
     font = (const UINT8 *)V_FNT_AD;
@@ -91,58 +91,66 @@ int main(void)
     quit = false;
     while (!quit)
     {
+        timeNow = get_time();
+        timeElapsed = timeNow - timeThen;
+        if(timeElapsed > 0){                /*Synchronous event trigger*/
+            
+        }
+        
         poll_input();
-        if (model.player.roomCoords.x == 1 && model.player.roomCoords.y == 3)
-            roomPtr = &model.map.rooms[9];
-        else
-            roomPtr = &model.map.rooms[model.player.roomCoords.y * 3 +
-                                       model.player.roomCoords.x];
-        while (has_input())
-        {
-            UINT8 scancode = get_input();
-            if (scancode == KEY_ESCAPE)
-            {
-                quit = true;
-                break;
-            }
-            if (scancode == KEY_LEFT_SHIFT || scancode == KEY_RIGHT_SHIFT)
-            {
-                if (is_key_down(scancode))
-                {
-                    sprint_request(&model.player, true);
-                }
-                else
-                {
-                    sprint_request(&model.player, false);
-                }
-            }
 
-            if (scancode == KEY_W || scancode == KEY_A || scancode == KEY_S || scancode == KEY_D)
-            {
-                if (is_key_down(scancode))
-                {
-                    Direction moveDir = model.player.lastMoveDir;
-                    switch (scancode)
-                    {
-                    case KEY_W:
-                        moveDir = NORTH;
-                        break;
-                    case KEY_A:
-                        moveDir = WEST;
-                        break;
-                    case KEY_S:
-                        moveDir = SOUTH;
-                        break;
-                    case KEY_D:
-                        moveDir = EAST;
-                        break;
+        while (has_input()) {
+            UINT8 scancode = get_input();
+            UINT8 releaseMasked = scancode & RELEASE;
+            switch(scancode & MASK8){
+                case KEY_LEFT_SHIFT:
+                case KEY_RIGHT_SHIFT:
+                    if((releaseMasked != RELEASE))   /*TODO update these if statements to be false if disposal bin/some menu is rendered*/
+                        sprint_request(&model.player, true);
+                    else
+                        sprint_request(&model.player, false);
+                        
+                    break;
+                case KEY_W:
+                    if(releaseMasked != RELEASE)
+                        movement_request(true, model.player.lookDir, &model);
+                    else
+                        movement_request(false, model.player.lookDir, &model);
+                    break;
+                case KEY_S:
+                    switch(model.player.lookDir) {
+                        case NORTH:
+                            if(releaseMasked != RELEASE)
+                                movement_request(true, SOUTH, &model);
+                            else
+                                movement_request(false, SOUTH, &model);
+                            break;
+                        case WEST:
+                            if(releaseMasked != RELEASE)
+                                movement_request(true, EAST, &model);
+                            else
+                                movement_request(false, EAST, &model);
+                            break;
+                        case SOUTH:
+                            if(releaseMasked != RELEASE)
+                                movement_request(true, NORTH, &model);
+                            else
+                                movement_request(false, NORTH, &model);
+                            break;
+                        case EAST:
+                            if(releaseMasked != RELEASE)
+                                movement_request(true, WEST, &model);
+                            else
+                                movement_request(false, WEST, &model);
+                            break;
                     }
-                    movement_request(true, moveDir, &model.player, roomPtr);
-                }
-                else
-                {
-                    movement_request(false, model.player.lastMoveDir, &model.player, roomPtr);
-                }
+                    break;
+                case KEY_A:
+                    turn_request(&model.player, false);
+                    break;
+                case KEY_D:
+                    turn_request(&model.player, true);
+                    break;
             }
         }
     }

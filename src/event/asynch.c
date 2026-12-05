@@ -4,47 +4,10 @@
 /*must be called after sprint_request*/
 /*called every tick by game loop*/
 /*player.moving must be set each tick depending on input*/
-void movement_request(bool moving, Direction moveDir, Player *playerPtr, Room *roomPtr)
-{
-    Vec2 moveVector; /*setting movement vector*/
-    if (moveDir != playerPtr->lookDir) /*reduces speed if movement penalty*/
-        playerPtr->speed -= LOOKING_PENALTY;
+/*TODO update to include */
+void movement_request(bool moving, Direction moveDir, Model *modelPtr) {
+    
 
-    if (!playerPtr->moving) /*resets move_timer if not moving*/
-        playerPtr->move_timer = playerPtr->speed;
-
-    playerPtr->moving = moving;
-    switch (moveDir)
-    {
-    case NORTH:
-        moveVector.x = 0;
-        moveVector.y = -1;
-        break;
-    case EAST:
-        moveVector.x = 1;
-        moveVector.y = 0;
-        break;
-    case WEST:
-        moveVector.x = -1;
-        moveVector.y = 0;
-        break;
-    case SOUTH:
-        moveVector.x = 0;
-        moveVector.y = -1;
-        break;
-    };
-
-    if (moveDir != playerPtr->lastMoveDir)
-    {                                             /*checks if still moving in same dir as last tick*/
-        playerPtr->move_timer = playerPtr->speed; /*otherwise resets move_timer*/
-        playerPtr->lastMoveDir = moveDir;
-    };
-
-    if (playerPtr->move_timer == 0) /*if move_timer is done, moves player*/
-        movePlayer(moveVector, playerPtr, roomPtr);
-    return;
-
-    playerPtr->move_timer -= 1;
 }
 /*check every tick for shift input in game loop*/
 /*needs to be called before movement_request because it subtracts look penalty from player.speed*/
@@ -54,6 +17,35 @@ void sprint_request(Player *playerPtr, bool sprint)
         playerPtr->speed = SPRINT_SPEED;
     else
         playerPtr->speed = WALK_SPEED;
+}
+
+void turn_request(Player *playerPtr, bool right){
+    switch(playerPtr->lookDir){
+        case NORTH:
+            if(right)
+                playerPtr->lookDir = EAST;
+            else
+                playerPtr->lookDir = WEST;
+            break;
+        case WEST:
+            if(right)
+                playerPtr->lookDir = NORTH;
+            else
+                playerPtr->lookDir = SOUTH;
+            break;
+        case SOUTH:
+            if(right)
+                playerPtr->lookDir = WEST;
+            else
+                playerPtr->lookDir = EAST;
+            break;
+        case EAST:
+            if(right)
+                playerPtr->lookDir = SOUTH;
+            else
+                playerPtr->lookDir = NORTH;
+            break;
+    }
 }
 
 /*called in game loop if q depressed*/

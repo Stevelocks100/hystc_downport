@@ -4,6 +4,8 @@
 #include "../include/types.h"
 
 /* IKBD make codes, not ASCII characters. */
+#define MASK8 0x7E      /*Use with AND to clear 8th bit*/
+#define RELEASE 0x80    /*Mask with AND to isolate 8th bit*/
 #define KEY_ESCAPE 0x01
 #define KEY_1 0x02
 #define KEY_2 0x03
