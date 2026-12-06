@@ -1,14 +1,24 @@
 #include "vbl.h"
 
 
-/*----- Function: tick -----
- PURPOSE: Called by ISR every frame, records ticks and calls second() every second(70 ticks)
- INPUT: none
- OUTPUT: none
+/*----- Function: do_vbl_isr-----
+ PURPOSE: This is the ISR, which is wrapped by vbl_isr in vbl.s. It must update effects, music, synchronous events, and the frame each tick
+ INPUT: None
+ OUTPUT: None
+ Implemented according to lab
 */
-void tick(){
+void do_vbl_isr(){
     static int ticks = 0;
     ticks++;
+    if(ticks >= 70){
+        second();
+        ticks = 0;
+    }
+
+    update_effects(1);
+    update_music(1);
+    process_synch_events();
+    process_asynch_events();
     if(ticks >= 70){
         second();
         ticks = 0;
@@ -29,4 +39,9 @@ Vector install_vector(int num, Vector vector){
     *vecPtr = vector;
     Super(old_ssp);
     return orig;
+}
+/*setter for modelPtr, called at start of main game loop*/
+void vbl_set_model(Model *model){
+    modelPtr = model;
+    return;
 }

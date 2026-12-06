@@ -10,11 +10,23 @@
 #include "event/synch.h"
 #include "sound/effects.h"
 #include "sound/music.h"
+#include "model/model.h"
 
 typedef void (*Vector)();
 
 
 void vbl_isr();
+
+/*----- Function: do_vbl_isr-----
+ PURPOSE: This is the ISR, which is wrapped by vbl_isr in vbl.s. It must update effects, music, synchronous events, and the frame each tick
+ INPUT: None
+ OUTPUT: None
+ Implemented according to lab
+*/
+void do_vbl_isr();
+
+void process_synch_events();
+void process_async_events();
 
 void tick();
 
@@ -25,5 +37,6 @@ void tick();
  Implemented according to lab
 */
 Vector install_vector(int num, Vector vector);
+
 
 #endif

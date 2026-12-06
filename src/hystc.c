@@ -2,6 +2,7 @@
 #include "include/types.h"
 #include "model/model.h"
 #include "input/input.h"
+#include "vbl.h"
 #include "event/asynch.h"
 #include "event/cond.h"
 #include "event/events.h"
