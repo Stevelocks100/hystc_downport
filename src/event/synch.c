@@ -10,6 +10,43 @@ void second(void)
     return;
 }
 
+/*----- Function: tick_staminabar -----
+ PURPOSE: Drain stamina while sprinting, or regenerate after the cooldown.
+ INPUT: Actual player bar and whether moving at sprint speed for one VBL tick.
+ OUTPUT: One point drained per two active ticks, but recovery is still 1 tick.
+         Values stay between zero and staminaTotal.
+*/
+void tick_staminabar(StaminaBar *stamBar, bool active)
+{
+    if (active)
+    {
+        stamBar->cooldown = 70;
+        /* assuming it's 70 ticks per second (TPS) */
+        if (stamBar->stamina > 0)
+        {
+            stamBar->drainTicks++;
+            if (stamBar->drainTicks >= STAMINA_DRAIN_TICKS)
+            {
+                stamBar->stamina--;
+                stamBar->drainTicks = 0;
+            }
+        }
+    }
+    else
+    {
+        if (stamBar->cooldown > 1)
+        {
+            stamBar->cooldown--;
+            /* don't do anything with stamina. */
+        }
+        else
+        {
+            /* regen stamina. */
+            if (stamBar->stamina < stamBar->staminaTotal)
+                stamBar->stamina++;
+        }
+    }
+}
 /*----- Function: tick_copycat_path -----
  PURPOSE: Select a following cat once, detect its movement, and budget path work.
  INPUT: Initialized model after this tick's cat and door changes.
