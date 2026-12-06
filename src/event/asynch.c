@@ -64,24 +64,35 @@ void flashlight_toggle_request(Player *playerPtr)
 /* IMPLEMENT INTERACT REQUEST SOON PLZ*/
 
 /*set catPtr = NULL in main game loop if no cat on tile*/
-void interact_request(Player *playerPtr, Cat *catPtr, Room *roomPtr)
+/*interact priority:unfound cat > tiletype*/
+void interact_request(Model *modelPtr)
 {
-    if (catPtr != NULL)
-    {
-        catPtr->found = true;
-        catPtr->moving = false;
-    };
-    return;
+    Vec2 playerCoords = modelPtr->player.roomCoords;
+    Vec2 catCoords;
 
-    switch (roomPtr->room[playerPtr->mapCoords.y][playerPtr->mapCoords.x].type)
-    {
-    case DISPOSALBIN:
-        /*TODO implement disposal bin*/
-        break;
-    case TERMINAL:
-        updateTermProgress(&roomPtr->terminals[0]);
-        break;
-    };
+    /*First checks if any cats are on the same tile as player*/
+    int i = 0;
+    while(i < CATS){
+        catCoords = modelPtr->cats[i].roomCoords;
+        if(playerCoords.x == catCoords.x && playerCoords.y == catCoords.y){
+            playerCoords = modelPtr->player.mapCoords;
+            catCoords = modelPtr->cats[i].mapCoords;
+            if((playerCoords.x == catCoords.x && playerCoords.y == catCoords.y) && 
+            catInteract(&modelPtr->player, &modelPtr->cats[i]))
+                return;
+        }
+        i++;
+    }
+
+    /*Next checks for a disposal bin or terminal*/
+    playerCoords = modelPtr->player.roomCoords;
+    Room *roomPtr = map_room_at(&modelPtr->map, playerCoords);
+    if(roomPtr->room[playerCoords.y][playerCoords.x].type == DISPOSALBIN){  /*not done, need to finalize Disposal model and functions*/
+        disposalInteract(&modelPtr->player, &modelPtr->disposal);
+    }else if(roomPtr->room[playerCoords.y][playerCoords.x].type == TERMINAL){/*terminalInteract not done, need to finalize terminal model first*/
+        terminalInteract(&modelPtr->player, &modelPtr->terminals[0]);   
+    }
+    return;
 }
 
 void look_dir_request(Player *playerPtr, bool right)

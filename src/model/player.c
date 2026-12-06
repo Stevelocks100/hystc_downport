@@ -97,3 +97,26 @@ bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
     follow(prevPosition, prevRoom, playerPtr->playerCats);
     return true;
 }
+
+bool catInteract(Player *playerPtr, Cat *catPtr){
+    if(catPtr->found)
+        return false;
+
+    int i = 0;
+    while(i < CATS) {
+        if(playerPtr->playerCats[i] == NULL){
+            playerPtr->playerCats[i] = catPtr;
+            return true;
+        }
+    }
+    return false;
+}
+
+
+void disposalInteract(Player *playerPtr, DisposalBin *disposPtr) {
+
+}
+
+void terminalInteract(Player *playerPtr, Terminal *termPtr) {
+
+}

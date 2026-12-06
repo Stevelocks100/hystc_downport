@@ -27,7 +27,7 @@ void flashlight_toggle_request(Player *playerPtr);
 
 /*set catPtr = NULL in main game loop if no cat on tile*/
 
-void interact_request(Player *playerPtr, Cat *catPtr, Room *roomPtr);
+void interact_request(Model *modelPtr);
 
 void look_dir_request(Player *playerPtr, bool right);
 
