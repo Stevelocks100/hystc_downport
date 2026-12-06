@@ -16,8 +16,8 @@ static const char *titles[PAGE_COUNT] = {
 static const UINT8 image8[8] = {0x81,0x42,0x24,0x18,0xFF,0,0xA5,0x5A};
 static const UINT16 image16[8] = {0x8001,0x4002,0x2400,0x0018,0xFFFF,0,0xA55A,0x5AA5};
 static const UINT32 image32[8] = {
-    0x80000001UL,0x40000002UL,0x00240000UL,0x00000018UL,
-    0xFFFFFFFFUL,0,0xA55AC33CUL,0x5AA53CC3UL
+    0x80000001,0x40000002,0x00240000,0x00000018,
+    0xFFFFFFFF,0,0xA55AC33C,0x5AA53CC3
 };
 
 /*----- Function: test_pixels_and_spans -----
@@ -209,7 +209,7 @@ int main(void)
         render_test_page(base,font,page);
         key = Crawcin();
         clear_screen(base);
-        if ((key & 0xFFL) == 27) break;
+        if ((key & 0xFF) == 27) break;
     }
     memcpy(base,saved_screen,BYTES_PER_SCREEN);
     Cconws("\033e");

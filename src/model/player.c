@@ -5,14 +5,16 @@
  INPUT: Pointer to Player object stored in model
  OUTPUT: N/A
 */
-void initPlayer(Player *playerPtr) {
+void initPlayer(Player *playerPtr)
+{
     int i;
     playerPtr->mapCoords.x = 22;
     playerPtr->mapCoords.y = 12;
     playerPtr->roomCoords.x = 1;
     playerPtr->roomCoords.y = 3;
     i = 0;
-    while(i < CATS){
+    while (i < CATS)
+    {
         playerPtr->playerCats[i] = NULL;
         i++;
     };
@@ -22,46 +24,76 @@ void initPlayer(Player *playerPtr) {
     playerPtr->flashlight = false;
     playerPtr->moving = false;
     playerPtr->speed = WALK_SPEED;
-    playerPtr->move_timer = playerPtr->speed;
+    playerPtr->move_timer = 0;
     playerPtr->lastMoveDir = NORTH;
+    playerPtr->move_request = 0;
 }
 
-/*receives moveVector, playerPtr, and roomPtr from asynch.movement_request()*/
-void movePlayer(Vec2 moveVec, Player* playerPtr, Room* roomPtr){
+/*----- Function: movement_destination -----
+ PURPOSE: Wrap a tile crossing to the neighboring room's corresponding edge.
+ INPUT: Destination tile and room coordinates, modified in place.
+ OUTPUT: Local tile coordinates and the proposed room.
+*/
+static void movement_destination(Vec2 *tile, Vec2 *room)
+{
+    if (tile->x < 0)
+    {
+        tile->x = ROOM_WIDTH - 1;
+        room->x--;
+    }
+    else if (tile->x >= ROOM_WIDTH)
+    {
+        tile->x = 0;
+        room->x++;
+    }
+    if (tile->y < 0)
+    {
+        tile->y = ROOM_HEIGHT - 1;
+        room->y--;
+    }
+    else if (tile->y >= ROOM_HEIGHT)
+    {
+        tile->y = 0;
+        room->y++;
+    }
+}
+
+/*----- Function: movePlayer -----
+ PURPOSE: Move one tile, checking walls and the entry tile of adjacent rooms.
+ INPUT: Cardinal unit vector, player and initialized map.
+ OUTPUT: true on movement. updates following cat's previous tiles and rooms.
+*/
+bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
+{
     Vec2 destCoords = playerPtr->mapCoords;
-    Vec2 prevPosition;
+    Vec2 destRoom = playerPtr->roomCoords;
+    Vec2 prevPosition, prevRoom;
+    const Room *roomPtr;
+    TileType type;
+
+    if (!((moveVec.x == 0 && (moveVec.y == -1 || moveVec.y == 1)) ||
+          (moveVec.y == 0 && (moveVec.x == -1 || moveVec.x == 1))))
+        return false;
+
     destCoords.x += moveVec.x;
     destCoords.y += moveVec.y;
+    movement_destination(&destCoords, &destRoom);
 
-    if( destCoords.x < 0 ||                                     /*out of bounds error handling*/
-        destCoords.x >=(SCREEN_WIDTH/TILE_SIZE) || 
-        destCoords.y < 0 || 
-        destCoords.y >= (SCREEN_HEIGHT/TILE_SIZE))
-        return;
+    roomPtr = map_room_at(mapPtr, destRoom);
+    if (roomPtr == NULL)
+        return false;
+    type = roomPtr->room[destCoords.y][destCoords.x].type;
 
-    switch(roomPtr->room[destCoords.y][destCoords.x].type) {    /*checks for destination tile type*/
-        case WALL:                                              /*no movement for wall*/
-        case CLOSEDDOOR:
-            break;                                              /*funny idea, what if running into a wall
-                                                                  stunned you*/
-        case NOISETRAP:
-            /*TODO implement noisetrap call*/
-        case SAFE:
-            playerPtr->safe = true;
-        case NORMAL:
-        case OPENDOOR:
-        case DISPOSALBIN:
-        case TERMINAL:
-        case ELEVATOR:
-            prevPosition.x = playerPtr->mapCoords.x;
-            prevPosition.y = playerPtr->mapCoords.y;
-            playerPtr->mapCoords.x = destCoords.x;
-            playerPtr->mapCoords.y = destCoords.y;
-            playerPtr->move_timer = playerPtr->speed;
-            follow(prevPosition, playerPtr->playerCats);
-            break;
-    };
+    if (type == WALL || type == CLOSEDDOOR || type == ELEVATOR)
+        return false;
 
+    prevPosition = playerPtr->mapCoords;
+    prevRoom = playerPtr->roomCoords;
+
+    playerPtr->mapCoords = destCoords;
+    playerPtr->roomCoords = destRoom;
+    playerPtr->safe = type == SAFE;
     
+    follow(prevPosition, prevRoom, playerPtr->playerCats);
+    return true;
 }
-

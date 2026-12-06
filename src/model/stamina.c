@@ -23,7 +23,7 @@ void draw_staminabar(UINT8 *base, StaminaBar stamBar)
     int filled = stamina_width(stamBar);
     if (stamBar.staminaTotal <= 0 || stamBar.height <= 0) return;
     plot_rectangle(base, stamBar.position.y, stamBar.position.x,
-                   (UINT16)stamBar.height + 2U, (UINT16)stamBar.staminaTotal + 2U);
+                   (UINT16)stamBar.height + 2, (UINT16)stamBar.staminaTotal + 2);
 
     if (filled > 0)
     {
@@ -53,35 +53,49 @@ void redraw_staminabar(UINT8 *base, StaminaBar previous, StaminaBar current)
 void init_staminabar(StaminaBar *stamBar)
 {
     /* to fill the variables */
-    stamBar->stamina = 100;
-    stamBar->staminaTotal = 100;
+    stamBar->stamina = 200;
+    stamBar->staminaTotal = 200;
     stamBar->position.x = 0;
     stamBar->position.y = 0;
-    stamBar->height = 5;
+    stamBar->height = 16;
     stamBar->cooldown = 0;
+    stamBar->drainTicks = 0;
 }
 
-void tick_staminabar(StaminaBar stamBar, bool active)
+/*----- Function: tick_staminabar -----
+ PURPOSE: Drain stamina while sprinting, or regenerate after the cooldown.
+ INPUT: Actual player bar and whether moving at sprint speed for one VBL tick.
+ OUTPUT: One point drained per two active ticks, but recovery is still 1 tick.
+         Values stay between zero and staminaTotal.
+*/
+void tick_staminabar(StaminaBar *stamBar, bool active)
 {
     if (active)
     {
-        stamBar.cooldown = 70;
+        stamBar->cooldown = 70;
         /* assuming it's 70 ticks per second (TPS) */
-        if (stamBar.stamina > 0)
-            stamBar.stamina--;
+        if (stamBar->stamina > 0)
+        {
+            stamBar->drainTicks++;
+            if (stamBar->drainTicks >= STAMINA_DRAIN_TICKS)
+            {
+                stamBar->stamina--;
+                stamBar->drainTicks = 0;
+            }
+        }
     }
     else
     {
-        if (stamBar.cooldown > 1)
+        if (stamBar->cooldown > 1)
         {
-            stamBar.cooldown--;
+            stamBar->cooldown--;
             /* don't do anything with stamina. */
         }
         else
         {
             /* regen stamina. */
-            if (stamBar.stamina < stamBar.staminaTotal)
-                stamBar.stamina++;
+            if (stamBar->stamina < stamBar->staminaTotal)
+                stamBar->stamina++;
         }
     }
 }

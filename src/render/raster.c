@@ -169,8 +169,8 @@ static void fill_region(UINT8 *base, int row, int col, UINT16 length,
     }
     first = col >> 3;
     last = (col+width-1) >> 3;
-    mask1 = (UINT8)(0xFFU >> (col & 7));
-    mask2 = (UINT8)(0xFFU << (7-((col+width-1) & 7)));
+    mask1 = (UINT8)(0xFF >> (col & 7));
+    mask2 = (UINT8)(0xFF << (7-((col+width-1) & 7)));
     fill_rows(base,length,(UINT16)(last-first+1),mask1,mask2,set);
 }
 
@@ -400,9 +400,9 @@ void plot_triangle(UINT8 *base, int row, int col, UINT16 triangle_base,
     y = b.top;
     if (!clip_bounds(&b)) return;
     for (i = b.top - y; i < b.bottom - y; i++) {
-        numerator = (UINT32)(direction < 2 ? height - 1L - i : i);
-        numerator *= (UINT32)(triangle_base - 1U);
-        width = height == 1 ? triangle_base : 1L + numerator / (height - 1U);
+        numerator = (UINT32)(direction < 2 ? height - 1 - i : i);
+        numerator *= (UINT32)(triangle_base - 1);
+        width = height == 1 ? triangle_base : 1 + numerator / (height - 1);
         left = (direction & 1) ? (long)col - width + 1 : (long)col;
         write_span(base, y + i, left, left + width, true);
     }
@@ -448,7 +448,7 @@ void plot_8bit_bitmap(UINT8 *base, int row, int col, const UINT8 *bitmap, UINT16
 
         if (col < 0) {
             /* Only the rightmost source pixels remain visible. */
-            mask = (UINT8)(0xFFU << -col);
+            mask = (UINT8)(0xFF << -col);
             *dest = (UINT8)((*dest & (UINT8)~mask) | (pixels << -col));
         } else if (bit1 == 0) {
             *dest = pixels;

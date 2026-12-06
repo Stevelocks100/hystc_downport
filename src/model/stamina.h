@@ -5,6 +5,7 @@
 #include "../render/raster.h"
 #include "./vec2.h"
 
+#define STAMINA_DRAIN_TICKS 2
 
 /* for simplicity, position is the top left: x is column, y is row. */
 /* should be drawn as a regular rectangle, with black surrounding it (using clear region as interior) */
@@ -20,6 +21,7 @@ typedef struct
     Vec2 position;
     int height;
     int cooldown;
+    int drainTicks; /* Accumulates active ticks, including across brief pauses. */
 } StaminaBar;
 
 /* hypothetically, function overrides exist. */
@@ -35,7 +37,13 @@ void redraw_staminabar(UINT8 *base, StaminaBar previous, StaminaBar current);
 
 void init_staminabar(StaminaBar *stamBar);
 
-void tick_staminabar(StaminaBar stamBar, bool active);
+/*----- Function: tick_staminabar -----
+ PURPOSE: Drain stamina while sprinting, or regenerate after the cooldown.
+ INPUT: Actual player bar and whether moving at sprint speed for one VBL tick.
+ OUTPUT: One point drained per two active ticks, but recovery is still 1 tick.
+         Values stay between zero and staminaTotal.
+*/
+void tick_staminabar(StaminaBar *stamBar, bool active);
 
 bool can_run(StaminaBar stamBar);
 

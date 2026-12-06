@@ -5,13 +5,18 @@
 #include "../include/types.h"
 #include "../model/model.h"
 
-/*must be called after sprint_request*/
-/*called every tick by game loop*/
-/*player.moving must be set each tick depending on input*/
+/*----- Function: movement_request -----
+ PURPOSE: Publish held movement and direction together for the next VBL.
+ INPUT: Whether movement is held, its direction and the game model.
+ OUTPUT: One request byte. Does not move the player or restart its timer.
+*/
 void movement_request(bool moving, Direction moveDir, Model *modelPtr);
 
-/*check every tick for shift input in game loop*/
-/*needs to be called before movement_request because it subtracts look penalty from player.speed*/
+/*----- Function: sprint_request -----
+ PURPOSE: Select the divisor used by the continuously cycling movement timer.
+ INPUT: Player and whether either Shift key is held.
+ OUTPUT: Speed 2 while held, otherwise 1.
+*/
 void sprint_request(Player *playerPtr, bool sprint);
 
 void turn_request(Player *playerPtr, bool right);

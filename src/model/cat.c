@@ -2,12 +2,18 @@
 
 void wander(Cat *catPtr)
 {
+    /* beans. */
 }
 
-Vec2 follow(Vec2 nextPos, Cat *catPtr[CATS])
+/*----- Function: follow -----
+ PURPOSE: Advance found cats along the player's previous tiles, across rooms.
+ INPUT: Previous player tile/room and the following cat pointers.
+ OUTPUT: Cats move along the chain. returns the final previous tile.
+*/
+Vec2 follow(Vec2 nextPos, Vec2 nextRoom, Cat *catPtr[CATS])
 {
     int i = 0;
-    Vec2 lastPos;
+    Vec2 lastPos, lastRoom;
     while (i < CATS)
     {
         if (catPtr[i] == NULL || !catPtr[i]->found)
@@ -15,12 +21,14 @@ Vec2 follow(Vec2 nextPos, Cat *catPtr[CATS])
             i++;
             continue;
         }
-        lastPos.x = catPtr[i]->mapCoords.x;
-        lastPos.y = catPtr[i]->mapCoords.y;
-        catPtr[i]->mapCoords.x = nextPos.x;
-        catPtr[i]->mapCoords.y = nextPos.y;
-        nextPos.x = lastPos.x;
-        nextPos.y = lastPos.y;
+        lastPos = catPtr[i]->mapCoords;
+        lastRoom = catPtr[i]->roomCoords;
+
+        catPtr[i]->mapCoords = nextPos;
+        catPtr[i]->roomCoords = nextRoom;
+        
+        nextPos = lastPos;
+        nextRoom = lastRoom;
         i++;
     };
     return nextPos;

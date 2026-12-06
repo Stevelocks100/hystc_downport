@@ -24,20 +24,47 @@ typedef struct {
     bool flashlight, valid;
 } RenderState;
 
+/*----- Function: capture_render_state -----
+ PURPOSE: Read only the model fields that affect the current room's image.
+ INPUT: Initialized model and snapshot destination.
+ OUTPUT: Fully initialized state. invisible actors do not force future redraws.
+*/
+void capture_render_state(const Model *model, RenderState *state);
+
+/*----- Function: render_frame_changed -----
+ PURPOSE: Compare a captured frame against one buffer's last drawn state.
+ INPUT: Current snapshot and the displayed buffer's own snapshot.
+ OUTPUT: true if visible state differs.
+*/
+bool render_frame_changed(const RenderState *current, const RenderState *state);
+
+/*----- Function: render_frame_if_changed -----
+ PURPOSE: Prepare one buffer using the same snapshot compared against the front.
+ INPUT: Captured frame, destination framebuffer and this buffer's drawn state.
+ OUTPUT: true when pixels change.
+*/
+bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderState *state);
+
 /*----- Function: render -----
  PURPOSE: Render one model snapshot without changing game state.
- INPUT: Model object with initialized map and local actor/room positions.
+ INPUT: Initialized model and framebuffer.
  OUTPUT: Centered map, visible actors, darkness, then stamina above the room.
 */
 void render(const Model *model, UINT8 *base);
 
 /*----- Function: render_if_changed -----
- PURPOSE: Render the initial frame or a change to visible model state.
- INPUT: Model, destination framebuffer, and last drawn state (valid=false first).
- OUTPUT: true if room or stamina pixels changed, and saves a small property snapshot.
-         Stamina-only changes do not clear/redraw the world. Full frames restore UI.
+ PURPOSE: Render model changes for callers without concurrent actor updates.
+ INPUT: Model, framebuffer and this buffer's previous state.
+ OUTPUT: true when pixels change, with an updated buffer snapshot.
 */
 bool render_if_changed(const Model *model, UINT8 *base, RenderState *state);
+
+/*----- Function: render_state_changed -----
+ PURPOSE: Check a model against one buffer's last drawn state.
+ INPUT: Model and buffer snapshot. Use captured frames for interrupt-driven models.
+ OUTPUT: true if visible room or stamina properties differ.
+*/
+bool render_state_changed(const Model *model, const RenderState *state);
 
 /*----- Function: render_tile -----
  PURPOSE: Draw one tile in its fixed, centered grid position.

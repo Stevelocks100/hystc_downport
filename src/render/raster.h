@@ -1,12 +1,19 @@
 #ifndef RASTER_H
 #define RASTER_H
 
-
 #include "../include/types.h"
 #include "../include/globals.h"
 
+/*----- Function: set_video_base -----
+ PURPOSE: Select the physical screen from C while retaining the logical screen.
+ INPUT: Screen base, called from main rather than an interrupt handler.
+ OUTPUT: Physical screen selected through the OS Setscreen function.
+*/
+void set_video_base(UINT8 *base);
+
+
 /*----- Function: clear_screen -----
- PURPOSE: Clears all 32000 bytes of the supplied frame buffer. No OS calls are used.
+ PURPOSE: Clears all 32000 bytes of the supplied frame buffer.
 
  INPUT: Address(UINT8*): to the start of the screen
 

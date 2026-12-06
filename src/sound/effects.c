@@ -188,7 +188,7 @@ static void apply_step(void)
 */
 static bool valid_step(const EffectStep *step)
 {
-    return step->ticks != 0 && step->tuning <= 4095U && step->noise <= 31 &&
+    return step->ticks != 0 && step->tuning <= 4095 && step->noise <= 31 &&
            step->volume <= PSG_ENVELOPE && step->tone_on <= 1 &&
            step->noise_on <= 1 && (step->envelope_shape <= 15 || step->envelope_shape == EFFECT_KEEP_ENVELOPE);
 }

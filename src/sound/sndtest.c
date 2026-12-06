@@ -15,8 +15,8 @@ static UINT32 get_ticks(void)
 {
     long previous;
     UINT32 ticks;
-    previous = Super(0L);
-    ticks = *(volatile UINT32 *)0x462L;
+    previous = Super(0);
+    ticks = *(volatile UINT32 *)0x462;
     Super(previous);
     return ticks;
 }

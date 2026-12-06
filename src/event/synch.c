@@ -3,12 +3,13 @@
 
 volatile UINT32 seconds = 0;
 
+void second(void)
+{
+    seconds++; /* doesn't seem like this would necessarily be available outside of this file, so increase it via function */
 
-void second(){
-        seconds++;
-
-        return;
+    return;
 }
+
 /*----- Function: tick_copycat_path -----
  PURPOSE: Select a following cat once, detect its movement, and budget path work.
  INPUT: Initialized model after this tick's cat and door changes.

@@ -382,7 +382,7 @@ static RenderActor actor_state(Vec2 position, Vec2 roomCoords,
  INPUT: Initialized model and snapshot destination.
  OUTPUT: Fully initialized state. invisible actors do not force future redraws.
 */
-static void capture_render_state(const Model *model, RenderState *state)
+void capture_render_state(const Model *model, RenderState *state)
 {
     int i;
     bool visible;
@@ -447,55 +447,106 @@ static bool same_bar_geometry(const StaminaBar *first, const StaminaBar *second)
            first->staminaTotal == second->staminaTotal && first->height == second->height;
 }
 
+/*----- Function: render_frame_changed -----
+ PURPOSE: Compare a captured frame against one buffer's last drawn state.
+ INPUT: Current snapshot and the displayed buffer's own snapshot.
+ OUTPUT: true if visible state differs.
+*/
+bool render_frame_changed(const RenderState *current, const RenderState *state)
+{
+    return !state->valid || !same_frame(state,current) ||
+           !same_bar_geometry(&state->staminaBar,&current->staminaBar) ||
+           state->staminaBar.stamina != current->staminaBar.stamina;
+}
+
+/*----- Function: render_state_changed -----
+ PURPOSE: Check a model against one buffer's last drawn state.
+ INPUT: Model and buffer snapshot. Use captured frames for interrupt-driven models.
+ OUTPUT: true if visible room or stamina properties differ.
+*/
+bool render_state_changed(const Model *model, const RenderState *state)
+{
+    RenderState current;
+    capture_render_state(model,&current);
+    return render_frame_changed(&current,state);
+}
+
+/*----- Function: render_frame -----
+ PURPOSE: Draw a captured frame while VBL continues updating the live model.
+ INPUT: Small property snapshot and framebuffer.
+ OUTPUT: Room, captured actors, darkness and stamina.
+*/
+static void render_frame(const RenderState *frame, UINT8 *base)
+{
+    int i, facing;
+    Player viewer;
+    const RenderActor *actor;
+    viewer.mapCoords = frame->player.position;
+    viewer.roomCoords = frame->player.roomCoords;
+    viewer.lookDir = frame->player.lookDir;
+    viewer.flashlight = frame->flashlight;
+    clear_screen(base);
+    if (frame->room) {
+        render_board(frame->room,&viewer,base);
+        for (i = 0; i < CATS; i++) {
+            actor = &frame->cats[i];
+            if (actor->visible)
+                plot_16bit_bitmap(base,MAP_TOP + actor->position.y*TILE_SIZE,
+                    MAP_LEFT + actor->position.x*TILE_SIZE,
+                    sprites16[SPR_CAT_FRONT + actor_direction(actor->lookDir)],16);
+        }
+        actor = &frame->copycat;
+        if (actor->visible) {
+            facing = (int)actor->lookDir;
+            if (facing < NORTH || facing > WEST) facing = SOUTH;
+            plot_32bit_bitmap(base,MAP_TOP + actor->position.y*TILE_SIZE - TILE_SIZE/2,
+                MAP_LEFT + actor->position.x*TILE_SIZE - TILE_SIZE/2,sprites32[facing],32);
+        }
+        render_player(&viewer,base);
+        render_darkness(&viewer,base);
+    }
+    draw_staminabar(base,frame->staminaBar);
+}
+
+/*----- Function: render_frame_if_changed -----
+ PURPOSE: Prepare one buffer using the same snapshot compared against the front.
+ INPUT: Captured frame, destination framebuffer and this buffer's drawn state.
+ OUTPUT: true when pixels change.
+*/
+bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderState *state)
+{
+    bool world_changed = !state->valid || !same_frame(state,current) ||
+        !same_bar_geometry(&state->staminaBar,&current->staminaBar);
+    if (world_changed)
+        render_frame(current,base);
+    else if (state->staminaBar.stamina != current->staminaBar.stamina)
+        redraw_staminabar(base,state->staminaBar,current->staminaBar);
+    else
+        return false;
+    *state = *current;
+    return true;
+}
+
 /*----- Function: render_if_changed -----
- PURPOSE: Render the initial frame or a change to visible model state.
- INPUT: Model, destination framebuffer, and last drawn state (valid=false first).
- OUTPUT: true if room or stamina pixels changed, and saves a small property snapshot.
-         Stamina-only changes do not clear/redraw the world. Full frames restore UI.
+ PURPOSE: Render model changes for callers without concurrent actor updates.
+ INPUT: Model, framebuffer and this buffer's previous state.
+ OUTPUT: true when pixels change, with an updated buffer snapshot.
 */
 bool render_if_changed(const Model *model, UINT8 *base, RenderState *state)
 {
     RenderState current;
-    bool world_changed;
     capture_render_state(model,&current);
-    world_changed = !state->valid || !same_frame(state,&current) ||
-                    !same_bar_geometry(&state->staminaBar,&current.staminaBar);
-    if (world_changed)
-        render(model,base);
-    else if (state->staminaBar.stamina != current.staminaBar.stamina)
-        redraw_staminabar(base,state->staminaBar,current.staminaBar);
-    else
-        return false;
-    *state = current;
-    return true;
+    return render_frame_if_changed(&current,base,state);
 }
 
 /*----- Function: render -----
  PURPOSE: Render one model snapshot without changing game state.
- INPUT: Model object with initialized map and local actor/room positions.
+ INPUT: Initialized model and framebuffer.
  OUTPUT: Centered map, visible actors, darkness, then stamina above the room.
 */
 void render(const Model *model, UINT8 *base)
 {
-    int i;
-    const Room *board;
-    clear_screen(base);
-    board = map_room_at(&model->map,model->player.roomCoords);
-    if (!board) {
-        draw_staminabar(base,model->player.staminaBar);
-        return;
-    }
-    render_board(board,&model->player,base);
-    for (i = 0; i < CATS; i++) {
-        if (same_room(model->cats[i].roomCoords,model->player.roomCoords) &&
-            tile_visible(&model->player,model->cats[i].mapCoords.y,
-                         model->cats[i].mapCoords.x))
-            render_cat(&model->cats[i],base);
-    }
-    if (same_room(model->copycat.roomCoords,model->player.roomCoords) &&
-        copycat_visible(&model->player,&model->copycat))
-        render_copycat(&model->copycat,base);
-    render_player(&model->player,base);
-    render_darkness(&model->player,base);
-    draw_staminabar(base,model->player.staminaBar);
+    RenderState current;
+    capture_render_state(model,&current);
+    render_frame(&current,base);
 }

@@ -9,6 +9,7 @@
 #include "cat.h"
 #include "../include/types.h"
 
+#define MOVE_REQUEST_ACTIVE 0x80
 
 /* these also need big changes. */
 typedef struct {
@@ -19,13 +20,19 @@ typedef struct {
     bool flashlight;
     Direction lookDir;
     bool safe;
-    int speed;
-    int move_timer;
+    volatile int speed; /* Divides PLAYER_MOVE_TICKS. */
+    int move_timer; /* Remaining walking-rate ticks. zero means ready to move. */
     Direction lastMoveDir;
     bool moving;
+    volatile UINT8 move_request; /* Active bit plus Direction, published together. */
 }Player;
 
-void movePlayer(Vec2 vec, Player* playerPtr, Room* roomPtr);
+/*----- Function: movePlayer -----
+ PURPOSE: Move one tile, checking walls and the entry tile of adjacent rooms.
+ INPUT: Cardinal unit vector, player and initialized map.
+ OUTPUT: true on movement. updates following cat's previous tiles and rooms.
+*/
+bool movePlayer(Vec2 vec, Player* playerPtr, const Map* mapPtr);
 
 
 void flashToggle(Player* player);

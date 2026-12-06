@@ -5,8 +5,7 @@
 
 extern volatile UINT32 seconds;
 
-void second();
-
+void second(void);
 
 /*----- Function: tick_copycat_path -----
  PURPOSE: Select a following cat once, detect its movement, and budget path work.
@@ -15,6 +14,5 @@ void second();
          Removing the selected cat from playerCats allows a new target.
 */
 void tick_copycat_path(Model *model);
-
 
 #endif

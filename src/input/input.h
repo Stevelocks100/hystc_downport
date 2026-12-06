@@ -34,6 +34,25 @@
 #define KEY_RIGHT 0x4D
 #define KEY_DOWN 0x50
 
+#define INPUT_QUEUE_SIZE 32
+typedef void (*InputVector)(void);
+
+/*----- Function: start_input_interrupts -----
+ PURPOSE: Install the receive wrapper while masking just the shared ACIA source.
+ INPUT: Assembly entry point, after init_input.
+ OUTPUT: Saved vector/MFP bits and enabled byte interrupts.
+*/
+void start_input_interrupts(InputVector handler);
+void ikbd_isr(void);
+
+/*----- Function: do_ikbd_isr -----
+ PURPOSE: Collect one byte per IRQ, preserving report state across interrupts.
+ INPUT: None.
+ OUTPUT: true when handled/acknowledged.
+         Receive errors release held keys rather than leaving movement stuck.
+*/
+bool do_ikbd_isr(void);
+
 /*----- Function: init_input -----
  PURPOSE: Take over IKBD receive polling using the tutorial's 0x16 setting.
  INPUT: None. Call from user mode before reading input.
@@ -42,41 +61,38 @@
 void init_input(void);
 
 /*----- Function: shutdown_input -----
- PURPOSE: Finish a report in progress and return receive handling to TOS.
- INPUT: None. Call after the exit key has been released.
- OUTPUT: Restores the tutorial's normal TOS ACIA setting, 0x96.
+ PURPOSE: Give the keyboard back to TOS without leaving a partial report.
+ INPUT: None. Caller has already waited for the exit key's release.
+ OUTPUT: Normal 0x96 ACIA settings and the saved vector/MFP bits in IRQ mode.
+         Waits only for remaining bytes of a report already in progress.
 */
 void shutdown_input(void);
 
 /*----- Function: poll_input -----
- PURPOSE: Consume currently available IKBD bytes without waiting for input.
- INPUT: None. Call frequently from the main loop, in user mode.
- OUTPUT: Held states and press/release queue. Non-keyboard reports are consumed.
-         Assumes normal keyboard/mouse/joystick event reporting, from ikbd tutorial code.
+ PURPOSE: read available bytes, including releases and partial mouse reports.
+ INPUT: None. Call frequently in polling mode.
+ OUTPUT: Updated press/release queue and held states.
 */
 void poll_input(void);
 
 /*----- Function: has_input -----
- PURPOSE: Poll the keyboard and report whether a press or release is queued.
+ PURPOSE: Check queued key events, refreshing hardware only in polling mode.
  INPUT: None.
- OUTPUT: true if get_input can return an event. It only checks for a key, but doesn't wait until an input.
+ OUTPUT: true if a press or release is waiting.
 */
 bool has_input(void);
 
 /*----- Function: get_input -----
- PURPOSE: Remove one key event, suppressing repeated makes while held.
+ PURPOSE: Return the oldest queued key event, with no ASCII translation.
  INPUT: None.
- OUTPUT: Make code on press, make code | RELEASE on release, or zero if none.
-         Use event & MASK8 for the key, and event & RELEASE for the event type.
-         Queue capacity is 31 events. New events drop when full.
-         Held state still updates when the queue is full.
+ OUTPUT: Make code or release code (make | RELEASE), or zero when none is queued.
 */
 UINT8 get_input(void);
 
 /*----- Function: is_key_down -----
- PURPOSE: Query a held key for continuous actions such as walking or sprinting.
- INPUT: Make scan code. Call poll_input/has_input first to refresh the state.
- OUTPUT: true while held, and false for invalid codes or an inactive input driver.
+ PURPOSE: Expose held state separately from one-time press events.
+ INPUT: Make code. Refresh first only when using polling mode.
+ OUTPUT: true while the corresponding key is held.
 */
 bool is_key_down(UINT8 key);
 

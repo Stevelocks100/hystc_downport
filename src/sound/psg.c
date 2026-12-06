@@ -1,8 +1,8 @@
 #include "psg.h"
 #include <osbind.h>
 
-#define PSG_SELECT ((volatile UINT8 *)0xFF8800L)
-#define PSG_DATA ((volatile UINT8 *)0xFF8802L)
+#define PSG_SELECT ((volatile UINT8 *)0xFF8800)
+#define PSG_DATA ((volatile UINT8 *)0xFF8802)
 
 /*----- Function: enter_super -----
  PURPOSE: Enter supervisor mode only when the caller is in user mode.
@@ -89,7 +89,7 @@ void set_tone(UINT8 channel, UINT16 tuning)
 {
     long previous;
     UINT8 reg;
-    if (channel > PSG_C || tuning > 4095U)
+    if (channel > PSG_C || tuning > 4095)
         return;
     reg = (UINT8)(channel << 1);
     previous = enter_super();
@@ -121,8 +121,8 @@ void enable_channel(UINT8 channel, UINT8 tone_on, UINT8 noise_on)
     UINT8 mixer, tone_bit, noise_bit;
     if (channel > PSG_C || tone_on > 1 || noise_on > 1)
         return;
-    tone_bit = (UINT8)(1U << channel);
-    noise_bit = (UINT8)(1U << (channel + 3));
+    tone_bit = (UINT8)(1 << channel);
+    noise_bit = (UINT8)(1 << (channel + 3));
     previous = enter_super();
     mixer = read_register(7);
     if (tone_on)

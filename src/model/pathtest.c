@@ -1,6 +1,7 @@
 #include "path.h"
 #include "model.h"
 #include "../event/events.h"
+#include "../sound/effects.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,7 +10,7 @@
 /* pathing tests. */
 
 #define TIMING_RUNS 16
-#define TICKS_PER_SECOND 70UL
+#define TICKS_PER_SECOND 70
 
 static Room room;
 static Path path;
@@ -17,6 +18,15 @@ static Model model;
 static int distance[ROOM_HEIGHT][ROOM_WIDTH];
 static Vec2 queue[PATH_TILES];
 static unsigned long checks;
+
+/*----- Function: play_door_open -----
+ PURPOSE: Keep this standalone model test independent of PSG hardware.
+ INPUT: None. Door events use the same entry point as the real sound module.
+ OUTPUT: None; the game links the real implementation from effects.c.
+*/
+void play_door_open(void)
+{
+}
 
 /*----- Function: get_time -----
  PURPOSE: Read the same TOS 70 Hz clock used by the game loop.
@@ -27,8 +37,8 @@ static UINT32 get_time(void)
 {
     long previous;
     UINT32 ticks;
-    previous = Super(0L);
-    ticks = *(volatile UINT32 *)0x462L;
+    previous = Super(0);
+    ticks = *(volatile UINT32 *)0x462;
     Super(previous);
     return ticks;
 }
@@ -138,13 +148,13 @@ static void time_path_work(const Room *board, Vec2 target)
     }
     elapsed = get_time() - start;
     check(run == TIMING_RUNS, "timed builds complete");
-    tenths = elapsed * 10000UL / (TICKS_PER_SECOND * TIMING_RUNS);
-    scheduled = (unsigned long)batches * 1000UL / TICKS_PER_SECOND;
+    tenths = elapsed * 10000 / (TICKS_PER_SECOND * TIMING_RUNS);
+    scheduled = (unsigned long)batches * 1000 / TICKS_PER_SECOND;
     printf("%u tiles, ", (unsigned int)path.tail);
     if (elapsed == 0)
         printf("below clock resolution, ");
     else
-        printf("~%lu.%lu ms work/build, ", tenths / 10UL, tenths % 10UL);
+        printf("~%lu.%lu ms work/build, ", tenths / 10, tenths % 10);
     printf("%d batches (~%lu ms at 70 Hz)\n", batches, scheduled);
 }
 
@@ -171,7 +181,7 @@ static void time_paced_path(const Room *board, Vec2 target)
     elapsed = get_time() - start;
     check(path_ready(&path), "paced build completes");
     printf("Paced open room: %d batches, %lu ticks (~%lu ms elapsed)\n",
-           batches, elapsed, elapsed * 1000UL / TICKS_PER_SECOND);
+           batches, elapsed, elapsed * 1000 / TICKS_PER_SECOND);
 }
 
 /*----- Function: time_paths -----

@@ -51,3 +51,6 @@ src/model/path.md
 
 #clangd
 .clangd
+
+# Compiler-generated intermediate. handwritten VBL assembly is vbl_asm.s.
+src/vbl.s

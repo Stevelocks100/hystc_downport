@@ -20,7 +20,12 @@ typedef struct
 
 void wander(Cat *catPtr);
 
-Vec2 follow(Vec2 nextPos, Cat *catPtr[CATS]);
+/*----- Function: follow -----
+ PURPOSE: Advance found cats along the player's previous tiles, across rooms.
+ INPUT: Previous player tile/room and the following cat pointers.
+ OUTPUT: Cats move along the chain. returns the final previous tile.
+*/
+Vec2 follow(Vec2 nextPos, Vec2 nextRoom, Cat *catPtr[CATS]);
 
 void initCat(Cat *catPtr, Map *mapPtr);
 #endif

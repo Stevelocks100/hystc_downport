@@ -152,7 +152,7 @@ bool set_music(const MusicNote *notes, UINT16 count)
     total = 0;
     for (i = 0; i < count; i++)
     {
-        if (notes[i].ticks == 0 || notes[i].tuning > 4095U ||
+        if (notes[i].ticks == 0 || notes[i].tuning > 4095 ||
             notes[i].volume > 15)
             return false;
         total += notes[i].ticks;

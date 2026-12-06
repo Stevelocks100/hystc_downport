@@ -26,8 +26,8 @@ static UINT32 get_time(void)
 {
     long previous;
     UINT32 ticks;
-    previous = Super(0L);
-    ticks = *(volatile UINT32 *)0x462L;
+    previous = Super(0);
+    ticks = *(volatile UINT32 *)0x462;
     Super(previous);
     return ticks;
 }
@@ -87,9 +87,22 @@ static void render_menu(const Menu *menu, UINT8 *base, const UINT8 *font)
 {
     render_splash(base);
     clear_region(base,282,20,106,168);
-    plot_string(base,font,286,24,"UP/DOWN ENTER");
+    plot_string(base,font,286,24,"W/S ENTER");
     render_buttons(menu,base,font);
     plot_string(base,font,370,36,"ESC: QUIT");
+}
+
+/*----- Function: render_loading -----
+ PURPOSE: Show loading status in a cleared space at the centre of the splash art.
+ INPUT: Visible menu screen and font address, after Play has been selected.
+ OUTPUT: Centred LOADING text, retained until the first game buffer is displayed.
+*/
+void render_loading(UINT8 *base, const UINT8 *font)
+{
+    /* cuz it looks like your input on the menu screen does nothing. */
+    clear_region(base,(SCREEN_HEIGHT - 32) / 2,(SCREEN_WIDTH - 96) / 2,32,96);
+    plot_string(base,font,(SCREEN_HEIGHT - 16) / 2,(SCREEN_WIDTH - 7 * 8) / 2,
+                "LOADING");
 }
 
 /*----- Function: update_menu -----
@@ -103,8 +116,8 @@ static MenuAction update_menu(Menu *menu, UINT8 key, UINT8 *base, const UINT8 *f
     if (key & RELEASE) return MENU_NONE;
     previous = menu->selected;
     switch (key) {
-        case KEY_UP:
-        case KEY_DOWN:
+        case KEY_W:
+        case KEY_S:
             menu->selected = menu->selected == MENU_PLAY ? MENU_QUIT : MENU_PLAY;
             break;
         case KEY_RETURN: return menu->selected;

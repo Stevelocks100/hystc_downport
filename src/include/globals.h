@@ -13,6 +13,7 @@
 
 #define SPRINT_SPEED 2
 #define WALK_SPEED 1
+#define PLAYER_MOVE_TICKS 52 /* Walking interval. approximately 0.75 seconds? */
 #define CAT_SPEED 1
 
 #define ROOM_COUNT 10
