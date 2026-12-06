@@ -12,25 +12,25 @@
 - Main Game Module ❌
 - Double Buffering ✅
 # Checkpoint 2
-- Object Type Models ✅
 - Main Game Model ❌
+- Object Type Models ❌
   - Player ✅
-    - Cat ✅
-    - CopyCat ❌
-    - Terminal ✅
-    - DisposalBin ❌
-    - Stamina Bar ✅
-  - Object Behaviour Functions ❌
-    - Player ✅
-    - Cat ✅
-    - CopyCat ❌
-    - Terminal ✅
-    - DisposalBin ❌
-    - Stamina Bar ✅
-  - Event Handler functions ❌
-    - Asynchronous ✅
-    - Synchronous ❌
-    - Conditional ❌
+  - Cat ✅
+  - CopyCat ❌
+  - Terminal ✅
+  - DisposalBin ❌
+  - Stamina Bar ✅
+- Object Behaviour Functions ❌
+  - Player ✅
+  - Cat ✅
+  - CopyCat ❌
+  - Terminal ✅
+  - DisposalBin ❌
+  - Stamina Bar ✅
+- Event Handler functions ❌
+  - Asynchronous ✅
+  - Synchronous ❌
+  - Conditional ❌
   - Test Driver ❌
 - Raster Graphics library ✅
   - test driver ✅
