@@ -41,7 +41,7 @@
     - Player (anim, directions) ✅
     - Copycat (idle, moving, directions) ✅
     - Floor (likely blank) ✅
-    - Noisetraps (2) ✅
+    - Noisetraps ✅
     - Wall ✅
     - Door ✅
     - Terminal ✅
