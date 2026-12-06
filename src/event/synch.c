@@ -1,6 +1,14 @@
 #include "synch.h"
 #include "cond.h"
 
+volatile UINT32 seconds = 0;
+
+
+void second(){
+        seconds++;
+
+        return;
+}
 /*----- Function: tick_copycat_path -----
  PURPOSE: Select a following cat once, detect its movement, and budget path work.
  INPUT: Initialized model after this tick's cat and door changes.

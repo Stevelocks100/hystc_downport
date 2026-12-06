@@ -3,6 +3,11 @@
 
 #include "../model/model.h"
 
+extern volatile UINT32 seconds;
+
+void second();
+
+
 /*----- Function: tick_copycat_path -----
  PURPOSE: Select a following cat once, detect its movement, and budget path work.
  INPUT: Initialized model after this tick's cat and door changes.
@@ -10,5 +15,6 @@
          Removing the selected cat from playerCats allows a new target.
 */
 void tick_copycat_path(Model *model);
+
 
 #endif
