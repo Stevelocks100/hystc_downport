@@ -72,7 +72,8 @@ void do_vbl_isr(void)
     process_async_events();
     process_synch_events();
     if (modelPtr != 0 &&
-        cats_stepped_on_noise_trap(modelPtr->cats, &modelPtr->map) &&
+        cats_stepped_on_noise_trap(modelPtr->cats, &modelPtr->map,
+                                   modelPtr->player.roomCoords) &&
         !player_triggered_trap)
     {
         play_toy_trap();
@@ -86,7 +87,7 @@ void do_vbl_isr(void)
  OUTPUT: Cooldown counts down to zero and waits there while idle.
          Releasing/repressing movement does not reset an active cooldown.
          Stamina advances once per VBL.
-         Successful tile moves play footsteps.
+         Cats wander independently; successful player moves play footsteps.
 */
 void process_synch_events(void)
 {
@@ -97,6 +98,7 @@ void process_synch_events(void)
     player_triggered_trap = false;
     if (modelPtr == 0)
         return;
+    tick_cats(modelPtr->cats, &modelPtr->map);
     player = &modelPtr->player;
     if (player->activeTerminal != NULL)
         player->moving = false;

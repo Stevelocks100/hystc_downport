@@ -275,7 +275,8 @@ void stop_effects(void)
 */
 void play_click(void)
 {
-    if (sequence != 0 && current_priority >= EFFECT_CLICK_PRIORITY)
+    if (sequence != 0 && sequence != click_steps &&
+        current_priority >= EFFECT_CLICK_PRIORITY)
         return;
     play_effect(click_steps, sizeof(click_steps) / sizeof(click_steps[0]),
                 EFFECT_CLICK_PRIORITY);

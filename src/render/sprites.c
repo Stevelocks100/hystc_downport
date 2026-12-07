@@ -1,4 +1,6 @@
-/* Generated from src/extra/srpites.png by a python script */
+/* Generated from src/extra/srpites.png by other game things/tools/sprites.py.
+ * The elevator and side area remain separate 16x16 tiles.
+ */
 #include "sprites.h"
 
 const UINT16 sprites16[27][16] = {
@@ -658,4 +660,42 @@ const UINT32 sprites32[4][32] = {
         0x07E2C72A,
         0x0D65CBA5
     },
+};
+
+/* Cursor tile (7,7): mask bits cover black AND white pixels. */
+const UINT16 cursor_bits[16] = {
+    0xE000,
+    0x9800,
+    0x8400,
+    0x4800,
+    0x5910,
+    0x22A8,
+    0x02A8,
+    0x0248,
+    0x0404,
+    0x0802,
+    0x0912,
+    0x0912,
+    0x0912,
+    0x0404,
+    0x03F8,
+    0x0000
+};
+const UINT16 cursor_mask[16] = {
+    0xE000,
+    0xF800,
+    0xFC00,
+    0x7800,
+    0x7910,
+    0x23B8,
+    0x03B8,
+    0x03F8,
+    0x07FC,
+    0x0FFE,
+    0x0FFE,
+    0x0FFE,
+    0x0FFE,
+    0x07FC,
+    0x03F8,
+    0x0000
 };

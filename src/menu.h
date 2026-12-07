@@ -4,18 +4,16 @@
 #include "include/types.h"
 
 /*----- Function: run_menu -----
- PURPOSE: Show the menu and wait for a Play or Quit choice. May be called again.
- INPUT: The screen base, and address to the font. Call from user mode after init_input.
- OUTPUT: true = play, false = quit. The confirming key is released
-         before returning to prevent that one annoying bug. 
-         Current music/effects advance while the menu runs.
+ PURPOSE: Run the title and instructions pages, with keyboard and mouse controls.
+ INPUT: Screen/font, from user mode after init_input. Polling or IRQ input works.
+ OUTPUT: true after Continue, false after Quit.
 */
 bool run_menu(UINT8 *base, const UINT8 *font);
 
 /*----- Function: render_loading -----
- PURPOSE: Show loading status in a cleared space at the centre of the splash art.
- INPUT: Visible menu screen and font address, after Play has been selected.
- OUTPUT: Centred LOADING text, retained until the first game buffer is displayed.
+ PURPOSE: Replace the instructions panel with centred loading status.
+ INPUT: Visible menu screen and font, after run_menu returns true.
+ OUTPUT: LOADING retained until the first game buffer is displayed.
 */
 void render_loading(UINT8 *base, const UINT8 *font);
 

@@ -1,4 +1,5 @@
 #include "player.h"
+#include "../sound/sounds.h"
 
 /*----- Function: initPlayer -----
  PURPOSE: Initializes players coordinates in bunker, clears playerCats of addresses, cals init_staminabar
@@ -107,7 +108,7 @@ bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
 
     playerPtr->mapCoords = destCoords;
     playerPtr->roomCoords = destRoom;
-    playerPtr->safe = type == SAFE;
+    playerPtr->safe = type == SAFE && !playerPtr->flashlight;
     playerPtr->inElevatorSideArea = type >= ELEVATOR_SIDE_TOP_LEFT &&
                                     type <= ELEVATOR_SIDE_BOTTOM_RIGHT;
 
@@ -128,6 +129,7 @@ bool catInteract(Player *playerPtr, Cat *catPtr)
         {
             playerPtr->playerCats[i] = catPtr;
             catPtr->found = true;
+            play_cat_meow();
             return true;
         }
         i++;

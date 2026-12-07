@@ -10,6 +10,18 @@ void second(void)
     return;
 }
 
+/*----- Function: tick_cats -----
+ PURPOSE: Keep wandering on the game clock even when the player is standing still.
+ INPUT: Initialized cat array and map.
+ OUTPUT: Every unfound cat's wait advances by one tick.
+*/
+void tick_cats(Cat cats[CATS], const Map *map)
+{
+    int index;
+    for (index = 0; index < CATS; index++)
+        wander(&cats[index], map);
+}
+
 /*----- Function: tick_staminabar -----
  PURPOSE: Drain stamina while sprinting, or regenerate after the cooldown.
  INPUT: Actual player bar and whether moving at sprint speed for one VBL tick.

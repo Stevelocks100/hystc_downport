@@ -35,7 +35,31 @@
 #define KEY_DOWN 0x50
 
 #define INPUT_QUEUE_SIZE 32
+#define MOUSE_LEFT 0x02
+#define MOUSE_RIGHT 0x01
+
+typedef struct {
+    int x, y;
+    UINT8 buttons;
+    bool left_pressed;
+    int press_x, press_y;
+} MouseState;
+
 typedef void (*InputVector)(void);
+
+/*----- Function: get_mouse_state -----
+ PURPOSE: Snapshot the pointer while briefly masking only the shared ACIA source.
+ INPUT: Output state. Polling mode refreshes first.
+ OUTPUT: Consistent complete report and one consumed pending left press.
+*/
+void get_mouse_state(MouseState *state);
+
+/*----- Function: set_mouse_position -----
+ PURPOSE: Reposition the mouse without racing the receive ISR.
+ INPUT: Pixel coordinates, after init_input.
+ OUTPUT: Clipped position and no queued left press.
+*/
+void set_mouse_position(int x, int y);
 
 /*----- Function: start_input_interrupts -----
  PURPOSE: Install the receive wrapper while masking just the shared ACIA source.
@@ -56,7 +80,7 @@ bool do_ikbd_isr(void);
 /*----- Function: init_input -----
  PURPOSE: Take over IKBD receive polling using the tutorial's 0x16 setting.
  INPUT: None. Call from user mode before reading input.
- OUTPUT: Empty event queue and held-key state.
+ OUTPUT: Empty event queue, released controls and a centred software mouse.
 */
 void init_input(void);
 

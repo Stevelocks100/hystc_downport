@@ -10,12 +10,12 @@ void doorOpen(Terminal *terminalPtr);
 void doorClose(Terminal *terminalPtr);
 
 /*----- Function: cats_stepped_on_noise_trap -----
- PURPOSE: Detect trap entry by any cat, including following cats.
- INPUT: Initialized cat array and map, after movement has run.
- OUTPUT: true if at least one cat changed tile/room onto a trap. Updates all
-         cats' last-checked positions so standing still does not retrigger.
+ PURPOSE: Detect cat trap entries within one cardinal room of the player.
+ INPUT: Initialized cats, map and player room, after all movement has run.
+ OUTPUT: true if an audible entry occurred. Distant entries are still recorded,
+         so moving into hearing range later does not replay an old event.
 */
-bool cats_stepped_on_noise_trap(Cat cats[CATS], const Map *map);
+bool cats_stepped_on_noise_trap(Cat cats[CATS], const Map *map, Vec2 playerRoom);
 
 /*----- Function: copycat_target_changed -----
  PURPOSE: Report the selected cat's location, including moves over several tiles.

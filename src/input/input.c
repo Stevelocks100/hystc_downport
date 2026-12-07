@@ -1,5 +1,6 @@
 /* IKBD byte collection, with polling fallback for standalone menu/sound tests. */
 #include "input.h"
+#include "../include/globals.h"
 #include <osbind.h>
 
 #define IKBD_CONTROL (*(volatile UINT8 *)0xFFFC00)
@@ -19,12 +20,16 @@
 #define IKBD_MFP_BIT 0x40
 #define NO_INTERRUPT 0x16
 #define DEFAULT_SETTINGS 0x96
+#define MOUSE_HEADER 0xF8
 
 static volatile bool active, interrupt_input;
 static volatile bool held[128];
 static volatile UINT8 events[INPUT_QUEUE_SIZE];
 static volatile UINT8 head, tail;
 static volatile UINT8 packet_remaining;
+static UINT8 packet_header;
+static int mouse_dx;
+static volatile MouseState mouse;
 static UINT8 saved_enable, saved_mask;
 static InputVector volatile *vector_slot;
 /* Read by the assembly wrapper when MIDI or an incorrect IRQ needs the old ISR. */
@@ -33,7 +38,7 @@ InputVector volatile previous_input_vector;
 /*----- Function: clear_held_keys -----
  PURPOSE: Reset software key state initially or after random issues.
  INPUT: None.
- OUTPUT: Keys released and packet parser reset, preventing a stuck movement key.
+ OUTPUT: Keys/buttons released and packet parser reset, preventing stuck controls.
 */
 static void clear_held_keys(void)
 {
@@ -41,6 +46,41 @@ static void clear_held_keys(void)
     for (i = 0; i < 128; i++)
         held[i] = false;
     packet_remaining = 0;
+    packet_header = 0;
+    mouse.buttons = 0;
+    mouse.left_pressed = false;
+}
+
+/*----- Function: receive_mouse -----
+ PURPOSE: Finish a relative packet before publishing its signed movement/buttons.
+ INPUT: Any part of the mouse packet, in the order of header, X, Y.
+ OUTPUT: Mouse pos updated, and a latched left press setup.
+*/
+static void receive_mouse(UINT8 byte)
+{
+    int dy;
+    UINT8 buttons;
+    /* Code referenced from my IKBD tutorial code. */
+    dy = (signed char)byte;
+    mouse.x += mouse_dx;
+    mouse.y += dy;
+    if (mouse.x < 0)
+        mouse.x = 0;
+    else if (mouse.x >= SCREEN_WIDTH)
+        mouse.x = SCREEN_WIDTH - 1;
+    if (mouse.y < 0)
+        mouse.y = 0;
+    else if (mouse.y >= SCREEN_HEIGHT)
+        mouse.y = SCREEN_HEIGHT - 1;
+    buttons = packet_header & (MOUSE_LEFT | MOUSE_RIGHT);
+    if ((buttons & MOUSE_LEFT) && !(mouse.buttons & MOUSE_LEFT) &&
+        !mouse.left_pressed)
+    {
+        mouse.left_pressed = true;
+        mouse.press_x = mouse.x;
+        mouse.press_y = mouse.y;
+    }
+    mouse.buttons = buttons;
 }
 
 /*----- Function: report_length -----
@@ -50,7 +90,7 @@ static void clear_held_keys(void)
 */
 static UINT8 report_length(UINT8 byte)
 {
-    if ((byte & 0xFC) == 0xF8)
+    if ((byte & 0xFC) == MOUSE_HEADER)
         return 2;
     switch (byte)
     {
@@ -72,20 +112,30 @@ static UINT8 report_length(UINT8 byte)
 /*----- Function: receive_byte -----
  PURPOSE: Separate keyboard codes from reports and track press/release edges.
  INPUT: One received byte. Partial report state survives between polls or IRQs.
- OUTPUT: Press/release event with its original release bit and updated held state.
-         Repeated makes while held are ignored.
+ OUTPUT: Keyboard events/held state or a completed relative mouse report.
+         Repeated makes while held are ignored; payload bytes never become keys.
 */
 static void receive_byte(UINT8 byte)
 {
     UINT8 key, next;
     if (packet_remaining != 0)
     {
+        if ((packet_header & 0xFC) == MOUSE_HEADER)
+        {
+            if (packet_remaining == 2)
+                mouse_dx = (signed char)byte;
+            else
+                receive_mouse(byte);
+        }
         packet_remaining--;
         return;
     }
     packet_remaining = report_length(byte);
     if (packet_remaining != 0)
+    {
+        packet_header = byte;
         return;
+    }
     key = byte & MASK8;
     if (key == 0)
         return;
@@ -120,6 +170,8 @@ void init_input(void)
     previous = Super(0);
     IKBD_CONTROL = NO_INTERRUPT;
     clear_held_keys();
+    mouse.x = mouse.press_x = SCREEN_WIDTH / 2;
+    mouse.y = mouse.press_y = SCREEN_HEIGHT / 2;
     head = tail = 0;
     interrupt_input = false;
     active = true;
@@ -186,11 +238,18 @@ bool do_ikbd_isr(void)
 void poll_input(void)
 {
     long previous;
+    UINT8 status, byte;
     if (!active || interrupt_input)
         return;
     previous = Super(0);
-    while (IKBD_STATUS & RECEIVE_READY)
-        receive_byte(IKBD_DATA);
+    while ((status = IKBD_STATUS) & RECEIVE_READY)
+    {
+        byte = IKBD_DATA;
+        if (status & RECEIVE_ERROR)
+            clear_held_keys();
+        else
+            receive_byte(byte);
+    }
     Super(previous);
 }
 
@@ -228,6 +287,57 @@ UINT8 get_input(void)
 bool is_key_down(UINT8 key)
 {
     return active && key != 0 && key < 128 && held[key];
+}
+
+/*----- Function: get_mouse_state -----
+ PURPOSE: Snapshot the pointer while briefly masking only the shared ACIA source.
+ INPUT: Output state. Polling mode refreshes first.
+ OUTPUT: Consistent complete report and one consumed pending left press.
+*/
+void get_mouse_state(MouseState *state)
+{
+    long previous;
+    UINT8 mask;
+    if (state == 0)
+        return;
+    poll_input();
+    previous = Super(0);
+    mask = MFP_IMRB & IKBD_MFP_BIT;
+    MFP_IMRB &= (UINT8)~IKBD_MFP_BIT;
+    state->x = mouse.x;
+    state->y = mouse.y;
+    state->buttons = active ? mouse.buttons : 0;
+    state->left_pressed = active && mouse.left_pressed;
+    state->press_x = mouse.press_x;
+    state->press_y = mouse.press_y;
+    mouse.left_pressed = false;
+    MFP_IMRB = (UINT8)((MFP_IMRB & ~IKBD_MFP_BIT) | mask);
+    Super(previous);
+}
+
+/*----- Function: set_mouse_position -----
+ PURPOSE: Reposition the mouse without racing the receive ISR.
+ INPUT: Pixel coordinates, after init_input.
+ OUTPUT: Clipped position and no queued left press.
+*/
+void set_mouse_position(int x, int y)
+{
+    long previous;
+    UINT8 mask;
+    if (!active)
+        return;
+    if (x < 0) x = 0;
+    if (x >= SCREEN_WIDTH) x = SCREEN_WIDTH - 1;
+    if (y < 0) y = 0;
+    if (y >= SCREEN_HEIGHT) y = SCREEN_HEIGHT - 1;
+    previous = Super(0);
+    mask = MFP_IMRB & IKBD_MFP_BIT;
+    MFP_IMRB &= (UINT8)~IKBD_MFP_BIT;
+    mouse.x = mouse.press_x = x;
+    mouse.y = mouse.press_y = y;
+    mouse.left_pressed = false;
+    MFP_IMRB = (UINT8)((MFP_IMRB & ~IKBD_MFP_BIT) | mask);
+    Super(previous);
 }
 
 /*----- Function: stop_input_interrupts -----

@@ -19,5 +19,8 @@ typedef enum {
 /* Copycat order equals Direction: NORTH(back), EAST, SOUTH(front), WEST. */
 extern const UINT16 sprites16[SPRITE16_COUNT][16];
 extern const UINT32 sprites32[4][32];
+/* cursor, but also featuring white. Must be able to stand out from the mainly black art (and inside of the white areas too)*/
+extern const UINT16 cursor_bits[16];
+extern const UINT16 cursor_mask[16];
 
 #endif

@@ -9,11 +9,11 @@ hystc.tos: h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o
 h.o: src\hystc.c src\vbl.h src\menu.h src\render\render.h src\model\model.h src\model\player.h src\model\stamina.h src\input\input.h src\event\asynch.h src\event\synch.h src\model\path.h src\include\globals.h src\include\types.h src\model\cat.h
 	cc68x -mshort -c src\hystc.c -o h.o
 
-i.o: src\input\input.c src\input\input.h src\include\types.h
+i.o: src\input\input.c src\input\input.h src\include\types.h src\include\globals.h
 	cc68x -mshort -c src\input\input.c -o i.o
 
 # Game objects are separate from test objects; link tails must fit 126 bytes.
-n.o: src\menu.c src\menu.h src\input\input.h src\render\raster.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h src\include\globals.h src\include\types.h
+n.o: src\menu.c src\menu.h src\input\input.h src\render\raster.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h src\include\globals.h src\include\types.h src\render\sprites.h
 	cc68x -mshort -c src\menu.c -o n.o
 
 r.o: src\render\raster.c src\render\raster.h src\include\globals.h src\include\types.h
@@ -249,7 +249,7 @@ f0.o: src\testing\input.c src\testing\common.h src\include\types.h src\input\inp
 f1.o: src\testing\common.c src\testing\common.h src\include\types.h
 	cc68x -mshort -c src\testing\common.c -o f1.o
 
-f2.o: src\input\input.c src\input\input.h src\include\types.h
+f2.o: src\input\input.c src\input\input.h src\include\types.h src\include\globals.h
 	cc68x -mshort -c src\input\input.c -o f2.o
 
 f3.o: src\vbl_asm.s
@@ -307,9 +307,9 @@ k4.o: src\sound\effects.c src\sound\effects.h src\include\types.h src\sound\psg.
 	cc68x -mshort -c src\sound\effects.c -o k4.o
 
 # menu driver
-menu.tos: n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o
-	cc68x -mshort n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o -o tests\menu.tos
-	%rm n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o
+menu.tos: n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o na.o nb.o
+	cc68x -mshort n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o na.o nb.o -o tests\menu.tos
+	%rm n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o na.o nb.o
 
 n0.o: src\testing\menu.c src\testing\common.h src\include\types.h src\menu.h src\input\input.h src\render\raster.h src\include\globals.h src\sound\music.h src\sound\effects.h src\sound\psg.h
 	cc68x -mshort -c src\testing\menu.c -o n0.o
@@ -317,10 +317,10 @@ n0.o: src\testing\menu.c src\testing\common.h src\include\types.h src\menu.h src
 n1.o: src\testing\common.c src\testing\common.h src\include\types.h
 	cc68x -mshort -c src\testing\common.c -o n1.o
 
-n2.o: src\input\input.c src\input\input.h src\include\types.h
+n2.o: src\input\input.c src\input\input.h src\include\types.h src\include\globals.h
 	cc68x -mshort -c src\input\input.c -o n2.o
 
-n3.o: src\menu.c src\menu.h src\include\types.h src\input\input.h src\render\raster.h src\include\globals.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h
+n3.o: src\menu.c src\menu.h src\include\types.h src\input\input.h src\render\raster.h src\include\globals.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h src\render\sprites.h
 	cc68x -mshort -c src\menu.c -o n3.o
 
 n4.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
@@ -341,6 +341,12 @@ n8.o: src\sound\music.c src\sound\music.h src\include\types.h src\sound\psg.h
 n9.o: src\sound\effects.c src\sound\effects.h src\include\types.h src\sound\psg.h
 	cc68x -mshort -c src\sound\effects.c -o n9.o
 
+na.o: src\render\sprites.c src\render\sprites.h src\include\types.h
+	cc68x -mshort -c src\render\sprites.c -o na.o
+
+nb.o: src\vbl_asm.s
+	cc68x -mshort -c src\vbl_asm.s -o nb.o
+
 # timing driver
 timing.tos: t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o
 	cc68x -mshort t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o -o tests\timing.tos
@@ -355,7 +361,7 @@ t1.o: src\testing\common.c src\testing\common.h src\include\types.h
 t2.o: src\vbl.c src\vbl.h src\include\types.h src\event\synch.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\sound\effects.h src\sound\psg.h src\sound\music.h src\input\input.h src\event\asynch.h
 	cc68x -mshort -c src\vbl.c -o t2.o
 
-t3.o: src\input\input.c src\input\input.h src\include\types.h
+t3.o: src\input\input.c src\input\input.h src\include\types.h src\include\globals.h
 	cc68x -mshort -c src\input\input.c -o t3.o
 
 t4.o: src\vbl_asm.s
