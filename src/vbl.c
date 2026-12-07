@@ -29,6 +29,16 @@ static void request_held_movement(Model *model)
     movement_request(forward || backward, direction, model);
 }
 
+/*----- Function: request_held_interact -----
+ PURPOSE: Publish continuous interaction after initial interaction event is consumed.
+ INPUT: Model
+ OUTPUT: Interact request made.
+*/
+static void request_held_interact(Model *modelPtr) {
+    bool hold = is_key_down(KEY_E);
+    interact_request(modelPtr, hold);
+}
+
 /*----- Function: tick -----
  PURPOSE: Count game VBLs and call second() once every 70 ticks.
  INPUT: None. Called by the C VBL handler.
@@ -115,9 +125,9 @@ void process_synch_events(void)
 }
 
 /*----- Function: process_key_events -----
- PURPOSE: Apply queued turn/quit presses once, even if main is still rendering.
+ PURPOSE: Apply queued turn/interact/quit presses once, even if main is still rendering.
  INPUT: None.
- OUTPUT: Facing changes or quit request. Releases and held-key repeats do not turn.
+ OUTPUT: Facing changes, interact request, or quit request. Releases and held-key repeats do not turn.
 */
 static void process_key_events(void)
 {
@@ -138,6 +148,9 @@ static void process_key_events(void)
             break;
         case KEY_D:
             turn_request(&modelPtr->player, true);
+            break;
+        case KEY_E:
+            interact_request(modelPtr, true);
             break;
         }
     }
@@ -163,6 +176,7 @@ void process_async_events(void)
     else
     {
         request_held_movement(modelPtr);
+        request_held_interact(modelPtr);
     }
     request = modelPtr->player.move_request;
     modelPtr->player.moving = (request & MOVE_REQUEST_ACTIVE) != 0;

@@ -61,16 +61,13 @@ void flashlight_toggle_request(Player *playerPtr)
     playerPtr->flashlight = !playerPtr->flashlight;
 }
 
-/* IMPLEMENT INTERACT REQUEST SOON PLZ*/
-
-/*set catPtr = NULL in main game loop if no cat on tile*/
-/*interact priority:unfound cat > tiletype*/
 /*----- Function: interact_request -----
- PURPOSE: Try a cat on the player's tile before checking the room's bin or terminal.
- INPUT: Game model with room-local player/cat coordinates.
- OUTPUT: Calls the matching interaction handler. Invalid room/tile does nothing.
+ PURPOSE: Determines the object being interacted with, then calls appropriate interaction handler function.
+ INPUT: Pointer to game moddel, bool hold for held interactions(Terminal)
+ OUTPUT: Call to specific object interaction object
+ Object Interaction Priority: Cat > Disposal Bin | Terminal
 */
-void interact_request(Model *modelPtr)
+void interact_request(Model *modelPtr, bool hold)
 {
     Vec2 roomCoords = modelPtr->player.roomCoords;
     Vec2 playerCoords = modelPtr->player.mapCoords;
@@ -100,15 +97,14 @@ void interact_request(Model *modelPtr)
 
     /*Next checks for a disposal bin or terminal*/
     if(roomPtr->room[playerCoords.y][playerCoords.x].type == DISPOSALBIN){  /*not done, need to finalize Disposal model and functions*/
-        disposalInteract(&modelPtr->player, &roomPtr->bin);
-    }else if(roomPtr->room[playerCoords.y][playerCoords.x].type == TERMINAL){/*terminalInteract not done, need to finalize terminal model first*/
-        terminalInteract(&modelPtr->player, &roomPtr->terminal);
-    }
-    return;
+        disposalInteract(&modelPtr->player, &modelPtr->disposal);
+    }else if(roomPtr->room[playerCoords.y][playerCoords.x].type == TERMINAL){
+        terminalInteract(&roomPtr->terminal, hold);
+    }else
+        terminalInteract(&roomPtr->terminal, false); 
+    return; 
 }
-
-void look_dir_request(Player *playerPtr, bool right)
-{
+void look_dir_request(Player *playerPtr, bool right){
     switch (playerPtr->lookDir)
     {
     case NORTH:

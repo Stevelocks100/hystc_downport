@@ -130,7 +130,3 @@ bool catInteract(Player *playerPtr, Cat *catPtr){
 void disposalInteract(Player *playerPtr, DisposalBin *disposPtr) {
 
 }
-
-void terminalInteract(Player *playerPtr, Terminal *termPtr) {
-
-}

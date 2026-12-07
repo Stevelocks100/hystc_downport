@@ -25,9 +25,13 @@ void turn_request(Player *playerPtr, bool right);
 /*called in game loop if q depressed*/
 void flashlight_toggle_request(Player *playerPtr);
 
-/*set catPtr = NULL in main game loop if no cat on tile*/
-
-void interact_request(Model *modelPtr);
+/*----- Function: interact_request -----
+ PURPOSE: Determines the object being interacted with, then calls appropriate interaction handler function.
+ INPUT: Pointer to game moddel, bool hold for held interactions(Terminal)
+ OUTPUT: Call to specific object interaction object
+ Object Interaction Priority: Cat > Disposal Bin | Terminal
+*/
+void interact_request(Model *modelPtr, bool interacting);
 
 void look_dir_request(Player *playerPtr, bool right);
 
