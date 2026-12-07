@@ -1,9 +1,15 @@
 #ifndef DISPOSALBIN_H
 #define DISPOSALBIN_H
 
+#include  "player.h"
+#include "map.h"
+#include 
+
 typedef struct {
-    unsigned char reserved; /* idk just putting something here for now. */
+    int index;
     bool rendered;
 }DisposalBin;
+
+void disposalInteract(Player *playerPtr, DisposalBin *disposPtr);
 
 #endif

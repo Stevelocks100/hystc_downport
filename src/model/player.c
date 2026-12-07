@@ -125,8 +125,3 @@ bool catInteract(Player *playerPtr, Cat *catPtr){
     }
     return false;
 }
-
-
-void disposalInteract(Player *playerPtr, DisposalBin *disposPtr) {
-
-}

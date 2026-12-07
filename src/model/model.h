@@ -12,8 +12,8 @@ typedef struct {
     Player player;
     Cat cats[CATS];
     CopyCat copycat;
-    DisposalBin disposal;
-    Terminal terminals[5];
+    DisposalBin disposal[DISPOS_NUM];
+    Terminal terminals[TERM_NUM];
     GameOver endScr;
     StaminaBar stamBar;
     Map map; /* Renderer selects the room using player.roomCoords */

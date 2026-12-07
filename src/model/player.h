@@ -37,8 +37,6 @@ bool movePlayer(Vec2 vec, Player* playerPtr, const Map* mapPtr);
 
 bool catInteract(Player *playerPtr, Cat *catPtr);
 
-void disposalInteract(Player *playerPtr, DisposalBin *disposPtr);
-
 void flashToggle(Player* player);
 
 /*----- Function: initPlayer -----

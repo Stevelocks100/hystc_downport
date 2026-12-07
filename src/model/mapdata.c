@@ -360,7 +360,7 @@ void init_map(Map *map)
                 }
             }
         }
-        map->rooms[room].bin.reserved = 0;
+        map->rooms[room].bin.index = 0;
         map->rooms[room].terminal.progress = 0;
         map->rooms[room].terminal.pathRevision = &map->rooms[room].pathRevision;
         map->rooms[room].terminal.doors[0] = 0;
