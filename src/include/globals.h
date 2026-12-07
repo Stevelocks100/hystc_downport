@@ -20,8 +20,8 @@
 
 #define LOOKING_PENALTY 1
 
-#define TERM_SPEED 15
-#define TERM_INTERACT 70
+#define TERM_SPEED 1 /* Progress per VBL while E is held. */
+#define TERM_INTERACT 100 /* little more than a second at 70 Hz. Release before using again. */
 #define TERM_NUM 5
 
 #define DISPOS_NUM 4

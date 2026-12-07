@@ -107,10 +107,11 @@ void render_loading(UINT8 *base, const UINT8 *font)
 
 /*----- Function: update_menu -----
  PURPOSE: Move the selection or confirm a menu action from a new press.
- INPUT: Menu state, press/release event, screen base and font address.
+ INPUT: Menu state, press/release event, screen/font and previous audio time.
  OUTPUT: Confirmed action, or MENU_NONE.
 */
-static MenuAction update_menu(Menu *menu, UINT8 key, UINT8 *base, const UINT8 *font)
+static MenuAction update_menu(Menu *menu, UINT8 key, UINT8 *base, const UINT8 *font,
+                               UINT32 *previous_time)
 {
     MenuAction previous;
     if (key & RELEASE) return MENU_NONE;
@@ -124,7 +125,12 @@ static MenuAction update_menu(Menu *menu, UINT8 key, UINT8 *base, const UINT8 *f
         case KEY_ESCAPE: return MENU_QUIT;
     }
     if (previous != menu->selected)
+    {
         render_buttons(menu,base,font);
+        /* Advance old audio before starting the click after the redraw. */
+        update_sound(previous_time);
+        play_click();
+    }
     return MENU_NONE;
 }
 
@@ -166,7 +172,7 @@ bool run_menu(UINT8 *base, const UINT8 *font)
     while (action == MENU_NONE) {
         update_sound(&previous);
         key = get_input();
-        action = update_menu(&menu,key,base,font);
+        action = update_menu(&menu,key,base,font,&previous);
     }
     release_key(key,&previous);
     return action == MENU_PLAY;

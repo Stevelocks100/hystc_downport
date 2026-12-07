@@ -6,6 +6,7 @@
 
 #define EFFECT_KEEP_ENVELOPE 255
 #define EFFECT_STEP_PRIORITY 1
+#define EFFECT_CLICK_PRIORITY 2
 #define EFFECT_TOY_PRIORITY 2
 #define EFFECT_ROAR_PRIORITY 3
 #define EFFECT_SCARE_PRIORITY 4
@@ -46,6 +47,13 @@ void update_effects(UINT32 time_elapsed);
  OUTPUT: no sound from channel C. Allows for new sound effects to trigger.
 */
 void stop_effects(void);
+
+/*----- Function: play_click -----
+ PURPOSE: Play a short switch click without cutting off important gameplay cues.
+ INPUT: None.
+ OUTPUT: flashlight sfx and menu.
+*/
+void play_click(void);
 
 /*----- Function: play_toy_trap -----
  PURPOSE: played when a noise trap is triggered.

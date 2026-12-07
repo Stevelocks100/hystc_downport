@@ -5,6 +5,12 @@
 
 /* was created through the help of being able to view other information about source audio (hz, spectrogram, similar), which is why the sounds are probably significantly more complex than actually required. */
 
+/* Short switch click: sharp attack, lower body, then a quiet tail (3/70 seconds). */
+static const EffectStep click_steps[] = {
+    {1, 120, 0, 11, 1, 0, EFFECT_KEEP_ENVELOPE, 0},
+    {1, 240, 0, 6, 1, 0, EFFECT_KEEP_ENVELOPE, 0},
+    {1, 360, 0, 2, 1, 0, EFFECT_KEEP_ENVELOPE, 0}};
+
 /* bell cat toy. high metallic partials and three rattling strikes. */
 static const EffectStep toy_steps[] = {
     {2, 45, 2, 4, 1, 1, EFFECT_KEEP_ENVELOPE, 0},
@@ -260,6 +266,19 @@ void stop_effects(void)
     repeats_remaining = 0;
     set_volume(PSG_C, 0);
     enable_channel(PSG_C, false, false);
+}
+
+/*----- Function: play_click -----
+ PURPOSE: Play a short switch click without cutting off important gameplay cues.
+ INPUT: None.
+ OUTPUT: flashlight sfx and menu.
+*/
+void play_click(void)
+{
+    if (sequence != 0 && current_priority >= EFFECT_CLICK_PRIORITY)
+        return;
+    play_effect(click_steps, sizeof(click_steps) / sizeof(click_steps[0]),
+                EFFECT_CLICK_PRIORITY);
 }
 
 /*----- Function: play_toy_trap -----

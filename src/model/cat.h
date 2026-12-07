@@ -7,15 +7,18 @@
 #include <stdlib.h>
 #include "map.h"
 
-typedef struct
+/* Keep the tag: dispos.h forward-declares struct Cat to avoid circular includes. */
+typedef struct Cat
 {
     Vec2 mapCoords;
-    Vec2 roomCoords; /* Room column/row; tile coordinates remain local. */
+    Vec2 roomCoords; /* Room column/row */
     bool found;
     bool target; /* true while this cat is the copycat's selected target. */
     bool moving;
     int moveTimer;
     Direction lookDir; /* Facing, independent of the movement timer. */
+    Vec2 lastNoiseCheckPosition; /* Last tile checked for trap-entry events. */
+    Vec2 lastNoiseCheckRoom;
 } Cat;
 
 void wander(Cat *catPtr);

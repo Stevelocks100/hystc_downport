@@ -2,6 +2,7 @@
 #include "render/raster.h"
 #include "input/input.h"
 #include "event/asynch.h"
+#include "event/cond.h"
 
 volatile UINT32 vbl_ticks = 0;
 volatile bool render_request = false;
@@ -10,6 +11,7 @@ static int frame_ticks;
 static bool active;
 static Vector original_vbl;
 static Model *modelPtr;
+static bool player_triggered_trap;
 
 /*----- Function: request_held_movement -----
  PURPOSE: Publish continuous controls after queued turn/quit events are consumed.
@@ -31,11 +33,12 @@ static void request_held_movement(Model *model)
 
 /*----- Function: request_held_interact -----
  PURPOSE: Publish continuous interaction after initial interaction event is consumed.
- INPUT: Model
- OUTPUT: Interact request made.
+ INPUT: Model and any queued E press, including a tap released before this VBL.
+ OUTPUT: Exactly one held interaction update for this VBL.
 */
-static void request_held_interact(Model *modelPtr) {
-    bool hold = is_key_down(KEY_E);
+static void request_held_interact(Model *modelPtr, bool pressed)
+{
+    bool hold = pressed || is_key_down(KEY_E);
     interact_request(modelPtr, hold);
 }
 
@@ -68,6 +71,12 @@ void do_vbl_isr(void)
     update_music(1);
     process_async_events();
     process_synch_events();
+    if (modelPtr != 0 &&
+        cats_stepped_on_noise_trap(modelPtr->cats, &modelPtr->map) &&
+        !player_triggered_trap)
+    {
+        play_toy_trap();
+    }
     render_request = true;
 }
 
@@ -84,17 +93,21 @@ void process_synch_events(void)
     Player *player;
     Vec2 movement;
     int speed;
+    const Tile *tile;
+    player_triggered_trap = false;
     if (modelPtr == 0)
         return;
     player = &modelPtr->player;
+    if (player->activeTerminal != NULL)
+        player->moving = false;
     tick_staminabar(&player->staminaBar,
                     player->moving && player->speed > WALK_SPEED);
     if (player->speed > WALK_SPEED && !can_run(player->staminaBar))
-        player->speed = WALK_SPEED;
+        sprint_request(player, false);
     speed = player->speed;
     if (speed < 1)
         speed = WALK_SPEED;
-    /* Walking-rate ticks let speed 2 halve the cooldown, including mid-step changes. */
+    /* sprint_request credits elapsed time when changing the speed divisor. */
     if (player->move_timer > 0)
     {
         player->move_timer -= speed;
@@ -121,18 +134,34 @@ void process_synch_events(void)
         break;
     }
     if (movePlayer(movement, player, &modelPtr->map))
-        play_player_step();
+    {
+        tile = tileAt(&modelPtr->map,
+                      player->roomCoords,
+                      player->mapCoords);
+
+        if (tile != NULL && tile->type == NOISETRAP)
+        {
+            play_toy_trap();
+            player_triggered_trap = true;
+        }
+        else
+        {
+            play_player_step();
+        }
+    }
 }
 
 /*----- Function: process_key_events -----
  PURPOSE: Apply queued turn/interact/quit presses once, even if main is still rendering.
  INPUT: None.
- OUTPUT: Facing changes, interact request, or quit request. Releases and held-key repeats do not turn.
+ OUTPUT: Facing/quit changes and whether E was pressed. Held use advances later,
+         once per VBL. Releases and held-key repeats do not turn.
 */
-static void process_key_events(void)
+static bool process_key_events(void)
 {
     UINT8 event;
     int remaining = INPUT_QUEUE_SIZE;
+    bool interact_pressed = false;
     while (remaining-- > 0 && has_input())
     {
         event = get_input();
@@ -142,18 +171,22 @@ static void process_key_events(void)
         {
         case KEY_ESCAPE:
             quit_request = true;
-            return;
+            return interact_pressed;
         case KEY_A:
             turn_request(&modelPtr->player, false);
             break;
         case KEY_D:
             turn_request(&modelPtr->player, true);
             break;
+        case KEY_Q:
+            flashlight_toggle_request(&modelPtr->player);
+            break;
         case KEY_E:
-            interact_request(modelPtr, true);
+            interact_pressed = true;
             break;
         }
     }
+    return interact_pressed;
 }
 
 /*----- Function: process_async_events -----
@@ -164,19 +197,21 @@ static void process_key_events(void)
 void process_async_events(void)
 {
     UINT8 request;
+    bool interact_pressed = false;
     if (modelPtr == 0)
         return;
     if (!quit_request)
-        process_key_events();
+        interact_pressed = process_key_events();
     if (quit_request)
     {
         movement_request(false, modelPtr->player.lookDir, modelPtr);
         sprint_request(&modelPtr->player, false);
+        interact_request(modelPtr, false);
     }
     else
     {
         request_held_movement(modelPtr);
-        request_held_interact(modelPtr);
+        request_held_interact(modelPtr, interact_pressed);
     }
     request = modelPtr->player.move_request;
     modelPtr->player.moving = (request & MOVE_REQUEST_ACTIVE) != 0;

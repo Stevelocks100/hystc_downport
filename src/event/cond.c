@@ -43,6 +43,35 @@ void doorClose(Terminal *terminalPtr)
     change_door(terminalPtr, CLOSEDDOOR);
 }
 
+/*----- Function: cats_stepped_on_noise_trap -----
+ PURPOSE: Detect trap entry by any cat, including following cats.
+ INPUT: Initialized cat array and map, after movement has run.
+ OUTPUT: true if at least one cat changed tile/room onto a trap. Updates all
+         cats' last-checked positions so standing still does not retrigger.
+*/
+bool cats_stepped_on_noise_trap(Cat cats[CATS], const Map *map)
+{
+    int index;
+    bool triggered = false;
+    Cat *catPtr;
+    const Tile *tile;
+    for (index = 0; index < CATS; index++)
+    {
+        catPtr = &cats[index];
+        if (catPtr->mapCoords.x == catPtr->lastNoiseCheckPosition.x &&
+            catPtr->mapCoords.y == catPtr->lastNoiseCheckPosition.y &&
+            catPtr->roomCoords.x == catPtr->lastNoiseCheckRoom.x &&
+            catPtr->roomCoords.y == catPtr->lastNoiseCheckRoom.y)
+            continue;
+        catPtr->lastNoiseCheckPosition = catPtr->mapCoords;
+        catPtr->lastNoiseCheckRoom = catPtr->roomCoords;
+        tile = tileAt(map, catPtr->roomCoords, catPtr->mapCoords);
+        if (tile != 0 && tile->type == NOISETRAP)
+            triggered = true;
+    }
+    return triggered;
+}
+
 /*----- Function: copycat_target_changed -----
  PURPOSE: Report the selected cat's location, including moves over several tiles.
  INPUT: Copycat and current map. Call after cats move and doors are updated.

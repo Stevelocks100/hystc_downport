@@ -13,9 +13,9 @@
 void movement_request(bool moving, Direction moveDir, Model *modelPtr);
 
 /*----- Function: sprint_request -----
- PURPOSE: Select the divisor used by the continuously cycling movement timer.
+ PURPOSE: Change speed while preserving elapsed time in the current step interval.
  INPUT: Player and whether either Shift key is held.
- OUTPUT: Speed 2 while held, otherwise 1.
+ OUTPUT: New speed and rescaled remaining timer. An idle timer stays zero.
 */
 void sprint_request(Player *playerPtr, bool sprint);
 
@@ -26,10 +26,10 @@ void turn_request(Player *playerPtr, bool right);
 void flashlight_toggle_request(Player *playerPtr);
 
 /*----- Function: interact_request -----
- PURPOSE: Determines the object being interacted with, then calls appropriate interaction handler function.
- INPUT: Pointer to game moddel, bool hold for held interactions(Terminal)
- OUTPUT: Call to specific object interaction object
- Object Interaction Priority: Cat > Disposal Bin | Terminal
+ PURPOSE: Pick up cats once per press, or hold E facing an adjacent terminal.
+ INPUT: Model and current held interaction state. Call once per VBL.
+ OUTPUT: Timed terminal progress and movement lock. release/turning away cancels.
+         Disposal interaction remains a placeholder.
 */
 void interact_request(Model *modelPtr, bool interacting);
 

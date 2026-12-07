@@ -9,7 +9,7 @@
 /* Rooms 0..8 form three rows of three; room 9 is below the middle column.
  * Room coordinates: (0,0)..(2,2), plus (1,3). No cells at (0,3)/(2,3).
  */
-typedef struct {
+typedef struct Map {
     Room rooms[ROOM_COUNT];
 } Map;
 
@@ -19,6 +19,13 @@ typedef struct {
  OUTPUT: Pointer to the selected room, or zero if no room exists there.
 */
 const Room *map_room_at(const Map *map, Vec2 roomCoords);
+
+/*----- Function: tileAt -----
+ PURPOSE: Look up a tile in any room without exposing unchecked array indexing.
+ INPUT: Map, room coordinates, and room-local tile coordinates.
+ OUTPUT: Read-only tile pointer, or NULL for invalid input. Does not wrap rooms.
+*/
+const Tile *tileAt(const Map *map, Vec2 roomCoords, Vec2 tileCoords);
 
 /*----- Function: init_map -----
  PURPOSE: Populate all ten rooms using the spreadsheet as reference.

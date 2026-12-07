@@ -348,11 +348,18 @@ void init_map(Map *map)
     for (room = 0; room < ROOM_COUNT; room++)
     {
         map->rooms[room].pathRevision = 0;
+        map->rooms[room].terminal.position.x = -1;
+        map->rooms[room].terminal.position.y = -1;
         for (row = 0; row < ROOM_HEIGHT; row++)
         {
             for (col = 0; col < ROOM_WIDTH; col++)
             {
                 init_tile(&map->rooms[room].room[row][col], room_tiles[room][row][col]);
+                if (map->rooms[room].room[row][col].type == TERMINAL)
+                {
+                    map->rooms[room].terminal.position.x = col;
+                    map->rooms[room].terminal.position.y = row;
+                }
                 if (map->rooms[room].room[row][col].type == ELEVATOR &&
                     elevator_edge(room, row, col))
                 {
@@ -361,6 +368,7 @@ void init_map(Map *map)
             }
         }
         map->rooms[room].bin.index = 0;
+        map->rooms[room].bin.rendered = false;
         map->rooms[room].terminal.progress = 0;
         map->rooms[room].terminal.pathRevision = &map->rooms[room].pathRevision;
         map->rooms[room].terminal.doors[0] = 0;

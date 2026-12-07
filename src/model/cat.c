@@ -51,6 +51,8 @@ void initCat(Cat *catPtr, Map *mapPtr)
         {
             catPtr->mapCoords = mapCoords;
             catPtr->roomCoords = getRoomCoords(room);
+            catPtr->lastNoiseCheckPosition = catPtr->mapCoords;
+            catPtr->lastNoiseCheckRoom = catPtr->roomCoords;
             catPtr->found = false;
             catPtr->target = false;
             catPtr->moving = false;

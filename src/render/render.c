@@ -459,7 +459,149 @@ void capture_render_state(const Model *model, RenderState *state)
               copycat_visible(viewer, &model->copycat);
     state->copycat = actor_state(model->copycat.position, model->copycat.roomCoords,
                                  model->copycat.lookDir, visible);
+    state->terminal.position.x = 0;
+    state->terminal.position.y = 0;
+    state->terminal.progress = 0;
+    state->terminal.visible = false;
+    if (state->room != NULL && viewer->activeTerminal == &state->room->terminal)
+    {
+        state->terminal.position = state->room->terminal.position;
+        state->terminal.progress = state->room->terminal.progress;
+        state->terminal.visible = on_board(state->terminal.position.y,
+                                           state->terminal.position.x);
+    }
+    for (i = 0; i < TERMINAL_BAR_BYTES; i++)
+        state->terminalBackground[i] = 0;
     state->valid = true;
+}
+
+/*----- Function: terminal_fill -----
+ PURPOSE: Map bounded terminal progress to the bar's thirty inner pixels.
+ INPUT: Progress, including values outside its normal range.
+ OUTPUT: Clamped black fill width. Sub-pixel progress does not request a redraw.
+*/
+static int terminal_fill(int progress)
+{
+    if (progress <= 0)
+        return 0;
+    if (progress >= TERM_INTERACT)
+        return TERMINAL_BAR_WIDTH - 2;
+    return (int)((long)progress * (TERMINAL_BAR_WIDTH - 2) / TERM_INTERACT);
+}
+
+/*----- Function: terminal_bar_position -----
+ PURPOSE: Center the entire bar above its terminal, with a two-pixel gap.
+ INPUT: Terminal's room-local tile coordinates.
+ OUTPUT: Top-left pixel position. X is always byte-aligned.
+*/
+static Vec2 terminal_bar_position(Vec2 tile)
+{
+    Vec2 position;
+    position.x = MAP_LEFT + tile.x * TILE_SIZE + TILE_SIZE / 2 - TERMINAL_BAR_WIDTH / 2;
+    position.y = MAP_TOP + tile.y * TILE_SIZE - TERMINAL_BAR_HEIGHT - TERMINAL_BAR_GAP;
+    return position;
+}
+
+/*----- Function: draw_terminal_bar -----
+ PURPOSE: Draw the complete white surround and black inner progress fill.
+ INPUT: Captured terminal state and framebuffer.
+ OUTPUT: Exactly 32x8 before screen clipping. Call after room darkness.
+*/
+static void draw_terminal_bar(const RenderTerminal *terminal, UINT8 *base)
+{
+    Vec2 position = terminal_bar_position(terminal->position);
+    int filled = terminal_fill(terminal->progress);
+    clear_region(base, position.y, position.x, TERMINAL_BAR_HEIGHT, TERMINAL_BAR_WIDTH);
+    if (filled > 0)
+        plot_rectangle(base, position.y + 1, position.x + 1,
+                       TERMINAL_BAR_HEIGHT - 2, (UINT16)filled);
+}
+
+/*----- Function: render_terminal_progress -----
+ PURPOSE: Render a terminal's progress as an object-specific overlay.
+ INPUT: Terminal and framebuffer. Zero progress does not draw a bar.
+ OUTPUT: White border and black fill, centered above its tile.
+*/
+void render_terminal_progress(const Terminal *terminal, UINT8 *base)
+{
+    RenderTerminal current;
+    if (terminal->progress <= 0 || !on_board(terminal->position.y, terminal->position.x))
+        return;
+    current.position = terminal->position;
+    current.progress = terminal->progress;
+    current.visible = true;
+    draw_terminal_bar(&current, base);
+}
+
+/*----- Function: same_terminal_geometry -----
+ PURPOSE: Detect bar appearance, removal or relocation independently of its fill.
+ INPUT: Two captured terminal states.
+ OUTPUT: true if progress can be changed without restoring the saved background.
+*/
+static bool same_terminal_geometry(const RenderTerminal *previous, const RenderTerminal *current)
+{
+    return previous->visible == current->visible &&
+           (!current->visible || same_room(previous->position, current->position));
+}
+
+/*----- Function: same_terminal_bar -----
+ PURPOSE: Skip redraws when tick progress has not crossed a visible pixel boundary.
+ INPUT: Previous and current terminal snapshots.
+ OUTPUT: true if the overlay's appearance is unchanged.
+*/
+static bool same_terminal_bar(const RenderTerminal *previous, const RenderTerminal *current)
+{
+    return same_terminal_geometry(previous, current) &&
+           (!current->visible || terminal_fill(previous->progress) == terminal_fill(current->progress));
+}
+
+/*----- Function: terminal_background -----
+ PURPOSE: Save or restore only the pixels hidden by one terminal progress bar.
+ INPUT: Framebuffer, captured bar, 32-byte storage and save/restore choice.
+ OUTPUT: Clipped byte copy. Each framebuffer owns its own saved background.
+*/
+static void terminal_background(UINT8 *base, const RenderTerminal *terminal,
+                                UINT8 *background, bool save)
+{
+    Vec2 position = terminal_bar_position(terminal->position);
+    int row, byte, screen_row, screen_byte, index;
+    for (row = 0; row < TERMINAL_BAR_HEIGHT; row++)
+    {
+        screen_row = position.y + row;
+        for (byte = 0; byte < TERMINAL_BAR_WIDTH / 8; byte++)
+        {
+            index = row * (TERMINAL_BAR_WIDTH / 8) + byte;
+            screen_byte = position.x / 8 + byte;
+            if (save)
+                background[index] = 0;
+            if (screen_row < 0 || screen_row >= SCREEN_HEIGHT ||
+                screen_byte < 0 || screen_byte >= SCREEN_WIDTH_BYTES)
+                continue;
+            if (save)
+                background[index] = base[screen_row * SCREEN_WIDTH_BYTES + screen_byte];
+            else
+                base[screen_row * SCREEN_WIDTH_BYTES + screen_byte] = background[index];
+        }
+    }
+}
+
+/*----- Function: redraw_terminal_bar -----
+ PURPOSE: Change only the inner strip between old and new progress widths.
+ INPUT: Two visible bars at the same position and the framebuffer.
+ OUTPUT: It just redraws the main progress bar part.
+*/
+static void redraw_terminal_bar(const RenderTerminal *previous,
+                                const RenderTerminal *current, UINT8 *base)
+{
+    Vec2 position = terminal_bar_position(current->position);
+    int before = terminal_fill(previous->progress);
+    int after = terminal_fill(current->progress);
+    if (after > before)
+        plot_rectangle(base, position.y + 1, position.x + 1 + before,
+                       TERMINAL_BAR_HEIGHT - 2, (UINT16)(after - before));
+    else if (after < before)
+        clear_region(base, position.y + 1, position.x + 1 + after,
+                     TERMINAL_BAR_HEIGHT - 2, (UINT16)(before - after));
 }
 
 /*----- Function: same_actor -----
@@ -739,7 +881,8 @@ bool render_frame_changed(const RenderState *current, const RenderState *state)
 {
     return !state->valid || !same_frame(state, current) ||
            !same_bar_geometry(&state->staminaBar, &current->staminaBar) ||
-           state->staminaBar.stamina != current->staminaBar.stamina;
+           state->staminaBar.stamina != current->staminaBar.stamina ||
+           !same_terminal_bar(&state->terminal, &current->terminal);
 }
 
 /*----- Function: render_state_changed -----
@@ -802,8 +945,18 @@ static void render_frame(const RenderState *frame, UINT8 *base)
 */
 bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderState *state)
 {
-    bool world_changed = !state->valid || !same_frame(state, current) ||
-                         !same_bar_geometry(&state->staminaBar, &current->staminaBar);
+    UINT8 background[TERMINAL_BAR_BYTES];
+    bool world_changed, stamina_changed, overlay_reset;
+    int index;
+    if (!render_frame_changed(current, state))
+        return false;
+    world_changed = !state->valid || !same_frame(state, current) ||
+                    !same_bar_geometry(&state->staminaBar, &current->staminaBar);
+    stamina_changed = !state->valid || state->staminaBar.stamina != current->staminaBar.stamina;
+    overlay_reset = world_changed || stamina_changed ||
+                    !same_terminal_geometry(&state->terminal, &current->terminal);
+    if (overlay_reset && state->valid && state->terminal.visible)
+        terminal_background(base, &state->terminal, state->terminalBackground, false);
     if (world_changed)
     {
         if (!state->valid || current->room == 0 || state->room != current->room ||
@@ -817,11 +970,28 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
             render_frame(current, base);
         }
     }
-    else if (state->staminaBar.stamina != current->staminaBar.stamina)
+    else if (stamina_changed)
         redraw_staminabar(base, state->staminaBar, current->staminaBar);
-    else
-        return false;
+    if (current->terminal.visible)
+    {
+        if (overlay_reset)
+        {
+            terminal_background(base, &current->terminal, background, true);
+            draw_terminal_bar(&current->terminal, base);
+        }
+        else
+        {
+            for (index = 0; index < TERMINAL_BAR_BYTES; index++)
+                background[index] = state->terminalBackground[index];
+            redraw_terminal_bar(&state->terminal, &current->terminal, base);
+        }
+    }
     *state = *current;
+    if (current->terminal.visible)
+    {
+        for (index = 0; index < TERMINAL_BAR_BYTES; index++)
+            state->terminalBackground[index] = background[index];
+    }
     return true;
 }
 
@@ -847,4 +1017,6 @@ void render(const Model *model, UINT8 *base)
     RenderState current;
     capture_render_state(model, &current);
     render_frame(&current, base);
+    if (current.terminal.visible)
+        draw_terminal_bar(&current.terminal, base);
 }

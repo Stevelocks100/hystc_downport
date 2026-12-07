@@ -24,6 +24,8 @@ void initPlayer(Player *playerPtr)
     playerPtr->inElevatorSideArea = false;
     playerPtr->flashlight = false;
     playerPtr->moving = false;
+    playerPtr->interactHeld = false;
+    playerPtr->activeTerminal = NULL;
     playerPtr->speed = WALK_SPEED;
     playerPtr->move_timer = 0;
     playerPtr->lastMoveDir = NORTH;
@@ -64,7 +66,8 @@ static void movement_destination(Vec2 *tile, Vec2 *room)
  INPUT: The desired TileType.
  OUTPUT: true if the tile is something that shouldn't be passed through.
 */
-static bool isSolid(TileType type) {
+static bool isSolid(TileType type)
+{
     return (type == WALL || type == CLOSEDDOOR || type == ELEVATOR || type == ELEVATOR_WALL || type == DISPOSALBIN || type == TERMINAL);
 }
 
@@ -78,9 +81,11 @@ bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
     Vec2 destCoords = playerPtr->mapCoords;
     Vec2 destRoom = playerPtr->roomCoords;
     Vec2 prevPosition, prevRoom;
-    const Room *roomPtr;
+    const Tile *tilePtr;
     TileType type;
 
+    if (playerPtr->activeTerminal != NULL)
+        return false;
     if (!((moveVec.x == 0 && (moveVec.y == -1 || moveVec.y == 1)) ||
           (moveVec.y == 0 && (moveVec.x == -1 || moveVec.x == 1))))
         return false;
@@ -89,10 +94,10 @@ bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
     destCoords.y += moveVec.y;
     movement_destination(&destCoords, &destRoom);
 
-    roomPtr = map_room_at(mapPtr, destRoom);
-    if (roomPtr == NULL)
+    tilePtr = tileAt(mapPtr, destRoom, destCoords);
+    if (tilePtr == NULL)
         return false;
-    type = roomPtr->room[destCoords.y][destCoords.x].type;
+    type = tilePtr->type;
 
     if (isSolid(type))
         return false;
@@ -104,24 +109,28 @@ bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
     playerPtr->roomCoords = destRoom;
     playerPtr->safe = type == SAFE;
     playerPtr->inElevatorSideArea = type >= ELEVATOR_SIDE_TOP_LEFT &&
-                                   type <= ELEVATOR_SIDE_BOTTOM_RIGHT;
-    
+                                    type <= ELEVATOR_SIDE_BOTTOM_RIGHT;
+
     follow(prevPosition, prevRoom, playerPtr->playerCats);
     return true;
 }
 
-bool catInteract(Player *playerPtr, Cat *catPtr){
+bool catInteract(Player *playerPtr, Cat *catPtr)
+{
 
     int i = 0;
-    if(catPtr->found)
+    if (catPtr->found)
         return false;
 
-    
-    while(i < CATS) {
-        if(playerPtr->playerCats[i] == NULL){
+    while (i < CATS)
+    {
+        if (playerPtr->playerCats[i] == NULL)
+        {
             playerPtr->playerCats[i] = catPtr;
+            catPtr->found = true;
             return true;
         }
+        i++;
     }
     return false;
 }

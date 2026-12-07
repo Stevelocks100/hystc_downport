@@ -12,7 +12,7 @@
 #define MOVE_REQUEST_ACTIVE 0x80
 
 /* these also need big changes. */
-typedef struct {
+typedef struct Player {
     Vec2 mapCoords;
     Vec2 roomCoords; /* The room the player is in with regard to the map. */
     Cat *playerCats[CATS];    /*this should point to the model's cat array*/
@@ -25,6 +25,8 @@ typedef struct {
     int move_timer; /* Remaining walking-rate ticks. zero means ready to move. */
     Direction lastMoveDir;
     bool moving;
+    bool interactHeld; /* Separates one-time pickup/bin presses from held terminal use. */
+    Terminal *activeTerminal; /* Movement is locked until use ends; NULL otherwise. */
     volatile UINT8 move_request; /* Active bit plus Direction, published together. */
 }Player;
 
@@ -40,7 +42,7 @@ bool catInteract(Player *playerPtr, Cat *catPtr);
 void flashToggle(Player* player);
 
 /*----- Function: initPlayer -----
- PURPOSE: Initializes players coordinates in bunker, clears playerCats of addresses, cals init_staminabar
+ PURPOSE: Initializes players coordinates in bunker, clears playerCats of addresses, calls init_staminabar
  INPUT: Pointer to Player object stored in model
  OUTPUT: N/A
 */
