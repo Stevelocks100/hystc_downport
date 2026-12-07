@@ -50,7 +50,7 @@ keep_later.c
 src/model/path.md
 
 #put this back later
-tests/
+
 src/testing/README.md
 
 #clangd
