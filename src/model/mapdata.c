@@ -333,24 +333,21 @@ void init_map(Map *map)
                 init_tile(&map->rooms[room].room[row][col], room_tiles[room][row][col]);
         }
         map->rooms[room].bin.reserved = 0;
-        for (terminal = 0; terminal < 2; terminal++)
-        {
-            map->rooms[room].terminals[terminal].progress = 0;
-            map->rooms[room].terminals[terminal].pathRevision = &map->rooms[room].pathRevision;
-            map->rooms[room].terminals[terminal].doors[0] = 0;
-            map->rooms[room].terminals[terminal].doors[1] = 0;
-        }
+        map->rooms[room].terminal.progress = 0;
+        map->rooms[room].terminal.pathRevision = &map->rooms[room].pathRevision;
+        map->rooms[room].terminal.doors[0] = 0;
+        map->rooms[room].terminal.doors[1] = 0;
     }
 
     /* just easier to hardcode to link the terminals to specific doors */
-    map->rooms[0].terminals[0].doors[0] = &map->rooms[0].room[16][11];
-    map->rooms[0].terminals[0].doors[1] = &map->rooms[0].room[16][12];
-    map->rooms[4].terminals[0].doors[0] = &map->rooms[4].room[14][30];
-    map->rooms[4].terminals[0].doors[1] = &map->rooms[4].room[14][31];
-    map->rooms[7].terminals[0].doors[0] = &map->rooms[7].room[16][31];
-    map->rooms[7].terminals[0].doors[1] = &map->rooms[7].room[16][32];
-    map->rooms[8].terminals[0].doors[0] = &map->rooms[8].room[9][3];
-    map->rooms[8].terminals[0].doors[1] = &map->rooms[8].room[9][4];
-    map->rooms[9].terminals[0].doors[0] = &map->rooms[9].room[8][16];
-    map->rooms[9].terminals[0].doors[1] = &map->rooms[9].room[8][17];
+    map->rooms[0].terminal.doors[0] = &map->rooms[0].room[16][11];
+    map->rooms[0].terminal.doors[1] = &map->rooms[0].room[16][12];
+    map->rooms[4].terminal.doors[0] = &map->rooms[4].room[14][30];
+    map->rooms[4].terminal.doors[1] = &map->rooms[4].room[14][31];
+    map->rooms[7].terminal.doors[0] = &map->rooms[7].room[16][31];
+    map->rooms[7].terminal.doors[1] = &map->rooms[7].room[16][32];
+    map->rooms[8].terminal.doors[0] = &map->rooms[8].room[9][3];
+    map->rooms[8].terminal.doors[1] = &map->rooms[8].room[9][4];
+    map->rooms[9].terminal.doors[0] = &map->rooms[9].room[8][16];
+    map->rooms[9].terminal.doors[1] = &map->rooms[9].room[8][17];
 }

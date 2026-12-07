@@ -10,7 +10,7 @@
 /* Each room has its own local tile grid. */
 typedef struct {
     Tile room[ROOM_HEIGHT][ROOM_WIDTH];
-    Terminal terminals[2];
+    Terminal terminal;
     DisposalBin bin;
     UINT16 pathRevision; /* Changed whenever a door opens or closes. */
 }Room;
