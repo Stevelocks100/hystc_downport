@@ -35,7 +35,8 @@ static bool walkable(const Room *room, Vec2 tile)
         return false;
     type = room->room[tile.y][tile.x].type;
     return type == NORMAL || type == OPENDOOR ||
-           type == NOISETRAP || type == EXIT;
+           type == NOISETRAP || type == EXIT ||
+           (type >= ELEVATOR_SIDE_TOP_LEFT && type <= ELEVATOR_SIDE_BOTTOM_RIGHT);
 }
 
 /*----- Function: next_tile -----

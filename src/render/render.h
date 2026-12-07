@@ -41,7 +41,10 @@ bool render_frame_changed(const RenderState *current, const RenderState *state);
 /*----- Function: render_frame_if_changed -----
  PURPOSE: Prepare one buffer using the same snapshot compared against the front.
  INPUT: Captured frame, destination framebuffer and this buffer's drawn state.
- OUTPUT: true when pixels change.
+ OUTPUT: true when pixels change. Starting-room actor/door changes restore only
+         affected tiles, using this buffer's own old footprints. Room entry and
+         UI geometry changes draw the whole frame. Other rooms keep flashlight rendering.
+         For background edits other than linked doors, invalidate the buffer state.
 */
 bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderState *state);
 

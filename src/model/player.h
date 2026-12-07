@@ -20,6 +20,7 @@ typedef struct {
     bool flashlight;
     Direction lookDir;
     bool safe;
+    bool inElevatorSideArea; /* Standing on any tile of the dotted 3x3 area of starting room. */
     volatile int speed; /* Divides PLAYER_MOVE_TICKS. */
     int move_timer; /* Remaining walking-rate ticks. zero means ready to move. */
     Direction lastMoveDir;
@@ -30,7 +31,7 @@ typedef struct {
 /*----- Function: movePlayer -----
  PURPOSE: Move one tile, checking walls and the entry tile of adjacent rooms.
  INPUT: Cardinal unit vector, player and initialized map.
- OUTPUT: true on movement. updates following cat's previous tiles and rooms.
+ OUTPUT: true on movement. Updates following cats, safe and inElevatorSideArea.
 */
 bool movePlayer(Vec2 vec, Player* playerPtr, const Map* mapPtr);
 

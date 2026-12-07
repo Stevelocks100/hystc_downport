@@ -65,17 +65,31 @@ void flashlight_toggle_request(Player *playerPtr)
 
 /*set catPtr = NULL in main game loop if no cat on tile*/
 /*interact priority:unfound cat > tiletype*/
+/*----- Function: interact_request -----
+ PURPOSE: Try a cat on the player's tile before checking the room's bin or terminal.
+ INPUT: Game model with room-local player/cat coordinates.
+ OUTPUT: Calls the matching interaction handler. Invalid room/tile does nothing.
+*/
 void interact_request(Model *modelPtr)
 {
-    Vec2 playerCoords = modelPtr->player.roomCoords;
+    Vec2 roomCoords = modelPtr->player.roomCoords;
+    Vec2 playerCoords = modelPtr->player.mapCoords;
     Vec2 catCoords;
+    Room *roomPtr;
+    int i = 0;
+
+    /* Lookup is read-only, but this room belongs to the mutable model supplied here. */
+    roomPtr = (Room *)map_room_at(&modelPtr->map, roomCoords);
+    if (roomPtr == NULL || playerCoords.x < 0 || playerCoords.x >= ROOM_WIDTH ||
+        playerCoords.y < 0 || playerCoords.y >= ROOM_HEIGHT)
+    {
+        return;
+    }
 
     /*First checks if any cats are on the same tile as player*/
-    int i = 0;
     while(i < CATS){
         catCoords = modelPtr->cats[i].roomCoords;
-        if(playerCoords.x == catCoords.x && playerCoords.y == catCoords.y){
-            playerCoords = modelPtr->player.mapCoords;
+        if(roomCoords.x == catCoords.x && roomCoords.y == catCoords.y){
             catCoords = modelPtr->cats[i].mapCoords;
             if((playerCoords.x == catCoords.x && playerCoords.y == catCoords.y) && 
             catInteract(&modelPtr->player, &modelPtr->cats[i]))
@@ -85,12 +99,10 @@ void interact_request(Model *modelPtr)
     }
 
     /*Next checks for a disposal bin or terminal*/
-    playerCoords = modelPtr->player.roomCoords;
-    Room *roomPtr = map_room_at(&modelPtr->map, playerCoords);
     if(roomPtr->room[playerCoords.y][playerCoords.x].type == DISPOSALBIN){  /*not done, need to finalize Disposal model and functions*/
-        disposalInteract(&modelPtr->player, &modelPtr->disposal);
+        disposalInteract(&modelPtr->player, &roomPtr->bin);
     }else if(roomPtr->room[playerCoords.y][playerCoords.x].type == TERMINAL){/*terminalInteract not done, need to finalize terminal model first*/
-        terminalInteract(&modelPtr->player, &modelPtr->terminals[0]);   
+        terminalInteract(&modelPtr->player, &roomPtr->terminal);
     }
     return;
 }

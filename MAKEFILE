@@ -81,103 +81,321 @@ x.o: src\vbl.c src\vbl.h src\render\raster.h src\input\input.h src\event\asynch.
 z.o: src\vbl_asm.s
 	cc68x -mshort -c src\vbl_asm.s -o z.o
 
-# Standalone title menu; short object names keep the link within the TOS tail.
-menu: menutest.tos
+# Standalone manual drivers. make test builds all of them; it does not run them.
+# Each executable has its own short object names so cleanup cannot break another driver.
+test: models.tos paths.tos raster.tos renderer.tos input.tos psg.tos music.tos effects.tos menu.tos timing.tos
 
-menutest.tos: mt.o mn.o mi.o mr.o ms.o md.o mp.o mm.o me.o
-	cc68x -mshort mt.o mn.o mi.o mr.o ms.o md.o mp.o mm.o me.o -o menutest.tos
-	%rm mt.o mn.o mi.o mr.o ms.o md.o mp.o mm.o me.o
+models: models.tos
 
-mt.o: src\menutest.c src\menu.h src\input\input.h src\render\raster.h src\sound\psg.h src\sound\music.h src\sound\effects.h src\include\globals.h src\include\types.h
-	cc68x -mshort -c src\menutest.c -o mt.o
+paths: paths.tos
 
-mn.o: src\menu.c src\menu.h src\input\input.h src\render\raster.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h src\include\globals.h src\include\types.h
-	cc68x -mshort -c src\menu.c -o mn.o
+raster: raster.tos
 
-mi.o: src\input\input.c src\input\input.h src\include\types.h
-	cc68x -mshort -c src\input\input.c -o mi.o
+renderer: renderer.tos
 
-mr.o: src\render\raster.c src\render\raster.h src\include\globals.h src\include\types.h
-	cc68x -mshort -O -c src\render\raster.c -o mr.o
+input: input.tos
 
-ms.o: src\render\splash.c src\render\splash.h src\include\types.h
-	cc68x -mshort -c src\render\splash.c -o ms.o
+psg: psg.tos
 
-md.o: src\render\spldata.s
-	cc68x -mshort -c src\render\spldata.s -o md.o
+music: music.tos
 
-mp.o: src\sound\psg.c src\sound\psg.h src\include\types.h
-	cc68x -mshort -c src\sound\psg.c -o mp.o
+effects: effects.tos
 
-mm.o: src\sound\music.c src\sound\music.h src\sound\psg.h src\include\types.h
-	cc68x -mshort -c src\sound\music.c -o mm.o
+menu: menu.tos
 
-me.o: src\sound\effects.c src\sound\effects.h src\sound\psg.h src\include\types.h
-	cc68x -mshort -c src\sound\effects.c -o me.o
+timing: timing.tos
 
-test: rasttest.tos
+model: models.tos
 
-rasttest.tos: src\render\tests.c src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
-	cc68x -mshort -O src\render\tests.c src\render\raster.c -o rasttest.tos
+path: paths.tos
+
+render: renderer.tos
+
+sound: psg.tos music.tos effects.tos
+
+# models driver
+models.tos: a0.o a1.o a2.o a3.o a4.o a5.o a6.o a7.o a8.o a9.o aa.o ab.o ac.o ad.o
+	cc68x -mshort a0.o a1.o a2.o a3.o a4.o a5.o a6.o a7.o a8.o a9.o aa.o ab.o ac.o ad.o -o tests\models.tos
+	%rm a0.o a1.o a2.o a3.o a4.o a5.o a6.o a7.o a8.o a9.o aa.o ab.o ac.o ad.o
+
+a0.o: src\testing\models.c src\testing\common.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\events.h src\event\asynch.h src\event\synch.h src\event\cond.h
+	cc68x -mshort -c src\testing\models.c -o a0.o
+
+a1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o a1.o
+
+a2.o: src\model\player.c src\model\player.h src\include\globals.h src\model\stamina.h src\include\types.h src\render\raster.h src\model\vec2.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\map.h
+	cc68x -mshort -c src\model\player.c -o a2.o
+
+a3.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h
+	cc68x -mshort -c src\model\cat.c -o a3.o
+
+a4.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\model\copycat.c -o a4.o
+
+a5.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -c src\model\map.c -o a5.o
+
+a6.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -c src\model\mapdata.c -o a6.o
+
+a7.o: src\model\stamina.c src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h
+	cc68x -mshort -c src\model\stamina.c -o a7.o
+
+a8.o: src\model\terminal.c src\model\terminal.h src\model\tile.h src\include\types.h src\event\cond.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\model\terminal.c -o a8.o
+
+a9.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -O -c src\model\path.c -o a9.o
+
+aa.o: src\event\asynch.c src\event\asynch.h src\include\globals.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h
+	cc68x -mshort -c src\event\asynch.c -o aa.o
+
+ab.o: src\event\cond.c src\sound\sounds.h src\sound\effects.h src\include\types.h src\sound\psg.h src\sound\music.h src\event\cond.h src\model\tile.h src\model\terminal.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\event\cond.c -o ab.o
+
+ac.o: src\event\synch.c src\event\synch.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\cond.h
+	cc68x -mshort -c src\event\synch.c -o ac.o
+
+ad.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
+	cc68x -mshort -O -c src\render\raster.c -o ad.o
+
+# paths driver
+paths.tos: b0.o b1.o b2.o b3.o b4.o b5.o b6.o b7.o b8.o b9.o
+	cc68x -mshort b0.o b1.o b2.o b3.o b4.o b5.o b6.o b7.o b8.o b9.o -o tests\paths.tos
+	%rm b0.o b1.o b2.o b3.o b4.o b5.o b6.o b7.o b8.o b9.o
+
+b0.o: src\testing\paths.c src\testing\common.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\events.h src\event\asynch.h src\event\synch.h src\event\cond.h
+	cc68x -mshort -c src\testing\paths.c -o b0.o
+
+b1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o b1.o
+
+b2.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -O -c src\model\path.c -o b2.o
+
+b3.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\model\copycat.c -o b3.o
+
+b4.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h
+	cc68x -mshort -c src\model\cat.c -o b4.o
+
+b5.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -c src\model\map.c -o b5.o
+
+b6.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -c src\model\mapdata.c -o b6.o
+
+b7.o: src\model\terminal.c src\model\terminal.h src\model\tile.h src\include\types.h src\event\cond.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\model\terminal.c -o b7.o
+
+b8.o: src\event\cond.c src\sound\sounds.h src\sound\effects.h src\include\types.h src\sound\psg.h src\sound\music.h src\event\cond.h src\model\tile.h src\model\terminal.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\event\cond.c -o b8.o
+
+b9.o: src\event\synch.c src\event\synch.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\cond.h
+	cc68x -mshort -c src\event\synch.c -o b9.o
+
+# raster driver
+raster.tos: c0.o c1.o c2.o
+	cc68x -mshort c0.o c1.o c2.o -o tests\raster.tos
+	%rm c0.o c1.o c2.o
+
+c0.o: src\testing\raster.c src\testing\common.h src\include\types.h src\render\raster.h src\include\globals.h
+	cc68x -mshort -c src\testing\raster.c -o c0.o
+
+c1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o c1.o
+
+c2.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
+	cc68x -mshort -O -c src\render\raster.c -o c2.o
+
+# renderer driver
+renderer.tos: d0.o d1.o d2.o d3.o d4.o d5.o d6.o d7.o
+	cc68x -mshort d0.o d1.o d2.o d3.o d4.o d5.o d6.o d7.o -o tests\renderer.tos
+	%rm d0.o d1.o d2.o d3.o d4.o d5.o d6.o d7.o
+
+d0.o: src\testing\renderer.c src\testing\common.h src\include\types.h src\render\render.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h
+	cc68x -mshort -c src\testing\renderer.c -o d0.o
+
+d1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o d1.o
+
+d2.o: src\render\render.c src\render\render.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\render\sprites.h
+	cc68x -mshort -O -c src\render\render.c -o d2.o
+
+d3.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
+	cc68x -mshort -O -c src\render\raster.c -o d3.o
+
+d4.o: src\render\sprites.c src\render\sprites.h src\include\types.h
+	cc68x -mshort -c src\render\sprites.c -o d4.o
+
+d5.o: src\model\stamina.c src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h
+	cc68x -mshort -c src\model\stamina.c -o d5.o
+
+d6.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -c src\model\map.c -o d6.o
+
+d7.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -c src\model\mapdata.c -o d7.o
+
+# input driver
+input.tos: f0.o f1.o f2.o f3.o
+	cc68x -mshort f0.o f1.o f2.o f3.o -o tests\input.tos
+	%rm f0.o f1.o f2.o f3.o
+
+f0.o: src\testing\input.c src\testing\common.h src\include\types.h src\input\input.h
+	cc68x -mshort -c src\testing\input.c -o f0.o
+
+f1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o f1.o
+
+f2.o: src\input\input.c src\input\input.h src\include\types.h
+	cc68x -mshort -c src\input\input.c -o f2.o
+
+f3.o: src\vbl_asm.s
+	cc68x -mshort -c src\vbl_asm.s -o f3.o
+
+# psg driver
+psg.tos: g0.o g1.o g2.o
+	cc68x -mshort g0.o g1.o g2.o -o tests\psg.tos
+	%rm g0.o g1.o g2.o
+
+g0.o: src\testing\psg.c src\testing\common.h src\include\types.h src\sound\psg.h
+	cc68x -mshort -c src\testing\psg.c -o g0.o
+
+g1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o g1.o
+
+g2.o: src\sound\psg.c src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\psg.c -o g2.o
+
+# music driver
+music.tos: j0.o j1.o j2.o j3.o
+	cc68x -mshort j0.o j1.o j2.o j3.o -o tests\music.tos
+	%rm j0.o j1.o j2.o j3.o
+
+j0.o: src\testing\music.c src\testing\common.h src\include\types.h src\sound\music.h src\sound\psg.h
+	cc68x -mshort -c src\testing\music.c -o j0.o
+
+j1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o j1.o
+
+j2.o: src\sound\psg.c src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\psg.c -o j2.o
+
+j3.o: src\sound\music.c src\sound\music.h src\include\types.h src\sound\psg.h
+	cc68x -mshort -c src\sound\music.c -o j3.o
+
+# effects driver
+effects.tos: k0.o k1.o k2.o k3.o k4.o
+	cc68x -mshort k0.o k1.o k2.o k3.o k4.o -o tests\effects.tos
+	%rm k0.o k1.o k2.o k3.o k4.o
+
+k0.o: src\testing\effects.c src\testing\common.h src\include\types.h src\sound\effects.h src\sound\psg.h src\sound\music.h
+	cc68x -mshort -c src\testing\effects.c -o k0.o
+
+k1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o k1.o
+
+k2.o: src\sound\psg.c src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\psg.c -o k2.o
+
+k3.o: src\sound\music.c src\sound\music.h src\include\types.h src\sound\psg.h
+	cc68x -mshort -c src\sound\music.c -o k3.o
+
+k4.o: src\sound\effects.c src\sound\effects.h src\include\types.h src\sound\psg.h
+	cc68x -mshort -c src\sound\effects.c -o k4.o
+
+# menu driver
+menu.tos: n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o
+	cc68x -mshort n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o -o tests\menu.tos
+	%rm n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o
+
+n0.o: src\testing\menu.c src\testing\common.h src\include\types.h src\menu.h src\input\input.h src\render\raster.h src\include\globals.h src\sound\music.h src\sound\effects.h src\sound\psg.h
+	cc68x -mshort -c src\testing\menu.c -o n0.o
+
+n1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o n1.o
+
+n2.o: src\input\input.c src\input\input.h src\include\types.h
+	cc68x -mshort -c src\input\input.c -o n2.o
+
+n3.o: src\menu.c src\menu.h src\include\types.h src\input\input.h src\render\raster.h src\include\globals.h src\render\splash.h src\sound\music.h src\sound\effects.h src\sound\psg.h
+	cc68x -mshort -c src\menu.c -o n3.o
+
+n4.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
+	cc68x -mshort -O -c src\render\raster.c -o n4.o
+
+n5.o: src\render\splash.c src\render\splash.h src\include\types.h
+	cc68x -mshort -c src\render\splash.c -o n5.o
+
+n6.o: src\render\spldata.s
+	cc68x -mshort -c src\render\spldata.s -o n6.o
+
+n7.o: src\sound\psg.c src\sound\psg.h src\include\types.h
+	cc68x -mshort -c src\sound\psg.c -o n7.o
+
+n8.o: src\sound\music.c src\sound\music.h src\include\types.h src\sound\psg.h
+	cc68x -mshort -c src\sound\music.c -o n8.o
+
+n9.o: src\sound\effects.c src\sound\effects.h src\include\types.h src\sound\psg.h
+	cc68x -mshort -c src\sound\effects.c -o n9.o
+
+# timing driver
+timing.tos: t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o
+	cc68x -mshort t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o -o tests\timing.tos
+	%rm t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o
+
+t0.o: src\testing\timing.c src\testing\common.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\vbl.h src\event\synch.h src\sound\effects.h src\sound\psg.h src\sound\music.h
+	cc68x -mshort -c src\testing\timing.c -o t0.o
+
+t1.o: src\testing\common.c src\testing\common.h src\include\types.h
+	cc68x -mshort -c src\testing\common.c -o t1.o
+
+t2.o: src\vbl.c src\vbl.h src\include\types.h src\event\synch.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\sound\effects.h src\sound\psg.h src\sound\music.h src\input\input.h src\event\asynch.h
+	cc68x -mshort -c src\vbl.c -o t2.o
+
+t3.o: src\input\input.c src\input\input.h src\include\types.h
+	cc68x -mshort -c src\input\input.c -o t3.o
+
+t4.o: src\vbl_asm.s
+	cc68x -mshort -c src\vbl_asm.s -o t4.o
+
+t5.o: src\model\player.c src\model\player.h src\include\globals.h src\model\stamina.h src\include\types.h src\render\raster.h src\model\vec2.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\map.h
+	cc68x -mshort -c src\model\player.c -o t5.o
+
+t6.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h
+	cc68x -mshort -c src\model\cat.c -o t6.o
+
+t7.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -c src\model\map.c -o t7.o
+
+t8.o: src\model\stamina.c src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h
+	cc68x -mshort -c src\model\stamina.c -o t8.o
+
+t9.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
+	cc68x -mshort -O -c src\render\raster.c -o t9.o
+
+ta.o: src\event\asynch.c src\event\asynch.h src\include\globals.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h
+	cc68x -mshort -c src\event\asynch.c -o ta.o
+
+tb.o: src\event\cond.c src\sound\sounds.h src\sound\effects.h src\include\types.h src\sound\psg.h src\sound\music.h src\event\cond.h src\model\tile.h src\model\terminal.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\event\cond.c -o tb.o
+
+tc.o: src\model\terminal.c src\model\terminal.h src\model\tile.h src\include\types.h src\event\cond.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\model\terminal.c -o tc.o
+
+td.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
+	cc68x -mshort -O -c src\model\path.c -o td.o
+
+tg.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h
+	cc68x -mshort -c src\model\copycat.c -o tg.o
+
+tf.o: src\event\synch.c src\event\synch.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\cond.h
+	cc68x -mshort -c src\event\synch.c -o tf.o
 
 map.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\model\map.c -o map.o
 
 mapdata.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\model\mapdata.c -o mapdata.o
-
-# Interactive sound audition, kept independent of unfinished game logic.
-sound: sndtest.tos
-
-sndtest.tos: sndtest.o sndinput.o psg.o music.o effects.o
-	cc68x -mshort sndtest.o sndinput.o psg.o music.o effects.o -o sndtest.tos
-	%rm sndtest.o sndinput.o psg.o music.o effects.o
-
-sndtest.o: src\sound\sndtest.c src\sound\psg.h src\sound\music.h src\sound\effects.h src\input\input.h src\include\types.h
-	cc68x -mshort -c src\sound\sndtest.c -o sndtest.o
-
-sndinput.o: src\input\input.c src\input\input.h src\include\types.h
-	cc68x -mshort -c src\input\input.c -o sndinput.o
-
-psg.o: src\sound\psg.c src\sound\psg.h src\include\types.h
-	cc68x -mshort -c src\sound\psg.c -o psg.o
-
-music.o: src\sound\music.c src\sound\music.h src\sound\psg.h src\include\types.h
-	cc68x -mshort -c src\sound\music.c -o music.o
-
-effects.o: src\sound\effects.c src\sound\effects.h src\sound\psg.h src\include\types.h
-	cc68x -mshort -c src\sound\effects.c -o effects.o
-
-# Standalone model tests; make test remains the visual raster showcase.
-path: pathtest.tos
-
-pathtest.tos: pt.o pp.o pc.o pa.o pm.o pw.o pe.o py.o pd.o
-	cc68x -mshort pt.o pp.o pc.o pa.o pm.o pw.o pe.o py.o pd.o -o pathtest.tos
-	%rm pt.o pp.o pc.o pa.o pm.o pw.o pe.o py.o pd.o
-
-pt.o: src\model\pathtest.c src\model\path.h src\model\model.h src\model\player.h src\model\stamina.h src\event\events.h src\event\cond.h src\event\synch.h src\sound\effects.h
-	cc68x -mshort -c src\model\pathtest.c -o pt.o
-
-pp.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\terminal.h src\include\globals.h src\include\types.h
-	cc68x -mshort -O -c src\model\path.c -o pp.o
-
-pc.o: src\model\copycat.c src\model\copycat.h src\model\path.h src\model\cat.h src\model\map.h src\model\room.h
-	cc68x -mshort -c src\model\copycat.c -o pc.o
-
-pa.o: src\model\cat.c src\model\cat.h src\model\map.h src\model\room.h src\model\terminal.h
-	cc68x -mshort -c src\model\cat.c -o pa.o
-
-pm.o: src\model\map.c src\model\map.h src\model\room.h src\model\terminal.h
-	cc68x -mshort -c src\model\map.c -o pm.o
-
-pw.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\terminal.h
-	cc68x -mshort -c src\model\mapdata.c -o pw.o
-
-pe.o: src\event\cond.c src\event\cond.h src\model\copycat.h src\model\path.h src\model\room.h src\model\terminal.h
-	cc68x -mshort -c src\event\cond.c -o pe.o
-
-py.o: src\event\synch.c src\event\synch.h src\event\cond.h src\model\model.h src\model\player.h src\model\stamina.h src\model\copycat.h src\model\path.h
-	cc68x -mshort -c src\event\synch.c -o py.o
-
-pd.o: src\model\terminal.c src\model\terminal.h src\event\cond.h src\model\room.h
-	cc68x -mshort -c src\model\terminal.c -o pd.o

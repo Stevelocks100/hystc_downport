@@ -3,13 +3,17 @@
 
 #include "../include/types.h"
 
-/* Sprite order follows srpites.png. Black pixels are stored as one bits. */
+/* Sprites are extracted from srpites.png. Black pixels are stored as one bits. */
 typedef enum {
     SPR_PLAYER_FRONT, SPR_PLAYER_RIGHT, SPR_PLAYER_BACK, SPR_PLAYER_LEFT,
     SPR_CAT_FRONT, SPR_CAT_RIGHT, SPR_CAT_BACK, SPR_CAT_LEFT,
     SPR_WALL, SPR_DOOR_LEFT, SPR_DOOR_RIGHT,
     SPR_OPEN_LEFT, SPR_OPEN_RIGHT, SPR_TERMINAL, SPR_BIN, SPR_NOISE,
-    SPR_SAFE, SPRITE16_COUNT
+    SPR_SAFE, SPR_ELEVATOR_WALL,
+    SPR_ELEVATOR_SIDE_TOP_LEFT, SPR_ELEVATOR_SIDE_TOP, SPR_ELEVATOR_SIDE_TOP_RIGHT,
+    SPR_ELEVATOR_SIDE_LEFT, SPR_ELEVATOR_SIDE_CENTER, SPR_ELEVATOR_SIDE_RIGHT,
+    SPR_ELEVATOR_SIDE_BOTTOM_LEFT, SPR_ELEVATOR_SIDE_BOTTOM, SPR_ELEVATOR_SIDE_BOTTOM_RIGHT,
+    SPRITE16_COUNT
 } Sprite16;
 
 /* Copycat order equals Direction: NORTH(back), EAST, SOUTH(front), WEST. */

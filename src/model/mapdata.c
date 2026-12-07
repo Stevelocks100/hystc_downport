@@ -264,9 +264,9 @@ static const char room_tiles[ROOM_COUNT][ROOM_HEIGHT][ROOM_WIDTH + 1] = {
         "WWWWWWWWWWWW................WWWWWWWWWWWW",
         "WWWWWWWWWWWW................WWWWWWWWWWWW",
         "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
-        "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
-        "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
-        "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
+        "WWWWWWWWWWWW.....123EEEEEEEEWWWWWWWWWWWW",
+        "WWWWWWWWWWWW.....456EEEEEEEEWWWWWWWWWWWW",
+        "WWWWWWWWWWWW.....789EEEEEEEEWWWWWWWWWWWW",
         "WWWWWWWWWWWW........EEEEEEEEWWWWWWWWWWWW",
         "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
         "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
@@ -279,11 +279,17 @@ static const char room_tiles[ROOM_COUNT][ROOM_HEIGHT][ROOM_WIDTH + 1] = {
 /*----- Function: init_tile -----
  PURPOSE: Decode a tile character definition into the existing model representation.
  INPUT: Destination tile and encoded tile character.
- OUTPUT: Tile type and explicit door half. Exits remain ordinary floor.
+ OUTPUT: Tile type and explicit door half. Digits select the nine side-area parts.
+         Exits remain ordinary floor.
 */
 static void init_tile(Tile *tile, char code)
 {
     tile->doorHalf = code == 'R' ? DOOR_RIGHT : DOOR_LEFT;
+    if (code >= '1' && code <= '9')
+    {
+        tile->type = (TileType)(ELEVATOR_SIDE_TOP_LEFT + code - '1');
+        return;
+    }
     switch (code)
     {
     case 'W':
@@ -315,6 +321,21 @@ static void init_tile(Tile *tile, char code)
     }
 }
 
+/*----- Function: elevator_edge -----
+ PURPOSE: Separate the solid elevator outline from its blank, solid interior.
+ INPUT: Room index and an elevator tile's local row/column.
+ OUTPUT: true if any edge faces a non-elevator tile or the room boundary.
+*/
+static bool elevator_edge(int room, int row, int col)
+{
+    return row == 0 || row == ROOM_HEIGHT - 1 ||
+           col == 0 || col == ROOM_WIDTH - 1 ||
+           room_tiles[room][row - 1][col] != 'E' ||
+           room_tiles[room][row + 1][col] != 'E' ||
+           room_tiles[room][row][col - 1] != 'E' ||
+           room_tiles[room][row][col + 1] != 'E';
+}
+
 /*----- Function: init_map -----
  PURPOSE: Populate all ten rooms using the spreadsheet as reference.
  INPUT: Destination map, where only one should exist.
@@ -323,14 +344,21 @@ static void init_tile(Tile *tile, char code)
 */
 void init_map(Map *map)
 {
-    int room, row, col, terminal;
+    int room, row, col;
     for (room = 0; room < ROOM_COUNT; room++)
     {
         map->rooms[room].pathRevision = 0;
         for (row = 0; row < ROOM_HEIGHT; row++)
         {
             for (col = 0; col < ROOM_WIDTH; col++)
+            {
                 init_tile(&map->rooms[room].room[row][col], room_tiles[room][row][col]);
+                if (map->rooms[room].room[row][col].type == ELEVATOR &&
+                    elevator_edge(room, row, col))
+                {
+                    map->rooms[room].room[row][col].type = ELEVATOR_WALL;
+                }
+            }
         }
         map->rooms[room].bin.reserved = 0;
         map->rooms[room].terminal.progress = 0;

@@ -21,6 +21,7 @@ void initPlayer(Player *playerPtr)
     init_staminabar(&playerPtr->staminaBar);
     playerPtr->lookDir = NORTH;
     playerPtr->safe = false;
+    playerPtr->inElevatorSideArea = false;
     playerPtr->flashlight = false;
     playerPtr->moving = false;
     playerPtr->speed = WALK_SPEED;
@@ -58,6 +59,15 @@ static void movement_destination(Vec2 *tile, Vec2 *room)
     }
 }
 
+/*----- Function: isSolid -----
+ PURPOSE: Determine whether a specific tile type is solid.
+ INPUT: The desired TileType.
+ OUTPUT: true if the tile is something that shouldn't be passed through.
+*/
+static bool isSolid(TileType type) {
+    return (type == WALL || type == CLOSEDDOOR || type == ELEVATOR || type == ELEVATOR_WALL || type == DISPOSALBIN || type == TERMINAL);
+}
+
 /*----- Function: movePlayer -----
  PURPOSE: Move one tile, checking walls and the entry tile of adjacent rooms.
  INPUT: Cardinal unit vector, player and initialized map.
@@ -84,7 +94,7 @@ bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
         return false;
     type = roomPtr->room[destCoords.y][destCoords.x].type;
 
-    if (type == WALL || type == CLOSEDDOOR || type == ELEVATOR)
+    if (isSolid(type))
         return false;
 
     prevPosition = playerPtr->mapCoords;
@@ -93,16 +103,20 @@ bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
     playerPtr->mapCoords = destCoords;
     playerPtr->roomCoords = destRoom;
     playerPtr->safe = type == SAFE;
+    playerPtr->inElevatorSideArea = type >= ELEVATOR_SIDE_TOP_LEFT &&
+                                   type <= ELEVATOR_SIDE_BOTTOM_RIGHT;
     
     follow(prevPosition, prevRoom, playerPtr->playerCats);
     return true;
 }
 
 bool catInteract(Player *playerPtr, Cat *catPtr){
+
+    int i = 0;
     if(catPtr->found)
         return false;
 
-    int i = 0;
+    
     while(i < CATS) {
         if(playerPtr->playerCats[i] == NULL){
             playerPtr->playerCats[i] = catPtr;
