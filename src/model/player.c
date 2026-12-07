@@ -27,6 +27,7 @@ void initPlayer(Player *playerPtr)
     playerPtr->moving = false;
     playerPtr->interactHeld = false;
     playerPtr->activeTerminal = NULL;
+    playerPtr->activeDispos = NULL;
     playerPtr->speed = WALK_SPEED;
     playerPtr->move_timer = 0;
     playerPtr->lastMoveDir = NORTH;

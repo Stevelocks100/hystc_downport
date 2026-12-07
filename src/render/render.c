@@ -254,6 +254,8 @@ void render_cat(const Cat *cat, UINT8 *base)
                       sprites16[SPR_CAT_FRONT + actor_direction(cat->lookDir)], 16);
 }
 
+
+
 /*----- Function: render_copycat -----
  PURPOSE: Draw copycat. Account for it being larger when determining if it's out of view
  INPUT: Copycat object and framebuffer.
@@ -463,6 +465,7 @@ void capture_render_state(const Model *model, RenderState *state)
     state->terminal.position.y = 0;
     state->terminal.progress = 0;
     state->terminal.visible = false;
+
     if (state->room != NULL && viewer->activeTerminal == &state->room->terminal)
     {
         state->terminal.position = state->room->terminal.position;
@@ -472,6 +475,11 @@ void capture_render_state(const Model *model, RenderState *state)
     }
     for (i = 0; i < TERMINAL_BAR_BYTES; i++)
         state->terminalBackground[i] = 0;
+
+    state->dispos.index = 0;
+    state->dispos.visible = false;
+
+
     state->valid = true;
 }
 
@@ -957,6 +965,8 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
                     !same_terminal_geometry(&state->terminal, &current->terminal);
     if (overlay_reset && state->valid && state->terminal.visible)
         terminal_background(base, &state->terminal, state->terminalBackground, false);
+
+    
     if (world_changed)
     {
         if (!state->valid || current->room == 0 || state->room != current->room ||

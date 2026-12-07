@@ -12,7 +12,7 @@ struct Map;
 
 typedef struct {
     int index;
-    bool rendered;
+    bool visible;
 }DisposalBin;
 
 void disposalInteract(struct Player *playerPtr, DisposalBin *disposPtr);

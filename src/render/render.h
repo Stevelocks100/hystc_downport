@@ -13,6 +13,7 @@
 #define TERMINAL_BAR_GAP 2
 #define TERMINAL_BAR_BYTES 32 /* Four bytes per row, eight rows. */
 
+
 /* Small snapshot of properties used by rendering, not a screen/model copy. */
 typedef struct {
     Vec2 position, roomCoords;
@@ -27,11 +28,17 @@ typedef struct {
 } RenderTerminal;
 
 typedef struct {
+    int index;
+    bool visible;
+} RenderDispos;
+
+typedef struct {
     RenderActor player, cats[CATS], copycat;
     const Room *room;
     UINT16 roomRevision;
     StaminaBar staminaBar; /* UI snapshot. value changes do not redraw the room. */
     RenderTerminal terminal;
+    RenderDispos dispos;
     UINT8 terminalBackground[TERMINAL_BAR_BYTES]; /* Tiny save-under, owned by this buffer. */
     bool flashlight, valid;
 } RenderState;

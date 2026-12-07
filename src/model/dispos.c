@@ -10,8 +10,15 @@
 */
 void disposalInteract(Player *playerPtr, DisposalBin *disposPtr)
 {
-    (void)playerPtr;
-    disposPtr->rendered = 1;
+    playerPtr->activeDispos = disposPtr;
+    int catCount = 0;
+    int i = 0;
+    while(i < CATS){
+        if(playerPtr->playerCats[i] != NULL)
+            catCount++;
+        i++;
+    }
+    playerPtr->activeDispos->visible = 1;
 }
 
 /*----- Function: dispose -----

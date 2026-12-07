@@ -27,6 +27,7 @@ typedef struct Player {
     bool moving;
     bool interactHeld; /* Separates one-time pickup/bin presses from held terminal use. */
     Terminal *activeTerminal; /* Movement is locked until use ends; NULL otherwise. */
+    DisposalBin *activeDispos;
     volatile UINT8 move_request; /* Active bit plus Direction, published together. */
 }Player;
 
