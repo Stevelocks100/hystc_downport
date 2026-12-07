@@ -51,7 +51,7 @@ src/model/path.md
 
 #put this back later
 tests/
-src/testing
+src/testing/README.md
 
 #clangd
 .clangd
