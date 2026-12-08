@@ -41,4 +41,8 @@ typedef enum
 #define MAX_CATS 5
 /* number of cats required to complete the game */
 
+/* #define CC_DEBUG */ /* if defined, then a sound will play. */
+/* ^^ as soon as the copycat schedules that it will spawn in the room the player is in */
+/* ^^ as soon as the copycat actually spawns in the room */
+
 #endif

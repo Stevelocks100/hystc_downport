@@ -173,15 +173,6 @@ bool is_key_down(UINT8 key);
 */
 UINT16 get_input_errors(void);
 
-/*----- Function: set_keysound -----
- PURPOSE: Enable or disable the TOS keyboard click while preserving the other
-          console settings.
- INPUT: enabled(bool): true to enable the keyboard click, or false to disable
-        it.
- OUTPUT: bool: The previous keyboard click setting, with true meaning enabled.
- ASSUMPTIONS: Call from user mode so supervisor access can be entered and
-              restored safely.
-*/
-bool set_keysound(bool enabled);
+
 
 #endif

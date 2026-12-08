@@ -61,6 +61,7 @@ int main(void)
     stop_effects();
     stop_sound();
     shutdown_input();
+    stop_menu_clock();
     set_keysound(previous_click);
     clear_screen(base);
     Cconws("\033e");

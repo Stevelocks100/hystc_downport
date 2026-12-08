@@ -355,11 +355,6 @@ static void test_system_messages(void)
 */
 int main(void)
 {
-    if (Getrez() != 2)
-    {
-        Cconws("Use 640x400 monochrome mode.\r\n");
-        return 1;
-    }
     screen = (UINT8 *)Physbase();
     linea0();
     set_render_font((const UINT8 *)V_FNT_AD);

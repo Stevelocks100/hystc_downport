@@ -2,11 +2,11 @@ game: hystc.tos
 
 all: game test
 
-hystc.tos: h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o u.o
-	cc68x -mshort h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o u.o -o hystc.tos
-	%rm h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o u.o
+hystc.tos: h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o u.o vc.o va.o fo.o mv.o
+	cc68x -mshort h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o u.o vc.o va.o fo.o mv.o -o hystc.tos
+	%rm h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o u.o vc.o va.o fo.o mv.o
 
-h.o: src\hystc.c src\vbl.h src\menu.h src\render\render.h src\model\model.h src\model\player.h src\model\stamina.h src\input\input.h src\event\asynch.h src\event\synch.h src\model\path.h src\include\globals.h src\include\types.h src\model\cat.h src\model\message.h
+h.o: src\render\font.h src\hystc.c src\vbl.h src\menu.h src\render\render.h src\model\model.h src\model\player.h src\model\stamina.h src\input\input.h src\event\asynch.h src\event\synch.h src\model\path.h src\include\globals.h src\include\types.h src\model\cat.h src\model\message.h
 	cc68x -mshort -c src\hystc.c -o h.o
 
 i.o: src\input\input.c src\input\input.h src\include\types.h src\include\globals.h
@@ -81,9 +81,22 @@ x.o: src\vbl.c src\vbl.h src\render\raster.h src\input\input.h src\event\asynch.
 z.o: src\vbl_asm.s
 	cc68x -mshort -c src\vbl_asm.s -o z.o
 
+# Direct video access belongs to the raster module.
+vc.o: src\render\video.c src\render\raster.h src\include\types.h
+	cc68x -mshort -c src\render\video.c -o vc.o
+
+va.o: src\render\vidasm.s
+	cc68x -mshort -c src\render\vidasm.s -o va.o
+
+fo.o: src\render\font.c src\render\font.h src\include\types.h
+	cc68x -mshort -c src\render\font.c -o fo.o
+
+mv.o: src\menuasm.s
+	cc68x -mshort -c src\menuasm.s -o mv.o
+
 # Standalone manual drivers. make test builds all of them; it does not run them.
 # Each executable has its own short object names so cleanup cannot break another driver.
-test: models.tos paths.tos raster.tos renderer.tos input.tos psg.tos music.tos effects.tos menu.tos timing.tos
+test: models.tos paths.tos raster.tos renderer.tos input.tos psg.tos music.tos effects.tos menu.tos timing.tos vidtest.tos
 
 models: models.tos
 
@@ -307,9 +320,9 @@ k4.o: src\sound\effects.c src\sound\effects.h src\include\types.h src\sound\psg.
 	cc68x -mshort -c src\sound\effects.c -o k4.o
 
 # menu driver
-menu.tos: n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o na.o nb.o
-	cc68x -mshort n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o na.o nb.o -o tests\menu.tos
-	%rm n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o na.o nb.o
+menu.tos: n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o na.o nb.o nc.o
+	cc68x -mshort n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o na.o nb.o nc.o -o tests\menu.tos
+	%rm n0.o n1.o n2.o n3.o n4.o n5.o n6.o n7.o n8.o n9.o na.o nb.o nc.o
 
 n0.o: src\testing\menu.c src\testing\common.h src\include\types.h src\menu.h src\input\input.h src\render\raster.h src\include\globals.h src\sound\music.h src\sound\effects.h src\sound\psg.h
 	cc68x -mshort -c src\testing\menu.c -o n0.o
@@ -430,3 +443,61 @@ ag.o: src\model\message.c src\model\message.h src\include\types.h
 
 ba.o: src\model\message.c src\model\message.h src\include\types.h
 	cc68x -mshort -c src\model\message.c -o ba.o
+
+nc.o: src\menuasm.s
+	cc68x -mshort -c src\menuasm.s -o nc.o
+
+# Direct hardware startup diagnostic. Not part of the regular test batch.
+video: vidtest.tos
+
+vidtest.tos: q0.o q1.o q2.o q3.o q4.o q5.o q6.o q7.o q8.o q9.o qa.o qb.o qc.o qd.o qe.o qf.o
+	cc68x -mshort q0.o q1.o q2.o q3.o q4.o q5.o q6.o q7.o q8.o q9.o qa.o qb.o qc.o qd.o qe.o qf.o -o tests\vidtest.tos
+	%rm q0.o q1.o q2.o q3.o q4.o q5.o q6.o q7.o q8.o q9.o qa.o qb.o qc.o qd.o qe.o qf.o
+
+q0.o: src\testing\video.c
+	cc68x -mshort -c src\testing\video.c -o q0.o
+
+q1.o: src\testing\common.c
+	cc68x -mshort -c src\testing\common.c -o q1.o
+
+q2.o: src\input\input.c
+	cc68x -mshort -c src\input\input.c -o q2.o
+
+q3.o: src\menu.c
+	cc68x -mshort -c src\menu.c -o q3.o
+
+q4.o: src\render\raster.c
+	cc68x -mshort -c src\render\raster.c -o q4.o
+
+q5.o: src\render\splash.c
+	cc68x -mshort -c src\render\splash.c -o q5.o
+
+q6.o: src\render\spldata.s
+	cc68x -mshort -c src\render\spldata.s -o q6.o
+
+q7.o: src\sound\psg.c
+	cc68x -mshort -c src\sound\psg.c -o q7.o
+
+q8.o: src\sound\music.c
+	cc68x -mshort -c src\sound\music.c -o q8.o
+
+q9.o: src\sound\effects.c
+	cc68x -mshort -c src\sound\effects.c -o q9.o
+
+qa.o: src\render\sprites.c
+	cc68x -mshort -c src\render\sprites.c -o qa.o
+
+qb.o: src\vbl_asm.s
+	cc68x -mshort -c src\vbl_asm.s -o qb.o
+
+qc.o: src\menuasm.s
+	cc68x -mshort -c src\menuasm.s -o qc.o
+
+qd.o: src\render\video.c
+	cc68x -mshort -c src\render\video.c -o qd.o
+
+qe.o: src\render\vidasm.s
+	cc68x -mshort -c src\render\vidasm.s -o qe.o
+
+qf.o: src\render\font.c
+	cc68x -mshort -c src\render\font.c -o qf.o

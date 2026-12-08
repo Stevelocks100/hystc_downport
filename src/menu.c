@@ -39,42 +39,84 @@ typedef struct
     UINT8 saved[16][3];
 } MenuCursor;
 
-/*----- Function: get_time -----
- PURPOSE: Read the TOS 70 Hz clock counter while temporarily entering
-          supervisor mode.
+typedef void (*MenuVector)(void);
+static volatile UINT32 menu_ticks;
+static MenuVector original_menu_vbl;
+static bool menu_clock_active;
+void menu_vbl_isr(void);
+
+/*----- Function: tick_menu -----
+ PURPOSE: Advance the menu clock, music and sound effects by one VBL tick.
  INPUT: Nothing.
- OUTPUT: UINT32: Current TOS clock count in 1/70-second ticks.
- ASSUMPTIONS: Call from user mode. This menu clock depends on the TOS counter
-              at address 0x462.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Called by the menu assembly wrapper in supervisor mode. Gameplay
+              uses a separate VBL handler while the menu handler is suspended.
+*/
+void tick_menu(void)
+{
+    menu_ticks++;
+    update_music(1);
+    update_effects(1);
+}
+
+/*----- Function: start_menu_clock -----
+ PURPOSE: Save the current VBL vector and install the menu clock and audio ISR.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Call from user mode before gameplay installs its VBL. Repeated
+              calls while installed preserve the original saved vector.
+*/
+void start_menu_clock(void)
+{
+    MenuVector *slot = (MenuVector *)0x70;
+    long previous;
+    if (menu_clock_active) return;
+    previous = Super(0);
+    original_menu_vbl = *slot;
+    menu_ticks = 0;
+    *slot = menu_vbl_isr;
+    menu_clock_active = true;
+    Super(previous);
+}
+
+/*----- Function: stop_menu_clock -----
+ PURPOSE: Restore the VBL vector saved before installing the menu clock.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Call from user mode after gameplay restores the menu VBL vector.
+*/
+void stop_menu_clock(void)
+{
+    MenuVector *slot = (MenuVector *)0x70;
+    long previous;
+    if (!menu_clock_active) return;
+    previous = Super(0);
+    *slot = original_menu_vbl;
+    menu_clock_active = false;
+    Super(previous);
+}
+
+/*----- Function: get_time -----
+ PURPOSE: Read the menu's own VBL counter.
+ INPUT: Nothing.
+ OUTPUT: UINT32: Menu clock in 1/70-second ticks.
+ ASSUMPTIONS: The menu clock ISR is installed or temporarily suspended by the
+              gameplay VBL handler.
 */
 static UINT32 get_time(void)
 {
-    long previous;
-    UINT32 ticks;
-    previous = Super(0);
-    ticks = *(volatile UINT32 *)0x462;
-    Super(previous);
-    return ticks;
+    return menu_ticks;
 }
 
-/*----- Function: update_sound -----
- PURPOSE: Advance the current music and sound effect by the ticks elapsed since
-          the saved menu clock reading, then update that reading.
- INPUT: previous(UINT32*): Address of the previous menu clock reading in
-        1/70-second ticks. Receives the latest reading after audio is advanced.
+/*----- Function: update_menu_clock -----
+ PURPOSE: Record the latest menu tick without advancing audio a second time.
+ INPUT: previous(UINT32*): Address receiving the latest menu clock reading.
  OUTPUT: Nothing.
+ ASSUMPTIONS: The menu ISR advances music and sound effects.
 */
-static void update_sound(UINT32 *previous)
+static void update_menu_clock(UINT32 *previous)
 {
-    UINT32 now, elapsed;
-    now = get_time();
-    elapsed = now - *previous;
-    *previous = now;
-    if (elapsed != 0)
-    {
-        update_music(elapsed);
-        update_effects(elapsed);
-    }
+    *previous = get_time();
 }
 
 /*----- Function: hide_cursor -----
@@ -385,7 +427,7 @@ static void release_controls(UINT32 *previous)
     do
     {
         get_mouse_state(&mouse);
-        update_sound(previous);
+        update_menu_clock(previous);
     } while (is_key_down(KEY_RETURN) || is_key_down(KEY_ESCAPE) ||
              (mouse.buttons & MOUSE_LEFT));
     while (has_input())
@@ -432,8 +474,8 @@ static void show_page(const Menu *menu, UINT8 *base, const UINT8 *font,
  OUTPUT: bool: true after Continue confirms starting the game, or false after
          Quit is selected.
  ASSUMPTIONS: Input is initialized and the caller is in user mode. Screen and
-              font pointers are valid. Menu audio timing runs while the game
-              VBL handler is stopped.
+              font pointers are valid. The menu VBL handler remains installed
+              after returning until stop_menu_clock restores the original vector.
 */
 bool run_menu(UINT8 *base, const UINT8 *font)
 {
@@ -444,6 +486,7 @@ bool run_menu(UINT8 *base, const UINT8 *font)
     UINT32 previous, frame;
     bool moved;
     UINT8 key;
+    start_menu_clock();
     init_menu(&menu);
     cursor.visible = false;
     set_mouse_position(0, 0); /* mouse starting pos */
@@ -454,7 +497,7 @@ bool run_menu(UINT8 *base, const UINT8 *font)
     for (;;)
     {
         poll_input();
-        update_sound(&previous);
+        update_menu_clock(&previous);
         if (previous == frame)
             continue;
         frame = previous;
@@ -469,7 +512,7 @@ bool run_menu(UINT8 *base, const UINT8 *font)
         {
             hide_cursor(base, &cursor);
             render_buttons(&menu, base, font);
-            update_sound(&previous);
+            update_menu_clock(&previous);
             play_click();
         }
         if (action != MENU_NONE)

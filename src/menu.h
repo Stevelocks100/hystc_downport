@@ -3,6 +3,23 @@
 
 #include "include/types.h"
 
+/*----- Function: start_menu_clock -----
+ PURPOSE: Save the current VBL vector and install the menu clock and audio ISR.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Call from user mode before gameplay installs its VBL. Repeated
+              calls while installed preserve the original saved vector.
+*/
+void start_menu_clock(void);
+
+/*----- Function: stop_menu_clock -----
+ PURPOSE: Restore the VBL vector saved before installing the menu clock.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Call from user mode after gameplay restores the menu VBL vector.
+*/
+void stop_menu_clock(void);
+
 /*----- Function: run_menu -----
  PURPOSE: Display and run the title and instructions pages with keyboard and
           mouse selection until the player confirms starting or quitting. Play
@@ -14,8 +31,8 @@
  OUTPUT: bool: true after Continue confirms starting the game, or false after
          Quit is selected.
  ASSUMPTIONS: Input is initialized and the caller is in user mode. Screen and
-              font pointers are valid. Menu audio timing runs while the game
-              VBL handler is stopped.
+              font pointers are valid. The menu VBL handler remains installed
+              after returning until stop_menu_clock restores the original vector.
 */
 bool run_menu(UINT8 *base, const UINT8 *font);
 

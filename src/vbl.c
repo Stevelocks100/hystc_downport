@@ -340,18 +340,3 @@ Vector install_vector(int num, Vector vector)
     Super(old_ssp);
     return orig;
 }
-
-/*----- Function: set_video_base -----
- PURPOSE: Select the supplied buffer as the physical display screen while
-          retaining the logical screen and current resolution.
- INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
- OUTPUT: Nothing.
- ASSUMPTIONS: The screen is 256-byte aligned. Call from the main program rather
-              than an interrupt. The current implementation uses the OS screen
-              call.
-*/
-void set_video_base(UINT8 *base)
-{
-    Setscreen(-1, base, -1);
-}

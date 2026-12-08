@@ -14,8 +14,7 @@
 #include "sound/music.h"
 #include "sound/effects.h"
 #include "sound/psg.h"
-#include <linea.h>
-#include <osbind.h>
+#include "render/font.h"
 
 /*----- Function: display_screen -----
  PURPOSE: Schedule the supplied screen for display and wait for a vertical
@@ -36,24 +35,20 @@ static void display_screen(UINT8 *screen)
 }
 
 /*----- Function: shutdown_program -----
- PURPOSE: Stop music, effects and input collection, restore the previous
-          keyboard click setting, clear the original screen and show the
-          console cursor.
+ PURPOSE: Stop music, effects and input collection, clear the original screen and restore
+          the original menu VBL vector.
  INPUT: base(UINT8*): Address of the original screen buffer to clear before
         returning to the console.
-        keysound(bool): Keyboard click setting saved before the program
-        disabled it.
  OUTPUT: Nothing.
 */
-static void shutdown_program(UINT8 *base, bool keysound)
+static void shutdown_program(UINT8 *base)
 {
     stop_music();
     stop_effects();
     stop_sound();
     shutdown_input();
-    set_keysound(keysound);
     clear_screen(base);
-    Cconws("\033e");
+    stop_menu_clock();
 }
 
 /*----- Function: capture_frame -----
@@ -93,15 +88,11 @@ int main(void)
     UINT8 *screens[2];
     UINT8 *base;
     const UINT8 *font;
-    bool keysound;
     int i, front, back;
 
-    linea0();
-    font = (const UINT8 *)V_FNT_AD;
+    font = get_game_font(); /* eeewwww it's SO THIN AAAAAAAAA*/
     set_render_font(font);
-    base = (UINT8 *)Physbase();
-    Cconws("\033f");
-    keysound = set_keysound(false);
+    base = get_video_base();
     init_input();
     start_input_interrupts(ikbd_isr);
     stop_music();
@@ -110,12 +101,13 @@ int main(void)
     start_ambient_music();
 
 menu_again:
+    start_menu_clock();
     clear_system_message();
     stop_effects();
     start_ambient_music();
     if (!run_menu(base, font))
     {
-        shutdown_program(base, keysound);
+        shutdown_program(base);
         return 0;
         /* returning false means quit. */
     }
@@ -198,6 +190,6 @@ menu_again:
         while (has_input()) get_input();
         goto menu_again;
     }
-    shutdown_program(base, keysound);
+    shutdown_program(base);
     return 0;
 }

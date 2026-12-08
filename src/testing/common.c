@@ -43,3 +43,28 @@ void wait_test_ticks(UINT32 duration)
         /* The normal TOS VBL continues to run. */
     }
 }
+
+/*----- Function: set_keysound -----
+ PURPOSE: Enable or disable the TOS keyboard click while preserving the other
+          console settings.
+ INPUT: enabled(bool): true to enable the keyboard click, or false to disable
+        it.
+ OUTPUT: bool: The previous keyboard click setting, with true meaning enabled.
+ ASSUMPTIONS: Call from user mode so supervisor access can be entered and
+              restored safely.
+*/
+bool set_keysound(bool enabled)
+{
+    volatile UINT8 *conterm;
+    long previous;
+    bool was_enabled;
+    conterm = (volatile UINT8 *)0x484;
+    previous = Super(0);
+    was_enabled = (*conterm & 1) != 0;
+    if (enabled)
+        *conterm |= 1;
+    else
+        *conterm &= 0xFE;
+    Super(previous);
+    return was_enabled;
+}

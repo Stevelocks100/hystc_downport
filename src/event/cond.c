@@ -218,7 +218,10 @@ void cc_room_event(Model *model)
     {
         cc->state = CC_DELAY;
         cc->timer = 15 * 70 + rand() % (25 * 70 + 1);
+
+        #ifdef CC_DEBUG
         play_copycat_run();
-        /* DEBUG: REMOVE THIS LATER ^^^ */
+        #endif
+
     }
 }

@@ -252,8 +252,10 @@ static bool cc_spawn(Model *model)
     cc->render = true;
     cc->moveTimer = 0;
     init_path(&cc->path);
-    play_copycat_run(); /* i wanna know where the hell it is while testing :worriedface: */
-    /* DEBUG: REMOVE THIS LATER ^^^ */
+    #ifdef CC_DEBUG
+    play_copycat_run();
+    #endif /* i wanna know where the hell it is while testing :worriedface: */
+    
     return true;
 }
 
@@ -633,7 +635,7 @@ static void cc_screens(Model *model)
     cc->screen = CC_SCREEN_NORMAL;
     cc->render = false;
     setCopyCatTarget(cc, 0, &model->map);
-    if (cc->state == CC_FLEE && cc->aggressiveness >= 6)
+    if ((cc->state == CC_FLEE && cc->aggressiveness >= 3) || model->storedCats = MAX_CATS-2)
         cc_roar(model);
     else
     {
