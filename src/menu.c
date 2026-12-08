@@ -123,7 +123,7 @@ static void update_menu_clock(UINT32 *previous)
  PURPOSE: Restore the screen bytes saved beneath the visible menu cursor and
           mark the cursor as hidden.
  INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         cursor(MenuCursor*): Address of the menu cursor state, including its
         position, visibility and saved screen bytes.
  OUTPUT: Nothing.
@@ -150,7 +150,7 @@ static void hide_cursor(UINT8 *base, MenuCursor *cursor)
  PURPOSE: Save the screen bytes beneath the mouse position and draw the masked
           16 by 16 cursor with its top-left corner at that position.
  INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         cursor(MenuCursor*): Address of a hidden cursor state that receives its
         position and saved screen bytes.
         mouse(const MouseState*): Address of the mouse snapshot with x from 0
@@ -197,7 +197,7 @@ static void show_cursor(UINT8 *base, MenuCursor *cursor, const MouseState *mouse
  INPUT: menu(const Menu*): Address of the menu state containing the current
         page and selected button.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         font(const UINT8*): Address of a readable 4096-byte font table
         containing 256 characters of 8 by 16 pixels in TOS row layout.
  OUTPUT: Nothing.
@@ -223,7 +223,7 @@ static void render_instruction_buttons(const Menu *menu, UINT8 *base, const UINT
  INPUT: menu(const Menu*): Address of the menu state containing the current
         page and selected button.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         font(const UINT8*): Address of a readable 4096-byte font table
         containing 256 characters of 8 by 16 pixels in TOS row layout.
  OUTPUT: Nothing.
@@ -263,7 +263,7 @@ static void init_menu(Menu *menu)
  INPUT: menu(const Menu*): Address of the menu state containing the current
         page and selected button.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         font(const UINT8*): Address of a readable 4096-byte font table
         containing 256 characters of 8 by 16 pixels in TOS row layout.
  OUTPUT: Nothing.
@@ -283,7 +283,7 @@ static void render_menu(const Menu *menu, UINT8 *base, const UINT8 *font)
  INPUT: menu(const Menu*): Address of the menu state containing the current
         page and selected button.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         font(const UINT8*): Address of a readable 4096-byte font table
         containing 256 characters of 8 by 16 pixels in TOS row layout.
  OUTPUT: Nothing.
@@ -309,7 +309,7 @@ static void render_instructions(const Menu *menu, UINT8 *base, const UINT8 *font
  PURPOSE: Cover the central splash area with a white panel and draw the loading
           message in its centre.
  INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         font(const UINT8*): Address of a readable 4096-byte font table
         containing 256 characters of 8 by 16 pixels in TOS row layout.
  OUTPUT: Nothing.
@@ -440,7 +440,7 @@ static void release_controls(UINT32 *previous)
  INPUT: menu(const Menu*): Address of the menu state containing the current
         page and selected button.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         font(const UINT8*): Address of a readable 4096-byte font table
         containing 256 characters of 8 by 16 pixels in TOS row layout.
         cursor(MenuCursor*): Address of the menu cursor state, including its
@@ -468,7 +468,7 @@ static void show_page(const Menu *menu, UINT8 *base, const UINT8 *font,
           mouse selection until the player confirms starting or quitting. Play
           a click when the selection changes.
  INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         font(const UINT8*): Address of a readable 4096-byte font table
         containing 256 characters of 8 by 16 pixels in TOS row layout.
  OUTPUT: bool: true after Continue confirms starting the game, or false after

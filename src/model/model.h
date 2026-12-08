@@ -16,6 +16,8 @@ typedef struct Model {
     UINT16 messagesShown; /* One bit for each tutorial already displayed. */
     /* for now there aren't many, but this is in the case additional ones are added. */
     int storedCats; /* Real cats rescued, compared with MAX_CATS. */
+    int winState, winTimer;
+    volatile bool winScreenShown; /* Set after the win frame reaches the display. */
     Player player;
     Cat cats[CATS];
     CopyCat copycat;

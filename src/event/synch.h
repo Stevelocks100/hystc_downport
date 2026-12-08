@@ -46,4 +46,12 @@ void tick_staminabar(StaminaBar *stamBar, bool active);
 */
 void tick_copycat_path(Model *model);
 
+/*----- Function: tick_win -----
+ PURPOSE: Count down the frozen victory delay and request the win screen when
+          exactly 70 ticks have elapsed.
+ INPUT: model(Model*): Address of the live game model and victory timer.
+ OUTPUT: Nothing.
+*/
+void tick_win(Model *model);
+
 #endif

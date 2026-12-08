@@ -15,7 +15,7 @@ void write_video_base(UINT8 *base);
  PURPOSE: Program the ST video-base register for the next refresh without
           changing the display resolution or logical screen address. Ignore
           NULL or unaligned addresses.
- INPUT: base(UINT8*): Address of the start of a writable 32000-byte monochrome
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte
         framebuffer aligned to 256 bytes.
  OUTPUT: Nothing.
  ASSUMPTIONS: Call from user mode outside an interrupt. The buffer belongs to

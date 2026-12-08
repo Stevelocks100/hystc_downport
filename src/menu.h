@@ -25,7 +25,7 @@ void stop_menu_clock(void);
           mouse selection until the player confirms starting or quitting. Play
           a click when the selection changes.
  INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         font(const UINT8*): Address of a readable 4096-byte font table
         containing 256 characters of 8 by 16 pixels in TOS row layout.
  OUTPUT: bool: true after Continue confirms starting the game, or false after
@@ -40,7 +40,7 @@ bool run_menu(UINT8 *base, const UINT8 *font);
  PURPOSE: Cover the central splash area with a white panel and draw the loading
           message in its centre.
  INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         font(const UINT8*): Address of a readable 4096-byte font table
         containing 256 characters of 8 by 16 pixels in TOS row layout.
  OUTPUT: Nothing.

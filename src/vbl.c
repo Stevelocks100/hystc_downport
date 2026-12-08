@@ -37,8 +37,8 @@ static void request_held_movement(Model *model)
 }
 
 /*----- Function: request_held_interact -----
- PURPOSE: Store interaction as active when E is held or was pressed since the
-          previous game tick.
+ PURPOSE: Apply held interaction and preserve a complete E tap received
+          between game ticks so release-triggered actions still occur.
  INPUT: modelPtr(Model*): Address of the initialized game model containing the
         player, map, cats and encounter state.
         pressed(bool): true if an E press was queued this tick, even when the
@@ -47,8 +47,10 @@ static void request_held_movement(Model *model)
 */
 static void request_held_interact(Model *modelPtr, bool pressed)
 {
-    bool hold = pressed || is_key_down(KEY_E);
-    interact_request(modelPtr, hold);
+    bool hold = is_key_down(KEY_E);
+    interact_request(modelPtr, pressed || hold);
+    if (pressed && !hold)
+        interact_request(modelPtr, false);
 }
 
 /*----- Function: tick -----
@@ -69,9 +71,9 @@ void tick(void)
 }
 
 /*----- Function: do_vbl_isr -----
- PURPOSE: Advance game timing, message duration, audio, input requests, movement, cat
-          encounters and trap sounds for one VBL, then request a rendered
-          frame.
+ PURPOSE: Advance timing, audio and gameplay events for one VBL and request a
+          rendered frame. Keep gameplay frozen during the victory delay and
+          the win screen.
  INPUT: Nothing.
  OUTPUT: Nothing.
  ASSUMPTIONS: Called by the assembly VBL wrapper in supervisor mode after game
@@ -84,11 +86,18 @@ void do_vbl_isr(void)
     update_effects(1);
     update_music(1);
     process_async_events();
+    if (modelPtr != 0 && modelPtr->winState != WIN_NONE)
+    {
+        tick_win(modelPtr);
+        render_request = true;
+        return;
+    }
     process_synch_events();
     if (modelPtr != 0)
     {
         store_following_cats(modelPtr);
         tick_copycat(modelPtr);
+        check_win_condition(modelPtr);
         if (modelPtr->copycat.screen == CC_SCREEN_NORMAL)
             show_gameplay_hints(modelPtr);
         if (modelPtr->copycat.state == CC_OVER && modelPtr->copycat.screenShown &&
@@ -112,7 +121,9 @@ void do_vbl_isr(void)
 /*----- Function: process_synch_events -----
  PURPOSE: Advance cat wandering, stamina and the player's movement cooldown by
           one tick. Move when a request is active and its cooldown expires,
-          then request the appropriate step or trap sound.
+          then request the appropriate step or trap sound. Leave gameplay frozen
+          during the victory delay and win screen. Lock only player movement
+          while disposal selection is open.
  INPUT: Nothing.
  OUTPUT: Nothing.
 */
@@ -125,10 +136,11 @@ void process_synch_events(void)
     player_triggered_trap = false;
     if (modelPtr == 0)
         return;
-    if (modelPtr->copycat.screen != CC_SCREEN_NORMAL) return;
+    if (modelPtr->winState != WIN_NONE || modelPtr->copycat.screen != CC_SCREEN_NORMAL) return;
     tick_cats(modelPtr->cats, &modelPtr->map);
     player = &modelPtr->player;
-    if (player->activeTerminal != NULL)
+    if (player->activeTerminal != NULL ||
+        (player->activeDispos != NULL && player->activeDispos->visible))
         player->moving = false;
     tick_staminabar(&player->staminaBar,
                     player->moving && player->speed > WALK_SPEED);
@@ -223,10 +235,53 @@ static bool process_key_events(void)
     return interact_pressed;
 }
 
+/*----- Function: process_disposal_events -----
+ PURPOSE: Read selection, confirmation and cancellation presses for the open
+          disposal display while keeping the player's movement stopped.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The stored model pointer has a visible active disposal bin.
+*/
+static void process_disposal_events(void)
+{
+    Player *player = &modelPtr->player;
+    DisposalBin *bin = player->activeDispos;
+    UINT8 event;
+    int previous;
+    int remaining = INPUT_QUEUE_SIZE;
+    movement_request(false, player->lookDir, modelPtr);
+    sprint_request(player, false);
+    player->moving = false;
+    while (remaining-- > 0 && has_input() && bin->visible)
+    {
+        event = get_input();
+        previous = bin->index;
+        if (event == KEY_W || event == KEY_UP)
+            disposalSelect(player, -1);
+        else if (event == KEY_S || event == KEY_DOWN)
+            disposalSelect(player, 1);
+        else if (event == (KEY_E | RELEASE))
+            player->interactHeld = false;
+        else if (event == KEY_E && !player->interactHeld)
+        {
+            player->interactHeld = true;
+            disposalConfirm(player, &modelPtr->map);
+        }
+        else if (event == KEY_RETURN)
+            disposalConfirm(player, &modelPtr->map);
+        else if (event == KEY_ESCAPE)
+            disposalClose(player);
+        if (bin->index != previous)
+            play_click();
+    }
+    player->interactHeld = is_key_down(KEY_E);
+}
+
 /*----- Function: process_async_events -----
  PURPOSE: Apply queued keyboard actions and held controls to the model's
-          requests. Suppress gameplay controls during encounter screens and
-          accept confirmation after game over is displayed.
+          requests. Route disposal selection keys to its display, suppress
+          gameplay controls during encounter screens and accept confirmation
+          after game over or victory is displayed.
  INPUT: Nothing.
  OUTPUT: Nothing.
 */
@@ -236,6 +291,18 @@ void process_async_events(void)
     bool interact_pressed = false;
     if (modelPtr == 0)
         return;
+    if (modelPtr->winState != WIN_NONE)
+    {
+        modelPtr->player.moving = false;
+        while (has_input())
+        {
+            request = get_input();
+            if (modelPtr->winState == WIN_SCREEN && modelPtr->winScreenShown &&
+                (request == KEY_RETURN || request == KEY_ESCAPE))
+                quit_request = true;
+        }
+        return;
+    }
     if (modelPtr->copycat.screen != CC_SCREEN_NORMAL)
     {
         modelPtr->player.moving = false;
@@ -246,6 +313,11 @@ void process_async_events(void)
                 (request == KEY_RETURN || request == KEY_ESCAPE))
                 quit_request = true;
         }
+        return;
+    }
+    if (modelPtr->player.activeDispos != NULL && modelPtr->player.activeDispos->visible)
+    {
+        process_disposal_events();
         return;
     }
     if (!quit_request)

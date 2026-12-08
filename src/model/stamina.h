@@ -30,7 +30,7 @@ typedef struct
  PURPOSE: Draw the stamina bar as a black border and empty portion with a white
           fill representing the remaining stamina.
  INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         stamBar(StaminaBar): Stamina-bar state containing its current level,
         maximum level, screen position and timers.
  OUTPUT: Nothing.
@@ -41,7 +41,7 @@ void draw_staminabar(UINT8 *base, StaminaBar stamBar);
  PURPOSE: Change only the interior strip between the previous and current
           stamina fill widths.
  INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         previous(StaminaBar): Previous stamina-bar value drawn in this buffer.
         current(StaminaBar): Current stamina-bar value with the same position
         and dimensions as previous.

@@ -78,4 +78,14 @@ void show_gameplay_hints(struct Model *model);
 */
 void cc_room_event(struct Model *model);
 
+/*----- Function: check_win_condition -----
+ PURPOSE: Freeze gameplay when the required real cats have been stored and
+          start a one-second delay before the win screen.
+ INPUT: model(Model*): Address of the live game model and rescue count.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Called after elevator storage and fake-cat transformation. An
+              aggressive copycat or a following fake takes priority over winning.
+*/
+void check_win_condition(struct Model *model);
+
 #endif

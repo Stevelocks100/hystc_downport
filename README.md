@@ -1,7 +1,9 @@
+YIPPEEEEEEE!
+
 # Checkpoint 5
 - VBL ISR ✅
 - IKBD ISR ✅
-  - Mouse driven splash screen ❌
+  - Mouse driven splash screen ✅
 # Checkpoint 4
 - Music ✅
 - SFX ✅
@@ -9,29 +11,29 @@
 - Splash Screen with Main Menu ✅
 # Checkpoint 3
 - Input Module ✅
-- Main Game Module ❌
+- Main Game Module ✅
 - Double Buffering ✅
 # Checkpoint 2
-- Main Game Model ❌
-- Object Type Models ❌
+- Main Game Model ✅
+- Object Type Models ✅
   - Player ✅
   - Cat ✅
-  - CopyCat ❌
+  - CopyCat ✅
   - Terminal ✅
-  - DisposalBin ❌
+  - DisposalBin ✅
   - Stamina Bar ✅
-- Object Behaviour Functions ❌
+- Object Behaviour Functions ✅
   - Player ✅
   - Cat ✅
-  - CopyCat ❌
+  - CopyCat ✅
   - Terminal ✅
-  - DisposalBin ❌
+  - DisposalBin ✅
   - Stamina Bar ✅
-- Event Handler functions ❌
+- Event Handler functions ✅
   - Asynchronous ✅
-  - Synchronous ❌
-  - Conditional ❌
-  - Test Driver ❌
+  - Synchronous ✅
+  - Conditional ✅
+  - Test Driver ✅
 - Raster Graphics library ✅
   - test driver ✅
 - Renderer module ✅

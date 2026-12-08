@@ -2,6 +2,7 @@
 #include "../model/model.h"
 #include "../vbl.h"
 #include "../event/asynch.h"
+#include "../event/cond.h"
 #include <string.h>
 
 /* Encounter audio stubs: these drivers inspect model state, not the PSG. */
@@ -433,6 +434,105 @@ static void test_elevator_storage(void)
     pause_tests();
 }
 
+/*----- Function: test_win_condition -----
+ PURPOSE: Inspect the rescue threshold, frozen 70-tick delay and win-screen state.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_win_condition(void)
+{
+    int tick;
+    /* Data: One fewer than MAX_CATS stored, then exactly MAX_CATS. */
+    begin_test_section("T09 Win threshold and one-second freeze");
+    prepare_player();
+    model.storedCats = MAX_CATS - 1;
+    check_win_condition(&model);
+    show_number("Below rescue goal does not win", WIN_NONE, model.winState);
+    model.storedCats = MAX_CATS;
+    model.cats[0].found = model.cats[0].fake = true;
+    model.player.playerCats[0] = &model.cats[0];
+    check_win_condition(&model);
+    show_number("Fake follower prevents victory", WIN_NONE, model.winState);
+    model.player.playerCats[0] = 0;
+    model.cats[0].fake = false;
+    model.copycat.state = CC_ROAR;
+    check_win_condition(&model);
+    show_number("Active transformation takes priority", WIN_NONE, model.winState);
+    model.copycat.state = CC_IDLE;
+    model.player.moving = true;
+    model.player.move_timer = 7;
+    model.cats[0].moveTimer = 2;
+    death_buzz_requests = 0;
+    check_win_condition(&model);
+    show_number("Goal starts frozen delay", WIN_WAIT, model.winState);
+    show_number("Delay begins at 70 ticks", 70, model.winTimer);
+    show_number("Movement stopped", 0, model.player.moving);
+    /* Data: 69 real C VBL calls during the victory delay. */
+    for (tick = 0; tick < 69; tick++)
+        do_vbl_isr();
+    show_number("Still frozen after 69 ticks", WIN_WAIT, model.winState);
+    show_number("One delay tick remains", 1, model.winTimer);
+    show_number("Player position unchanged", 20, model.player.mapCoords.x);
+    show_number("Movement cooldown frozen", 7, model.player.move_timer);
+    show_number("Wandering timer frozen", 2, model.cats[0].moveTimer);
+    do_vbl_isr();
+    show_number("Tick 70 requests win screen", WIN_SCREEN, model.winState);
+    show_number("End screen supports return to menu", 1, model.endScr.visible);
+    show_number("Confirmation waits for display", 0, model.winScreenShown);
+    do_vbl_isr();
+    show_number("Completed delay stays at zero", 0, model.winTimer);
+    show_number("Victory does not play death buzz", 0, death_buzz_requests);
+    pause_tests();
+}
+
+/*----- Function: test_disposal_movement_lock -----
+ PURPOSE: Check that disposal stops player movement while wandering, fake
+          patience, stamina recovery and VBL timing continue.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_disposal_movement_lock(void)
+{
+    int tick;
+    UINT32 previousTicks;
+    begin_test_section("T10 Disposal movement lock without pausing");
+    prepare_player();
+    /* Data: A moving player with seven cooldown ticks and a following fake. */
+    model.player.moving = true;
+    model.player.move_timer = 7;
+    model.player.speed = SPRINT_SPEED;
+    model.cats[0].found = true;
+    model.cats[0].fake = true;
+    model.cats[0].patience = 100;
+    model.cats[0].shakeTimer = 70;
+    model.player.graceRooms = 0;
+    model.player.staminaBar.stamina = 50;
+    model.player.staminaBar.cooldown = 0;
+    model.player.playerCats[0] = &model.cats[0];
+    disposalInteract(&model.player, &model.map.rooms[4].bin);
+    previousTicks = vbl_ticks;
+    render_request = false;
+    /* Data: The disposal screen remains open for 70 real C VBL calls. */
+    for (tick = 0; tick < 70; tick++)
+    {
+        do_vbl_isr();
+    }
+    show_number("Player stays on original tile", 20, model.player.mapCoords.x);
+    show_number("Movement stays stopped", 0, model.player.moving);
+    show_number("Cooldown reaches ready while stationary", 0, model.player.move_timer);
+    show_number("Fake patience continues counting", 30, model.cats[0].patience);
+    show_number("Wandering continues counting", CAT_WANDER_MAX_TICKS - 70, model.cats[1].moveTimer);
+    show_number("Stamina recovers while selecting", 120, model.player.staminaBar.stamina);
+    show_number("VBL clock keeps running", 70, vbl_ticks - previousTicks);
+    show_number("Display updates remain requested", 1, render_request);
+    disposalClose(&model.player);
+    model.player.moving = true;
+    /* Data: Close the display and run one normal walking tick. */
+    process_synch_events();
+    show_number("Player can move after closing", 21, model.player.mapCoords.x);
+    pause_tests();
+}
+
 int main(void)
 {
     test_idle_and_restart();
@@ -443,6 +543,8 @@ int main(void)
     test_cat_trap_requests();
     test_cat_wandering_ticks();
     test_elevator_storage();
+    test_win_condition();
+    test_disposal_movement_lock();
     /* Test real interrupt entry/exit by running input.tos and the game in Steem. */
     return 0;
 }

@@ -181,8 +181,8 @@ static bool interaction_tile(const Player *playerPtr, Vec2 *position)
 /*----- Function: interact_request -----
  PURPOSE: Collect cats on a new interaction press or advance an adjacent
           terminal while interaction is held. Terminal use locks movement and
-          ends on release or when facing away. A disposal-bin press requests
-          its selection display.
+          ends on release or when facing away. Releasing interaction while
+          facing a disposal bin opens its display and stops player movement.
  INPUT: modelPtr(Model*): Address of the initialized game model containing the
         player, map, cats and encounter state.
         hold(bool): true while interaction is held, or false to release the
@@ -196,9 +196,16 @@ void interact_request(Model *modelPtr, bool hold)
     Vec2 position;
     TileType type;
     bool pressed = hold && !playerPtr->interactHeld;
+    bool released = !hold && playerPtr->interactHeld;
     playerPtr->interactHeld = hold;
+    if (playerPtr->activeDispos != NULL && playerPtr->activeDispos->visible)
+    {
+        movement_request(false, playerPtr->lookDir, modelPtr);
+        playerPtr->moving = false;
+        return;
+    }
     roomPtr = (Room *)map_room_at(&modelPtr->map, playerPtr->roomCoords);
-    if (!hold || roomPtr == NULL || playerPtr->mapCoords.x < 0 ||
+    if (roomPtr == NULL || playerPtr->mapCoords.x < 0 ||
         playerPtr->mapCoords.x >= ROOM_WIDTH || playerPtr->mapCoords.y < 0 ||
         playerPtr->mapCoords.y >= ROOM_HEIGHT)
     {
@@ -216,6 +223,13 @@ void interact_request(Model *modelPtr, bool hold)
         return;
     }
     type = roomPtr->room[position.y][position.x].type;
+    if (!hold)
+    {
+        stop_terminal_use(playerPtr);
+        if (released && type == DISPOSALBIN)
+            disposalInteract(playerPtr, &roomPtr->bin);
+        return;
+    }
     if (type == TERMINAL && roomPtr->terminal.doors[0] != NULL &&
         roomPtr->terminal.doors[1] != NULL)
     {
@@ -230,8 +244,6 @@ void interact_request(Model *modelPtr, bool hold)
     else
     {
         stop_terminal_use(playerPtr);
-        if (pressed && type == DISPOSALBIN)
-            disposalInteract(playerPtr, &roomPtr->bin);
     }
 }
 /*----- Function: look_dir_request -----

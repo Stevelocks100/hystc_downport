@@ -101,3 +101,21 @@ void tick_copycat_path(Model *model)
     copycat_target_changed(&model->copycat, &model->map);
     tick_path(&model->copycat.path, PATH_WORK_PER_TICK);
 }
+
+/*----- Function: tick_win -----
+ PURPOSE: Count down the frozen victory delay and request the win screen when
+          exactly 70 ticks have elapsed.
+ INPUT: model(Model*): Address of the live game model and victory timer.
+ OUTPUT: Nothing.
+*/
+void tick_win(Model *model)
+{
+    if (model->winState != WIN_WAIT) return;
+    if (model->winTimer > 0) model->winTimer--;
+    if (model->winTimer == 0)
+    {
+        model->winState = WIN_SCREEN;
+        model->winScreenShown = false;
+        model->endScr.visible = true;
+    }
+}

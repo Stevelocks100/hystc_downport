@@ -31,9 +31,9 @@ void vbl_isr(void);
 void tick(void);
 
 /*----- Function: do_vbl_isr -----
- PURPOSE: Advance game timing, message duration, audio, input requests, movement, cat
-          encounters and trap sounds for one VBL, then request a rendered
-          frame.
+ PURPOSE: Advance timing, audio and gameplay events for one VBL and request a
+          rendered frame. Keep gameplay frozen during the victory delay and
+          the win screen.
  INPUT: Nothing.
  OUTPUT: Nothing.
  ASSUMPTIONS: Called by the assembly VBL wrapper in supervisor mode after game
@@ -45,15 +45,18 @@ void do_vbl_isr(void);
 /*----- Function: process_synch_events -----
  PURPOSE: Advance cat wandering, stamina and the player's movement cooldown by
           one tick. Move when a request is active and its cooldown expires,
-          then request the appropriate step or trap sound.
+          then request the appropriate step or trap sound. Leave gameplay frozen
+          during the victory delay and win screen. Lock only player movement
+          while disposal selection is open.
  INPUT: Nothing.
  OUTPUT: Nothing.
 */
 void process_synch_events(void);
 /*----- Function: process_async_events -----
  PURPOSE: Apply queued keyboard actions and held controls to the model's
-          requests. Suppress gameplay controls during encounter screens and
-          accept confirmation after game over is displayed.
+          requests. Route disposal selection keys to its display, suppress
+          gameplay controls during encounter screens and accept confirmation
+          after game over or victory is displayed.
  INPUT: Nothing.
  OUTPUT: Nothing.
 */

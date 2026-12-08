@@ -92,7 +92,7 @@ bool render_frame_changed(const RenderState *current, const RenderState *state);
  INPUT: current(const RenderState*): Address of the captured frame to compare
         or draw.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         state(RenderState*): Address of this buffer's previous drawing state.
         Set valid to false before its first use.
  OUTPUT: bool: true if drawing was performed, or false if the supplied buffer
@@ -109,7 +109,7 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
  INPUT: model(const Model*): Address of the initialized game model containing
         the player, map, cats and encounter state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: The model remains stable during capture. All screen and model
               pointers are valid.
@@ -122,7 +122,7 @@ void render(const Model *model, UINT8 *base);
  INPUT: model(const Model*): Address of the initialized game model containing
         the player, map, cats and encounter state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         state(RenderState*): Address of this buffer's previous drawing state.
         Set valid to false before its first use.
  OUTPUT: bool: true if drawing was performed, or false if the supplied buffer
@@ -157,7 +157,7 @@ bool render_state_changed(const Model *model, const RenderState *state);
         col(int): Room-local tile column, measured rightward from the left of
         the room.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
 */
 void render_tile(const Tile *tile, int row, int col, UINT8 *base);
@@ -170,7 +170,7 @@ void render_tile(const Tile *tile, int row, int col, UINT8 *base);
         viewer(const Player*): Address of the viewing player, including its
         room, local tile, facing and flashlight state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: board is the current room and viewer is valid. Hidden tiles are
               skipped rather than cleared.
@@ -182,7 +182,7 @@ void render_board(const Room *board, const Player *viewer, UINT8 *base);
  INPUT: player(const Player*): Address of the player whose state is read or
         updated.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: The caller supplies the player in the room being drawn.
 */
@@ -193,7 +193,7 @@ void render_player(const Player *player, UINT8 *base);
           plus its pixel shaking offset.
  INPUT: cat(const Cat*): Address of the cat whose state is read or updated.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: The caller handles room visibility. Pixel offsets change artwork
               only, not tile coordinates.
@@ -207,7 +207,7 @@ void render_cat(const Cat *cat, UINT8 *base);
  INPUT: copycat(const CopyCat*): Address of the copycat whose position, facing
         and render flag describe its sprite.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: The caller handles room visibility. The artwork covers the
               occupied tile row and the row immediately above it.
@@ -220,7 +220,7 @@ void render_copycat(const CopyCat *copycat, UINT8 *base);
  INPUT: viewer(const Player*): Address of the viewing player, including its
         room, local tile, facing and flashlight state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: Draw room objects first and overlays afterwards. Walls do not
               block the cone.
@@ -233,7 +233,7 @@ void render_darkness(const Player *viewer, UINT8 *base);
  INPUT: terminal(const Terminal*): Address of the terminal whose tile position
         and interaction progress determine the overlay.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: Draw after room darkness so the bar stays visible.
 */

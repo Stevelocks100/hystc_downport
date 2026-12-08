@@ -91,8 +91,8 @@ static bool isSolid(TileType type)
         updated.
         mapPtr(const Map*): Address of the initialized map containing all ten
         rooms.
- OUTPUT: bool: true if the player moved, or false if terminal use, invalid
-         movement or a blocked or missing destination prevented the step.
+ OUTPUT: bool: true if the player moved, or false if terminal use, disposal
+         selection, invalid movement or a blocked destination prevented it.
  ASSUMPTIONS: Player and map pointers are valid. This operation attempts a step
               immediately and does not enforce the movement interval.
 */
@@ -104,7 +104,8 @@ bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
     const Tile *tilePtr;
     TileType type;
 
-    if (playerPtr->activeTerminal != NULL)
+    if (playerPtr->activeTerminal != NULL ||
+        (playerPtr->activeDispos != NULL && playerPtr->activeDispos->visible))
         return false;
     if (!((moveVec.x == 0 && (moveVec.y == -1 || moveVec.y == 1)) ||
           (moveVec.y == 0 && (moveVec.x == -1 || moveVec.x == 1))))

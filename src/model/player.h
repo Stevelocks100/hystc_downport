@@ -26,7 +26,7 @@ typedef struct Player {
     int move_timer; /* Remaining walking-rate ticks. zero means ready to move. */
     Direction lastMoveDir;
     bool moving;
-    bool interactHeld; /* Separates one-time pickup/bin presses from held terminal use. */
+    bool interactHeld; /* Tracks pickup presses, disposal releases and held terminal use. */
     Terminal *activeTerminal; /* Movement is locked until use ends; NULL otherwise. */
     DisposalBin *activeDispos;
     volatile UINT8 move_request; /* Active bit plus Direction, published together. */
@@ -42,8 +42,8 @@ typedef struct Player {
         updated.
         mapPtr(const Map*): Address of the initialized map containing all ten
         rooms.
- OUTPUT: bool: true if the player moved, or false if terminal use, invalid
-         movement or a blocked or missing destination prevented the step.
+ OUTPUT: bool: true if the player moved, or false if terminal use, disposal
+         selection, invalid movement or a blocked destination prevented it.
  ASSUMPTIONS: Player and map pointers are valid. This operation attempts a step
               immediately and does not enforce the movement interval.
 */

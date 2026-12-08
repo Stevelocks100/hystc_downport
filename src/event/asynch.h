@@ -53,8 +53,8 @@ void flashlight_toggle_request(Player *playerPtr);
 /*----- Function: interact_request -----
  PURPOSE: Collect cats on a new interaction press or advance an adjacent
           terminal while interaction is held. Terminal use locks movement and
-          ends on release or when facing away. A disposal-bin press requests
-          its selection display.
+          ends on release or when facing away. Releasing interaction while
+          facing a disposal bin opens its display and stops player movement.
  INPUT: modelPtr(Model*): Address of the initialized game model containing the
         player, map, cats and encounter state.
         interacting(bool): true while interaction is held, or false to release

@@ -230,3 +230,28 @@ void cc_room_event(Model *model)
 
     }
 }
+
+/*----- Function: check_win_condition -----
+ PURPOSE: Freeze gameplay when the required real cats have been stored and
+          start a one-second delay before the win screen.
+ INPUT: model(Model*): Address of the live game model and rescue count.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Called after elevator storage and fake-cat transformation. An
+              aggressive copycat or a following fake takes priority over winning.
+*/
+void check_win_condition(Model *model)
+{
+    if (model->winState != WIN_NONE || model->storedCats < MAX_CATS ||
+        model->copycat.screen != CC_SCREEN_NORMAL ||
+        model->copycat.state == CC_ROAR || model->copycat.state == CC_CHASE ||
+        cc_fake_following(&model->player))
+        return;
+    model->winState = WIN_WAIT;
+    model->winTimer = WIN_PAUSE_TICKS;
+    model->winScreenShown = false;
+    model->player.moving = false;
+    model->player.move_request = 0;
+    model->player.activeTerminal = 0;
+    stop_music();
+    stop_effects();
+}

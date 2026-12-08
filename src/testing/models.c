@@ -362,7 +362,6 @@ static void test_cat_initialization(void)
     show_number("Pickup marks cat found", 1, model.cats[0].found); /* Data: The same successful catInteract() pickup. */
     show_number("Following pointer selects picked-up cat", 1,
                 model.player.playerCats[0] == &model.cats[0]); /* Data: The same pickup; inspect playerCats[0]. */
-    /* TODO: disposal-bin selection and response. */
     pause_tests();
 }
 
@@ -507,7 +506,7 @@ static void test_disposal_model(void)
     /* Data: Interact with the bin in room 4. */
     show_number("Player records the active bin", 1,
                 model.player.activeDispos == &model.map.rooms[4].bin);
-    dispose(&model.cats[2], &model.map, &model.player);
+    dispose(&model.cats[2], &model.map, &model.player, &model.map.rooms[4].bin);
     show_number("Next cat shifts into removed slot", 1,
                 model.player.playerCats[2] == &model.cats[3]); /* Data: Full following list; dispose cat index 2. */
     /* Data: Full following list; dispose cat index 2. */
@@ -517,7 +516,104 @@ static void test_disposal_model(void)
     init_map(&model.map);
     /* Data: Bin visible flag was set. Call init_map() again. */
     show_number("Map initialization resets bin display", 0, model.map.rooms[4].bin.visible);
-    /* TODO: actual disposal selection UI and confirmation input. */
+    pause_tests();
+}
+
+/*----- Function: test_disposal_selection -----
+ PURPOSE: Check empty, one-cat and full lists, selection limits, cancellation
+          and fake-cat disposal through the confirmation behaviour.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_disposal_selection(void)
+{
+    int index;
+    DisposalBin *bin;
+    begin_test_section("M11b Disposal selection and confirmation");
+    reset_model();
+    bin = &model.map.rooms[4].bin;
+    model.player.moving = true;
+    model.player.move_request = MOVE_REQUEST_ACTIVE;
+    model.player.speed = SPRINT_SPEED;
+    disposalInteract(&model.player, bin);
+    /* Data: Empty list, with movement and sprinting active before opening. */
+    show_number("Opening stops movement", 0, model.player.moving);
+    show_number("Opening clears movement request", 0, model.player.move_request);
+    show_number("Opening stops sprinting", WALK_SPEED, model.player.speed);
+    disposalSelect(&model.player, -1);
+    disposalSelect(&model.player, 1);
+    show_number("Empty list selects only Done", 0, bin->index);
+    disposalConfirm(&model.player, &model.map);
+    show_number("Empty-list Done closes display", 0, bin->visible);
+    show_number("Closing clears active bin", 1, model.player.activeDispos == NULL);
+    /* Data: One following fake, selection zero, confirm its disposal. */
+    model.cats[0].found = true;
+    model.cats[0].fake = true;
+    model.player.playerCats[0] = &model.cats[0];
+    disposalInteract(&model.player, bin);
+    disposalSelect(&model.player, -1);
+    show_number("Selection stops at first cat", 0, bin->index);
+    disposalConfirm(&model.player, &model.map);
+    show_number("Discarding last cat empties list", 1, model.player.playerCats[0] == NULL);
+    show_number("Fake disposal grants four rooms", 4, model.player.graceRooms);
+    show_number("Last cat removal selects Done", 0, bin->index);
+    show_number("Display stays open after disposal", 1, bin->visible);
+    disposalConfirm(&model.player, &model.map);
+    /* Data: Full following list, select past the final Done entry. */
+    for (index = 0; index < CATS; index++)
+    {
+        model.cats[index].found = true;
+        model.player.playerCats[index] = &model.cats[index];
+    }
+    disposalInteract(&model.player, bin);
+    for (index = 0; index <= CATS; index++)
+    {
+        disposalSelect(&model.player, 1);
+    }
+    show_number("Full list stops at Done", CATS, bin->index);
+    disposalConfirm(&model.player, &model.map);
+    show_number("Done preserves following cats", 1, model.player.playerCats[0] == &model.cats[0]);
+    disposalInteract(&model.player, bin);
+    show_number("Reopening resets selection", 0, bin->index);
+    disposalClose(&model.player);
+    show_number("Cancellation preserves last cat", 1, model.player.playerCats[CATS - 1] == &model.cats[CATS - 1]);
+    pause_tests();
+}
+
+/*----- Function: test_disposal_release -----
+ PURPOSE: Check that disposal opens on interaction release and preserves the
+          selected cat until a separate confirmation.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_disposal_release(void)
+{
+    Vec2 movement;
+    begin_test_section("M11c Disposal opens on release");
+    reset_model();
+    /* Data: One following cat, player facing the adjacent bin to the north. */
+    model.cats[0].found = true;
+    model.player.playerCats[0] = &model.cats[0];
+    model.map.rooms[4].room[11][20].type = DISPOSALBIN;
+    interact_request(&model, false);
+    show_number("Release without a press stays closed", 0, model.map.rooms[4].bin.visible);
+    interact_request(&model, true);
+    interact_request(&model, true);
+    show_number("Holding E does not open disposal", 0, model.map.rooms[4].bin.visible);
+    interact_request(&model, false);
+    show_number("Releasing E opens disposal", 1, model.map.rooms[4].bin.visible);
+    show_number("Opening does not discard the first cat", 1,
+                model.player.playerCats[0] == &model.cats[0]);
+    movement.x = 1;
+    movement.y = 0;
+    show_number("Open disposal blocks direct movement", 0,
+                movePlayer(movement, &model.player, &model.map));
+    disposalClose(&model.player);
+    /* Data: Press facing the bin, then turn east before releasing. */
+    interact_request(&model, true);
+    model.player.lookDir = EAST;
+    interact_request(&model, false);
+    show_number("Facing away on release stays closed", 0, model.map.rooms[4].bin.visible);
     pause_tests();
 }
 
@@ -881,7 +977,7 @@ static void test_copycat_safety(void)
     prepare_encounter();
     model.cats[0].found = model.cats[0].fake = true;
     model.player.playerCats[0] = &model.cats[0];
-    dispose(&model.cats[0], &model.map, &model.player); /* Data: Existing dispose() API; no selection UI. */
+    dispose(&model.cats[0], &model.map, &model.player, NULL); /* Data: A following fake cat, no active bin. */
     show_number("Disposing fake grants four rooms", 4, model.player.graceRooms);
     prepare_encounter();
     model.map.rooms[4].room[12][20].type = SAFE;
@@ -1052,6 +1148,8 @@ int main(void)
     test_elevator_movement();
     test_terminal_use();
     test_disposal_model();
+    test_disposal_selection();
+    test_disposal_release();
     test_following_cat_traps();
     test_other_cat_traps();
     test_cat_wandering();
@@ -1066,6 +1164,6 @@ int main(void)
     test_spawn_timer_room_change();
     test_left_behind_fake();
     /* Fake cats and encounter state transitions are exercised by M18-M20. */
-    /* TODO: disposal selection, copycat reactions to noise and win/loss behaviour. */
+    /* TODO: copycat reactions to noise and win/loss behaviour. */
     return 0;
 }

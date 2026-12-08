@@ -350,9 +350,62 @@ static void test_system_messages(void)
 
 /*----- Function: main -----
  PURPOSE: Present static model states and manual cache/UI checks.
- INPUT: Any key advances. Requires monochrome mode.
+ INPUT: Any key advances.
  OUTPUT: Cleared screen and restored text cursor on exit.
 */
+/*----- Function: test_win_screen -----
+ PURPOSE: Display the victory scan lines, clear central panel and confirmation text.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_win_screen(void)
+{
+    prepare_scene();
+    model.winState = WIN_SCREEN;
+    /* Data: A completed victory, independent of copycat state. */
+    show_scene("D15: YOU WIN appears in the clear scan-line panel, with menu confirmation below.");
+}
+
+/*----- Function: test_disposal_screen -----
+ PURPOSE: Display empty and full disposal lists, a changed selection and the
+          restored room after closing the display.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_disposal_screen(void)
+{
+    int index;
+    begin_test_section("D16 Disposal selection screen");
+    printf("Expect white background, player above cats, arrows and Done.\n");
+    printf("Keys advance: empty list, eight cats, Done selected, room restored.\n");
+    pause_tests();
+    prepare_scene();
+    /* Data: Empty following list, selection zero means Done. */
+    model.player.activeDispos = &model.map.rooms[9].bin;
+    model.map.rooms[9].bin.index = 0;
+    model.map.rooms[9].bin.visible = true;
+    drawn_state.valid = false;
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+    /* Data: Eight following cats, first entry selected. */
+    for (index = 0; index < CATS; index++)
+    {
+        model.cats[index].found = true;
+        model.player.playerCats[index] = &model.cats[index];
+    }
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+    /* Data: Full list with index CATS selects Done. */
+    model.map.rooms[9].bin.index = CATS;
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+    /* Data: Done closes selection, so the full starting room returns. */
+    model.map.rooms[9].bin.visible = false;
+    model.player.activeDispos = NULL;
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+}
+
 int main(void)
 {
     screen = (UINT8 *)Physbase();
@@ -376,6 +429,8 @@ int main(void)
     test_cat_directions();
     test_copycat_alignment();
     test_system_messages();
+    test_win_screen();
+    test_disposal_screen();
     /* TODO: game-over rendering and shaking-cat animation. */
     clear_screen(screen);
     Cconws("\033e");

@@ -365,7 +365,7 @@ timing.tos: t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.
 	cc68x -mshort t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o ti.o -o tests\timing.tos
 	%rm t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o ti.o
 
-t0.o: src\testing\timing.c src\testing\common.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\vbl.h src\event\synch.h src\sound\effects.h src\sound\psg.h src\sound\music.h src\event\asynch.h
+t0.o: src\testing\timing.c src\testing\common.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\vbl.h src\event\synch.h src\sound\effects.h src\sound\psg.h src\sound\music.h src\event\asynch.h src\event\cond.h
 	cc68x -mshort -c src\testing\timing.c -o t0.o
 
 t1.o: src\testing\common.c src\testing\common.h src\include\types.h

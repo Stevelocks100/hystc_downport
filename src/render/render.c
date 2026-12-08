@@ -27,7 +27,7 @@ void set_render_font(const UINT8 *font)
  OUTPUT: Vec2: Longest line width in x and displayed line count in y.
 */
 static Vec2 system_message_lines(const SystemMessage *message,
-                                char lines[][SYSTEM_MESSAGE_COLUMNS + 1])
+                                 char lines[][SYSTEM_MESSAGE_COLUMNS + 1])
 {
     Vec2 size;
     int index, line = 0, column = 0;
@@ -66,7 +66,7 @@ static Vec2 system_message_lines(const SystemMessage *message,
  PURPOSE: Draw black gameplay text on a white patch aligned to the bottom-left
           screen corner, with four pixels of padding around the text.
  INPUT: message(const SystemMessage*): Address of the captured message to draw.
-        base(UINT8*): Address of the start of a writable 32000-byte monochrome
+        base(UINT8*): Address of the start of a writable 32000-byte
         screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: Draw after gameplay darkness and other overlays. A font has been
@@ -292,7 +292,7 @@ static int tile_sprite(const Tile *tile)
         col(int): Room-local tile column, measured rightward from the left of
         the room.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
 */
 void render_tile(const Tile *tile, int row, int col, UINT8 *base)
@@ -314,7 +314,7 @@ void render_tile(const Tile *tile, int row, int col, UINT8 *base)
         viewer(const Player*): Address of the viewing player, including its
         room, local tile, facing and flashlight state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: board is the current room and viewer is valid. Hidden tiles are
               skipped rather than cleared.
@@ -373,7 +373,7 @@ static int actor_direction(Direction facing)
  INPUT: player(const Player*): Address of the player whose state is read or
         updated.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: The caller supplies the player in the room being drawn.
 */
@@ -393,7 +393,7 @@ void render_player(const Player *player, UINT8 *base)
           plus its pixel shaking offset.
  INPUT: cat(const Cat*): Address of the cat whose state is read or updated.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: The caller handles room visibility. Pixel offsets change artwork
               only, not tile coordinates.
@@ -401,7 +401,8 @@ void render_player(const Player *player, UINT8 *base)
 void render_cat(const Cat *cat, UINT8 *base)
 {
     int row, col;
-    if (cat->missing) return;
+    if (cat->missing)
+        return;
     row = cat->mapCoords.y;
     col = cat->mapCoords.x;
     if (!on_board(row, col))
@@ -410,8 +411,6 @@ void render_cat(const Cat *cat, UINT8 *base)
                       sprites16[SPR_CAT_FRONT + actor_direction(cat->lookDir)], 16);
 }
 
-
-
 /*----- Function: render_copycat -----
  PURPOSE: Draw the copycat's directional 32 by 32 sprite centred horizontally
           on its logical tile, with its bottom edge aligned to the tile's
@@ -419,7 +418,7 @@ void render_cat(const Cat *cat, UINT8 *base)
  INPUT: copycat(const CopyCat*): Address of the copycat whose position, facing
         and render flag describe its sprite.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: The caller handles room visibility. The artwork covers the
               occupied tile row and the row immediately above it.
@@ -566,7 +565,7 @@ static void light_interval(const Player *viewer, int row, int *left, int *right)
  INPUT: viewer(const Player*): Address of the viewing player, including its
         room, local tile, facing and flashlight state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: Draw room objects first and overlays afterwards. Walls do not
               block the cone.
@@ -658,7 +657,7 @@ void capture_render_state(const Model *model, RenderState *state)
     bool visible;
     const Player *viewer = &model->player;
     state->playerCatsNum = 0;
-    state->presentation = model->copycat.screen;
+    state->presentation = model->winState == WIN_SCREEN ? GAME_SCREEN_WIN : model->copycat.screen;
     state->room = map_room_at(&model->map, viewer->roomCoords);
     state->roomRevision = state->room ? state->room->pathRevision : 0;
     state->flashlight = viewer->flashlight && !room_is_lit(viewer);
@@ -673,11 +672,9 @@ void capture_render_state(const Model *model, RenderState *state)
                                      model->cats[i].lookDir, visible);
         state->cats[i].offsetX = model->cats[i].shakeX;
         state->cats[i].offsetY = model->cats[i].shakeY;
-        if(model->cats[i].found)
-            (state->playerCatsNum)++;
     }
     visible = model->copycat.screen == CC_SCREEN_CAUGHT || (same_room(model->copycat.roomCoords, viewer->roomCoords) &&
-              copycat_visible(viewer, &model->copycat));
+                                                            copycat_visible(viewer, &model->copycat));
     state->copycat = actor_state(model->copycat.position, model->copycat.roomCoords,
                                  model->copycat.lookDir, visible);
     state->terminal.position.x = 0;
@@ -695,10 +692,19 @@ void capture_render_state(const Model *model, RenderState *state)
     for (i = 0; i < TERMINAL_BAR_BYTES; i++)
         state->terminalBackground[i] = 0;
 
-    if(model->player.activeDispos != NULL) {
-        state->dispos.index = model->player.activeDispos->index;
-        state->dispos.visible = model->player.activeDispos->visible;    
+    state->dispos.index = 0;
+    state->dispos.visible = false;
+    while (state->playerCatsNum < CATS && viewer->playerCats[state->playerCatsNum] != NULL)
+        state->playerCatsNum++;
+    if (viewer->activeDispos != NULL)
+    {
+        state->dispos.index = viewer->activeDispos->index;
+        state->dispos.visible = viewer->activeDispos->visible;
     }
+    if (state->dispos.index > state->playerCatsNum)
+        state->dispos.index = state->playerCatsNum;
+    if (state->presentation == CC_SCREEN_NORMAL && state->dispos.visible)
+        state->presentation = DISPO;
 
     state->valid = true;
 }
@@ -739,7 +745,7 @@ static Vec2 terminal_bar_position(Vec2 tile)
  INPUT: terminal(const RenderTerminal*): Address of the captured terminal
         position, progress and visibility state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: Draw after room darkness so the bar stays visible.
 */
@@ -759,7 +765,7 @@ static void draw_terminal_bar(const RenderTerminal *terminal, UINT8 *base)
  INPUT: terminal(const Terminal*): Address of the terminal whose tile position
         and interaction progress determine the overlay.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: Draw after room darkness so the bar stays visible.
 */
@@ -790,13 +796,12 @@ static bool same_terminal_geometry(const RenderTerminal *previous, const RenderT
            (!current->visible || same_room(previous->position, current->position));
 }
 
-
-
-
-/*----- Function: same_terminal_bar ----- PURPOSE: Compare whether two terminal progress bars have the same visible position and pixel fill width. INPUT: previous(const RenderTerminal*): Address of the previous terminal-bar snapshot. current(const RenderTerminal*): Address of the current terminal-bar
-        snapshot.
- OUTPUT: bool: true if both bars would have the same visible appearance,
-         otherwise false.
+/*----- Function: same_terminal_bar -----
+ PURPOSE: Compare the visible position and pixel fill of two terminal bars.
+ INPUT: previous(const RenderTerminal*): Address of the previous bar snapshot.
+        current(const RenderTerminal*): Address of the current bar snapshot.
+ OUTPUT: bool: true if both bars have the same visible appearance, otherwise
+         false.
 */
 static bool same_terminal_bar(const RenderTerminal *previous, const RenderTerminal *current)
 {
@@ -808,7 +813,7 @@ static bool same_terminal_bar(const RenderTerminal *previous, const RenderTermin
  PURPOSE: Save or restore the screen bytes beneath a terminal progress bar
           using the buffer's own 32-byte background storage.
  INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         terminal(const RenderTerminal*): Address of the captured terminal
         position, progress and visibility state.
         background(UINT8*): Address of the 32-byte background storage belonging
@@ -852,7 +857,7 @@ static void terminal_background(UINT8 *base, const RenderTerminal *terminal,
         current(const RenderTerminal*): Address of the current terminal-bar
         snapshot.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: Both bars are visible at the same position and the previous bar
               is already drawn.
@@ -1106,7 +1111,7 @@ static bool copycat_touches_tiles(const RenderActor *actor, const ChangedTiles *
         tiles(const ChangedTiles*): Address of the list of room-local tiles
         requiring background restoration.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
 */
 static void draw_changed_actors(const RenderState *frame, const ChangedTiles *tiles,
@@ -1172,7 +1177,7 @@ static bool bar_touches_tiles(const StaminaBar *bar, const ChangedTiles *tiles)
         previous(const RenderState*): Address of the previous frame drawn in
         this screen buffer.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: bool: true after completing the incremental update, or false when a
          room revision cannot be explained by linked doors.
  ASSUMPTIONS: Both snapshots describe the same fully lit starting room and have
@@ -1220,13 +1225,15 @@ static bool render_starting_changes(const RenderState *current, const RenderStat
 */
 bool render_frame_changed(const RenderState *current, const RenderState *state)
 {
+    if (state->valid && current->presentation == DISPO && state->presentation == DISPO)
+        return state->dispos.index != current->dispos.index ||
+               state->playerCatsNum != current->playerCatsNum;
     return !state->valid || !same_frame(state, current) ||
            !same_bar_geometry(&state->staminaBar, &current->staminaBar) ||
            state->staminaBar.stamina != current->staminaBar.stamina ||
            !same_terminal_bar(&state->terminal, &current->terminal) ||
            !same_system_message(&state->message, &current->message);
 }
-
 
 /*----- Function: render_state_changed -----
  PURPOSE: Capture the model's current drawing properties and compare them with
@@ -1253,7 +1260,7 @@ bool render_state_changed(const Model *model, const RenderState *state)
  INPUT: frame(const RenderState*): Address of the captured frame containing
         room, actor, lighting and overlay drawing properties.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
 */
 static void render_frame(const RenderState *frame, UINT8 *base)
@@ -1292,14 +1299,54 @@ static void render_frame(const RenderState *frame, UINT8 *base)
     draw_staminabar(base, frame->staminaBar);
 }
 
+/*----- Function: render_dispo -----
+ PURPOSE: Draw a white disposal screen with the player above the following
+          cats, a selection marker and a final Done entry.
+ INPUT: frame(const RenderState*): Address of the captured cat count and bin
+        selection. Cats appear in their following-list order.
+        base(UINT8*): Address of the start of the writable screen buffer.
+ OUTPUT: Nothing.
+*/
+static void render_dispo(const RenderState *frame, UINT8 *base)
+{
+    int i = 0;
+    int selectionY;
+    int colHeight = (2 * frame->playerCatsNum + 3) * 16;
+    int startingY = (SCREEN_HEIGHT - colHeight) / 2;
+    int col = SCREEN_WIDTH / 2 - 8;
+    int titleCol = (SCREEN_WIDTH - 25 * 8) / 2;
+
+    plot_16bit_bitmap(base, startingY, col, sprites16[SPR_PLAYER_FRONT], 16);
+    startingY += 32;
+    selectionY = startingY + frame->dispos.index * 32;
+    while (i < frame->playerCatsNum)
+    {
+        plot_16bit_bitmap(base, startingY, col, sprites16[SPR_CAT_FRONT], 16);
+        startingY += 32;
+        i++;
+    }
+    if (render_font != NULL)
+    {
+        plot_string(base, render_font, 16, titleCol, "CAT DISPOSAL SYSTEM (CDS)");
+        plot_string(base, render_font, startingY, col - 8, "DONE");
+        plot_string(base, render_font, startingY, col - 8, "DONE");
+        plot_character(base, render_font, selectionY, col - 24, '>');
+        plot_character(base, render_font, selectionY, col + 24, '<');
+        plot_string(base, render_font, SCREEN_HEIGHT - 32, 152,
+                    "W/S OR ARROWS: SELECT   E/ENTER: CONFIRM");
+        plot_string(base, render_font, SCREEN_HEIGHT - 16, 280, "ESC: BACK");
+    }
+}
+
 /*----- Function: render_presentation -----
  PURPOSE: Draw a black encounter screen, a white capture screen containing only
           the player and copycat, or horizontal game-over scan lines with a clear
-          central text panel.
+          central text panel for game over or victory. Draw the full-screen
+          cat selection when disposal is open.
  INPUT: frame(const RenderState*): Address of the captured frame containing
         room, actor, lighting and overlay drawing properties.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
 */
 static void render_presentation(const RenderState *frame, UINT8 *base)
@@ -1307,63 +1354,39 @@ static void render_presentation(const RenderState *frame, UINT8 *base)
     const RenderActor *actor;
     int facing, row;
     clear_screen(base);
-    if (frame->presentation == DISPO){
+    if (frame->presentation == DISPO)
+    {
         render_dispo(frame, base);
+        return;
     }
     if (frame->presentation == CC_SCREEN_BLACK)
         plot_rectangle(base, 0, 0, SCREEN_HEIGHT, SCREEN_WIDTH);
-    if (frame->presentation == CC_SCREEN_OVER)
+    if (frame->presentation == CC_SCREEN_OVER || frame->presentation == GAME_SCREEN_WIN)
     {
         for (row = 0; row < SCREEN_HEIGHT; row += 2)
             plot_horizontal_line(base, row, 0, SCREEN_WIDTH);
         clear_region(base, 144, 176, 96, 288);
+        if (render_font != 0)
+        {
+            if (frame->presentation == GAME_SCREEN_WIN)
+                plot_string(base, render_font, 168, 292, "YOU WIN");
+            else
+                plot_string(base, render_font, 168, 284, "NO SIGNAL");
+            plot_string(base, render_font, 208, 208, "ENTER / ESC: RETURN TO MENU");
+        }
     }
-    if (frame->presentation != CC_SCREEN_CAUGHT) return;
+    if (frame->presentation != CC_SCREEN_CAUGHT)
+        return;
     actor = &frame->copycat;
     facing = (int)actor->lookDir;
-    if (facing < NORTH || facing > WEST) facing = SOUTH;
+    if (facing < NORTH || facing > WEST)
+        facing = SOUTH;
     plot_32bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE - TILE_SIZE,
-                     MAP_LEFT + actor->position.x * TILE_SIZE - TILE_SIZE / 2, sprites32[facing], 32);
+                      MAP_LEFT + actor->position.x * TILE_SIZE - TILE_SIZE / 2, sprites32[facing], 32);
     actor = &frame->player;
     plot_16bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE,
-                     MAP_LEFT + actor->position.x * TILE_SIZE,
-                     sprites16[SPR_PLAYER_FRONT + actor_direction(actor->lookDir)], 16);
-}
-
-static void render_dispo(const RenderState *frame, UINT8 *base) {
-    int i = 0;
-    int selectionY;
-    bool selectRendered = false;
-    int colHeight = (2 * frame->playerCatsNum + 3) * 16;
-    int startingY = (SCREEN_HEIGHT - colHeight) / 2;
-    int col = (SCREEN_WIDTH / 2) - 9; /*starting col is half of screen width, minus 8 to center, minus 1 for indexing*/
-    plot_16_bit_bitmap(base, startingY, col, sprites16[0], 16);
-    startingY += 32;    /*height of 2 characters*/
-
-    while(i < frame->playerCatsNum) {
-        plot_16_bit_bitmap(base, startingY, col, sprites16[4], 16);
-        if(frame->dispos.index == i) {
-            plot_character(base, render_font, startingY, col - 10, '>');
-            plot_character(base, render_font, startingY, col + 18, '<');
-            selectRendered = true;
-        }else{
-            clear_region(base, startingY, col - 10, 8, 16);
-            clear_region(base, startingY, col + 18, 8, 16);
-        }
-        startingY += 32;
-    }
-
-    plot_character(base, render_font, startingY, col - 8, 'D');
-    plot_character(base, render_font, startingY, col, 'O');
-    plot_character(base, render_font, startingY, col + 8, 'N');
-    plot_character(base, render_font, startingY, col + 16, 'E');
-    if(!selectRendered)
-            plot_character(base, render_font, startingY, col - 10, '>');
-            plot_character(base, render_font, startingY, col + 18, '<');
-}
-
-static bool same_index(const RenderDispos *previous, const RenderDispos *current) {
-    return previous->index == current->index;
+                      MAP_LEFT + actor->position.x * TILE_SIZE,
+                      sprites16[SPR_PLAYER_FRONT + actor_direction(actor->lookDir)], 16);
 }
 
 /*----- Function: shaking_frame -----
@@ -1390,7 +1413,7 @@ static bool shaking_frame(const RenderState *frame)
  INPUT: current(const RenderState*): Address of the captured frame to compare
         or draw.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         state(RenderState*): Address of this buffer's previous drawing state.
         Set valid to false before its first use.
  OUTPUT: bool: true if drawing was performed, or false if the supplied buffer
@@ -1426,7 +1449,7 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
     }
     message_changed = !state->valid ||
                       !same_system_message(&state->message, &current->message);
-    world_changed = !state->valid || !same_frame(state, current) || !same_index(state, current);
+    world_changed = !state->valid || !same_frame(state, current) ||
                     !same_bar_geometry(&state->staminaBar, &current->staminaBar) || message_changed;
     stamina_changed = !state->valid || state->staminaBar.stamina != current->staminaBar.stamina;
     overlay_reset = world_changed || stamina_changed ||
@@ -1434,14 +1457,9 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
     if (overlay_reset && state->valid && state->terminal.visible)
         terminal_background(base, &state->terminal, state->terminalBackground, false);
 
-    
     if (world_changed)
     {
-        if(current->dispos.visible) {
-            render_dispos(current, base);
-            return true;
-        }
-        else if (!state->valid || message_changed || current->room == 0 || state->room != current->room ||
+        if (!state->valid || message_changed || current->room == 0 || state->room != current->room ||
             current->player.roomCoords.x != 1 || current->player.roomCoords.y != 3 ||
             !same_room(state->player.roomCoords, current->player.roomCoords) ||
             !on_board(state->player.position.y, state->player.position.x) ||
@@ -1484,7 +1502,7 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
  INPUT: model(const Model*): Address of the initialized game model containing
         the player, map, cats and encounter state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
         state(RenderState*): Address of this buffer's previous drawing state.
         Set valid to false before its first use.
  OUTPUT: bool: true if drawing was performed, or false if the supplied buffer
@@ -1505,7 +1523,7 @@ bool render_if_changed(const Model *model, UINT8 *base, RenderState *state)
  INPUT: model(const Model*): Address of the initialized game model containing
         the player, map, cats and encounter state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
-        monochrome screen buffer.
+        screen buffer.
  OUTPUT: Nothing.
  ASSUMPTIONS: The model remains stable during capture. All screen and model
               pointers are valid.
@@ -1515,7 +1533,10 @@ void render(const Model *model, UINT8 *base)
     RenderState current;
     capture_render_state(model, &current);
     if (current.presentation != CC_SCREEN_NORMAL)
-    { render_presentation(&current, base); return; }
+    {
+        render_presentation(&current, base);
+        return;
+    }
     render_frame(&current, base);
     if (current.terminal.visible)
         draw_terminal_bar(&current.terminal, base);

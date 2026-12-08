@@ -119,6 +119,9 @@ menu_again:
 
     model.messagesShown = 0;
     model.storedCats = 0;
+    model.winState = WIN_NONE;
+    model.winTimer = 0;
+    model.winScreenShown = false;
 
     /*Initialize player*/
     initPlayer(&model.player);
@@ -166,12 +169,9 @@ menu_again:
             {
                 /* Each buffer may contain an older room/stamina image. */
                 render_frame_if_changed(&current, screens[back], &drawn[back]);
-                if (current.presentation == CC_SCREEN_OVER)
-                {
-                    plot_string(screens[back], font, 168, 284, "NO SIGNAL");
-                    plot_string(screens[back], font, 208, 208, "ENTER / ESC: RETURN TO MENU");
-                }
                 display_screen(screens[back]);
+                if (current.presentation == GAME_SCREEN_WIN && model.winState == WIN_SCREEN)
+                    model.winScreenShown = true;
                 if (model.copycat.screen == current.presentation)
                     model.copycat.screenShown = true;
                 front ^= 1;
