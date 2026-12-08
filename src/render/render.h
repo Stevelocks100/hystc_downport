@@ -3,6 +3,7 @@
 
 #include "../model/model.h"
 #include "../include/types.h"
+#include "../model/message.h"
 
 /* Tile grid is centered. it is 640x400 with room dimension of 40x25. */
 #define MAP_LEFT ((SCREEN_WIDTH - ROOM_WIDTH * TILE_SIZE) / 2)
@@ -40,16 +41,27 @@ typedef struct {
     StaminaBar staminaBar; /* UI snapshot. value changes do not redraw the room. */
     RenderTerminal terminal;
     RenderDispos dispos;
+    SystemMessage message;
     UINT8 terminalBackground[TERMINAL_BAR_BYTES]; /* Tiny save-under, owned by this buffer. */
     int presentation; /* Normal, blackout, capture or game over. */
     bool flashlight, valid; /* valid is whether the render state has a reliable previous state to work with */
     /* ^^ (either to only render things that changed if true, or just re-render the entire screen if false) */
 } RenderState;
 
+/*----- Function: set_render_font -----
+ PURPOSE: Store the font used to draw gameplay messages.
+ INPUT: font(const UINT8*): Address of a readable 4096-byte font table containing
+        256 characters of 8 by 16 pixels in TOS row layout.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The font remains valid throughout gameplay. Set it before drawing
+              the first frame. NULL disables message drawing.
+*/
+void set_render_font(const UINT8 *font);
+
 /*----- Function: capture_render_state -----
  PURPOSE: Copy the model properties affecting the current room image into a
           rendering snapshot, including actor visibility, shaking, lighting and
-          overlay state.
+          terminal progress and timed gameplay messages.
  INPUT: model(const Model*): Address of the initialized game model containing
         the player, map, cats and encounter state.
         state(RenderState*): Address of the rendering snapshot to populate. Its
@@ -75,7 +87,7 @@ bool render_frame_changed(const RenderState *current, const RenderState *state);
 /*----- Function: render_frame_if_changed -----
  PURPOSE: Update a screen buffer only when its captured drawing properties
           change and save its new snapshot. Restore individual changed tiles in
-          the starting room when possible and update overlay fills separately.
+          the starting room when possible and draw timed messages above overlays.
  INPUT: current(const RenderState*): Address of the captured frame to compare
         or draw.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
@@ -92,7 +104,7 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
 
 /*----- Function: render -----
  PURPOSE: Draw the current model's room, visible actors, darkness, stamina and
-          terminal progress without changing game state.
+          terminal progress and gameplay messages without changing game state.
  INPUT: model(const Model*): Address of the initialized game model containing
         the player, map, cats and encounter state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400

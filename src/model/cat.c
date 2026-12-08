@@ -67,7 +67,7 @@ static bool move_wandering_cat(Cat *catPtr, const Map *mapPtr)
 /*----- Function: wander -----
  PURPOSE: Advance an unfound cat's wandering timer by one tick. On expiry,
           attempt one random step and start a new wait even if the step is
-          blocked.
+          blocked. Stored cats remain stationary.
  INPUT: catPtr(Cat*): Address of the cat whose state is read or updated.
         mapPtr(const Map*): Address of the initialized map containing all ten
         rooms.
@@ -78,7 +78,7 @@ void wander(Cat *catPtr, const Map *mapPtr)
     if (catPtr == NULL)
         return;
     catPtr->moving = false;
-    if (catPtr->found || catPtr->missing || mapPtr == NULL)
+    if (catPtr->found || catPtr->stored || catPtr->missing || mapPtr == NULL)
         return;
     if (catPtr->moveTimer > 0)
         catPtr->moveTimer--;
@@ -136,7 +136,7 @@ Vec2 follow(Vec2 nextPos, Vec2 nextRoom, Cat *catPtr[CATS])
     Vec2 lastPos, lastRoom;
     while (i < CATS)
     {
-        if (catPtr[i] == NULL || !catPtr[i]->found)
+        if (catPtr[i] == NULL || !catPtr[i]->found || catPtr[i]->stored)
         {
             i++;
             continue;
@@ -156,7 +156,7 @@ Vec2 follow(Vec2 nextPos, Vec2 nextRoom, Cat *catPtr[CATS])
 }
 /*----- Function: initCat -----
  PURPOSE: Place a cat on a random floor or noise-trap tile outside the starting
-          room. Reset its following, fake-cat, target, shaking and wandering
+          room. Reset its storage, following, fake-cat, target, shaking and wandering
           state.
  INPUT: catPtr(Cat*): Address of the cat object to initialize or respawn.
         mapPtr(Map*): Address of the initialized map containing all ten rooms.
@@ -180,6 +180,7 @@ void initCat(Cat *catPtr, Map *mapPtr)
             catPtr->lastNoiseCheckPosition = catPtr->mapCoords;
             catPtr->lastNoiseCheckRoom = catPtr->roomCoords;
             catPtr->found = false;
+            catPtr->stored = false;
             catPtr->fake = catPtr->missing = false;
             catPtr->patience = 120 * 70;
             catPtr->shakeTimer = catPtr->shakeTicks = 0;

@@ -6,22 +6,41 @@ void do_vbl_isr(void)
 {
 }
 
+/*----- Function: print_key_event -----
+ PURPOSE: Display one queued key transition and the held-key state sampled
+          before printing the line.
+ INPUT: event(UINT8): Keyboard make or break scan code removed from the queue.
+ OUTPUT: Nothing.
+*/
 static void print_key_event(UINT8 event)
 {
-    printf("Code %u", (unsigned int)(event & MASK8));
+    bool w_down = is_key_down(KEY_W);
+    bool left_shift_down = is_key_down(KEY_LEFT_SHIFT);
+    bool right_shift_down = is_key_down(KEY_RIGHT_SHIFT);
+    UINT16 errors = get_input_errors();
+    const char *action;
+
     if (event & RELEASE)
     {
-        printf(" released");
+        action = "released";
     }
     else
     {
-        printf(" pressed ");
+        action = "pressed";
     }
-    printf("  W=%d  Left Shift=%d  Right Shift=%d\n",
-           is_key_down(KEY_W), is_key_down(KEY_LEFT_SHIFT),
-           is_key_down(KEY_RIGHT_SHIFT));
+    printf("Code %u %s  NOW W=%d  Left Shift=%d  Right Shift=%d  RX errors=%u\n",
+           (unsigned int)(event & MASK8), action, w_down, left_shift_down,
+           right_shift_down, (unsigned int)errors);
 }
 
+/*----- Function: test_busy_collection -----
+ PURPOSE: Leave keyboard events unconsumed for four seconds, then report how
+          many were queued and whether W is currently held.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Interrupt input is active. Finish tapping W before the wait ends
+              so newly arriving events do not extend the drain loop.
+*/
 static void test_busy_collection(void)
 {
     int event_count;
@@ -34,15 +53,25 @@ static void test_busy_collection(void)
         get_input();
         event_count++;
     }
-    printf("Expected at most 31 queued events; actual %d\n", event_count);
+    printf("Expected up to 31 queued events, not necessarily exactly 31.\n");
+    printf("Actual queued events: %d\n", event_count);
     printf("If W is released, expected W=0; actual %d\n", is_key_down(KEY_W));
 }
 
+/*----- Function: run_input_mode -----
+ PURPOSE: Exercise keyboard and mouse collection in the selected input mode,
+          display current held states and receive errors, and restore input on
+          Escape release. Repeat initialization and shutdown to check safe reuse.
+ INPUT: use_interrupts(bool): true for interrupt collection or false for polling.
+ OUTPUT: Nothing.
+*/
 static void run_input_mode(bool use_interrupts)
 {
     UINT8 event;
     MouseState mouse;
     bool finished;
+    UINT16 previous_errors = 0;
+    UINT16 errors;
 
     init_input();
     init_input(); /* Data: Repeat initialization while the driver is already active. */
@@ -60,16 +89,27 @@ static void run_input_mode(bool use_interrupts)
     show_number("Mouse x clips to the right edge", 639, mouse.x); /* Data: set_mouse_position(700,-10). */
     show_number("Mouse y clips to the top edge", 0, mouse.y); /* Data: set_mouse_position(700,-10). */
     set_mouse_position(320, 200);
-    printf("Tap and hold W, overlap both Shifts, and move the mouse.\n");
+    printf("First press each Shift alone without W.\n");
+    printf("Expect code 42 for Left Shift and code 54 for Right Shift.\n");
+    printf("Each pressed line should appear before you release that Shift.\n");
+    printf("Then overlap both Shifts, test with W, and move the mouse.\n");
     printf("Expect one make per press, a break on release, no mouse key events.\n");
     printf("Escape ends this phase. Space in IRQ mode tests a busy consumer.\n");
     printf("Move to each edge and left-click: positions stay inside 640x400.\n");
     printf("Holding left prints once; a fresh click prints again.\n");
+    printf("NOW fields show current held state, not state at the queued event.\n");
+    printf("RX errors should remain zero. An error clears stored held keys.\n");
     finished = false;
     while (!finished)
     {
         poll_input();
         get_mouse_state(&mouse);
+        errors = get_input_errors();
+        if (errors != previous_errors)
+        {
+            printf("Receive error: held keys reset. RX errors=%u\n", (unsigned int)errors);
+            previous_errors = errors;
+        }
         if (mouse.left_pressed)
         {
             printf("Left press at x=%d y=%d; current buttons=%u\n",
@@ -95,12 +135,15 @@ static void run_input_mode(bool use_interrupts)
     }
     shutdown_input();
     shutdown_input(); /* Data: Repeat shutdown after the driver is inactive. */
+    show_number("Receive errors during this phase", 0, get_input_errors());
 }
 
 int main(void)
 {
     bool previous_click;
 
+    /* Show single modifier events immediately instead of buffering several lines. */
+    setbuf(stdout, NULL);
     begin_test_section("Inactive inputs tests (I01)"); /* Data: No init_input() call; empty driver state. */
     show_number("No pending event before initialization", 0, has_input()); /* Data: Input driver not initialized. */
     show_number("Empty get_input result", 0, get_input()); /* Data: Input driver not initialized; no queued events. */

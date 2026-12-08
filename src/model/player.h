@@ -56,7 +56,7 @@ bool movePlayer(Vec2 vec, Player* playerPtr, const Map* mapPtr);
         updated.
         catPtr(Cat*): Address of the cat whose state is read or updated.
  OUTPUT: bool: true if the cat was added to the following list, or false if it
-         is already found, missing or the list is full.
+         is already found, stored, missing or the list is full.
  ASSUMPTIONS: Both pointers are valid. The caller checks that the player is
               close enough to collect the cat.
 */

@@ -3,6 +3,7 @@
 #include "input/input.h"
 #include "event/asynch.h"
 #include "event/cond.h"
+#include "model/message.h"
 
 volatile UINT32 vbl_ticks = 0;
 volatile bool render_request = false;
@@ -14,9 +15,9 @@ static Model *modelPtr;
 static bool player_triggered_trap;
 
 /*----- Function: request_held_movement -----
- PURPOSE: Store movement and sprint requests from the current held-key state.
-          Give forward movement priority when forward and backward are both
-          held.
+ PURPOSE: Store movement requests from held keys and request sprinting while
+          either Shift key or Space is held with stamina available. Give forward
+          movement priority when forward and backward are both held.
  INPUT: model(Model*): Address of the initialized game model containing the
         player, map, cats and encounter state.
  OUTPUT: Nothing.
@@ -26,7 +27,8 @@ static void request_held_movement(Model *model)
     Direction direction = model->player.lookDir;
     bool forward = is_key_down(KEY_W);
     bool backward = is_key_down(KEY_S);
-    bool is_sprinting = (is_key_down(KEY_LEFT_SHIFT) || is_key_down(KEY_RIGHT_SHIFT)) &&
+    bool is_sprinting = (is_key_down(KEY_LEFT_SHIFT) || is_key_down(KEY_RIGHT_SHIFT) ||
+                         is_key_down(KEY_SPACE)) &&
                         can_run(model->player.staminaBar);
     sprint_request(&model->player, is_sprinting);
     if (!forward && backward)
@@ -66,8 +68,113 @@ void tick(void)
     }
 }
 
+/*----- Function: elevator_tile_free -----
+ PURPOSE: Check whether an elevator interior tile is unoccupied by a present cat.
+ INPUT: model(const Model*): Address of the live game model.
+        row(int): Starting-room tile row to inspect.
+        column(int): Starting-room tile column to inspect.
+ OUTPUT: bool: true for an empty elevator interior tile, otherwise false.
+*/
+static bool elevator_tile_free(const Model *model, int row, int column)
+{
+    int index;
+    const Cat *cat;
+    if (model->map.rooms[9].room[row][column].type != ELEVATOR)
+        return false;
+    for (index = 0; index < CATS; index++)
+    {
+        cat = &model->cats[index];
+        if (!cat->missing && cat->roomCoords.x == 1 && cat->roomCoords.y == 3 &&
+            cat->mapCoords.x == column && cat->mapCoords.y == row)
+            return false;
+    }
+    return true;
+}
+
+/*----- Function: store_cat -----
+ PURPOSE: Place one real follower in an empty elevator tile and stop its movement.
+ INPUT: model(Model*): Address of the live game model.
+        cat(Cat*): Address of the real following cat to store.
+ OUTPUT: bool: true if the cat was stored, or false if no tile was available.
+*/
+static bool store_cat(Model *model, Cat *cat)
+{
+    int row, column;
+    for (row = 0; row < ROOM_HEIGHT; row++)
+        for (column = 0; column < ROOM_WIDTH; column++)
+            if (elevator_tile_free(model, row, column))
+            {
+                if (model->copycat.targetCat == cat)
+                    setCopyCatTarget(&model->copycat, 0, &model->map);
+                cat->mapCoords.x = column;
+                cat->mapCoords.y = row;
+                cat->roomCoords = model->player.roomCoords;
+                cat->stored = true;
+                cat->moving = cat->target = false;
+                cat->moveTimer = 0;
+                cat->lastNoiseCheckPosition = cat->mapCoords;
+                cat->lastNoiseCheckRoom = cat->roomCoords;
+                model->storedCats++;
+                return true;
+            }
+    return false;
+}
+
+/*----- Function: store_following_cats -----
+ PURPOSE: Store real followers when the player stands beside the elevator,
+          compact the following list and display the remaining rescue count.
+ INPUT: model(Model*): Address of the live game model.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Fake followers remain in the list for immediate transformation.
+              MAX_CATS is the rescue goal and does not exceed nine.
+*/
+static void store_following_cats(Model *model)
+{
+    int index, write = 0, before = model->storedCats;
+    int remaining;
+    Cat *cat;
+    char text[] = "0 cats remaining";
+    if (model->copycat.screen != CC_SCREEN_NORMAL ||
+        model->player.roomCoords.x != 1 || model->player.roomCoords.y != 3 ||
+        !model->player.inElevatorSideArea)
+        return;
+    for (index = 0; index < CATS; index++)
+    {
+        cat = model->player.playerCats[index];
+        if (cat == 0) continue;
+        if (!cat->found || cat->fake || cat->missing || cat->stored || !store_cat(model, cat))
+            model->player.playerCats[write++] = cat;
+    }
+    while (write < CATS) model->player.playerCats[write++] = 0;
+    if (model->storedCats == before) return;
+    remaining = MAX_CATS - model->storedCats;
+    if (remaining < 0) remaining = 0;
+    text[0] = '0' + remaining;
+    show_system_message(text, 5 * 70);
+}
+
+/*----- Function: show_gameplay_hints -----
+ PURPOSE: Display each room-entry tutorial once and record its bit in the model.
+ INPUT: model(Model*): Address of the live game model and displayed-message flags.
+ OUTPUT: Nothing.
+*/
+static void show_gameplay_hints(Model *model)
+{
+    if (!(model->messagesShown & MESSAGE_UNUSUAL_CATS) &&
+        (model->player.roomCoords.x != 1 || model->player.roomCoords.y != 3))
+    {
+        show_system_message("Do not grab unusual cats", 5 * 70);
+        model->messagesShown |= MESSAGE_UNUSUAL_CATS;
+    }
+    if (!(model->messagesShown & MESSAGE_SAFE_TILES) && model->player.graceRooms == 0)
+    {
+        show_system_message("You are safe in outlined tiles with your light off", 5 * 70);
+        model->messagesShown |= MESSAGE_SAFE_TILES;
+    }
+}
+
 /*----- Function: do_vbl_isr -----
- PURPOSE: Advance game timing, audio, input requests, timed movement, cat
+ PURPOSE: Advance game timing, message duration, audio, input requests, movement, cat
           encounters and trap sounds for one VBL, then request a rendered
           frame.
  INPUT: Nothing.
@@ -78,11 +185,25 @@ void tick(void)
 void do_vbl_isr(void)
 {
     tick();
+    tick_system_message();
     update_effects(1);
     update_music(1);
     process_async_events();
     process_synch_events();
-    if (modelPtr != 0) tick_copycat(modelPtr);
+    if (modelPtr != 0)
+    {
+        store_following_cats(modelPtr);
+        tick_copycat(modelPtr);
+        if (modelPtr->copycat.screen == CC_SCREEN_NORMAL)
+            show_gameplay_hints(modelPtr);
+        if (modelPtr->copycat.state == CC_OVER && modelPtr->copycat.screenShown &&
+            !modelPtr->copycat.soundStarted)
+        {
+            modelPtr->copycat.soundStarted = true;
+            stop_effects();
+            play_death_buzz();
+        }
+    }
     if (modelPtr != 0 && modelPtr->copycat.screen == CC_SCREEN_NORMAL &&
         cats_stepped_on_noise_trap(modelPtr->cats, &modelPtr->map,
                                    modelPtr->player.roomCoords) &&

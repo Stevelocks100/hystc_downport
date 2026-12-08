@@ -10,6 +10,7 @@
 #include "menu.h"
 #include "render/raster.h"
 #include "render/render.h"
+#include "model/message.h"
 #include "sound/music.h"
 #include "sound/effects.h"
 #include "sound/psg.h"
@@ -97,6 +98,7 @@ int main(void)
 
     linea0();
     font = (const UINT8 *)V_FNT_AD;
+    set_render_font(font);
     base = (UINT8 *)Physbase();
     Cconws("\033f");
     keysound = set_keysound(false);
@@ -108,6 +110,7 @@ int main(void)
     start_ambient_music();
 
 menu_again:
+    clear_system_message();
     stop_effects();
     start_ambient_music();
     if (!run_menu(base, font))
@@ -121,6 +124,9 @@ menu_again:
 
     /*Initialize map*/
     init_map(&model.map);
+
+    model.messagesShown = 0;
+    model.storedCats = 0;
 
     /*Initialize player*/
     initPlayer(&model.player);

@@ -38,5 +38,7 @@ typedef enum
 
 #define CATS 8
 /* 8 instead of 5. i want rooms to have cats more often than not. */
+#define MAX_CATS 5
+/* number of cats required to complete the game */
 
 #endif

@@ -329,7 +329,8 @@ static void cc_fake(Cat *cat)
 /*----- Function: cc_fake_ticks -----
  PURPOSE: Advance fake-cat patience and shaking timers, increase shaking
           frequency as patience falls and transform an expired following fake
-          into an aggressive copycat.
+          into an aggressive copycat. Transform fake followers immediately
+          when the player enters the elevator side area.
  INPUT: model(Model*): Address of the initialized live game model. Its
         encounter and cat state are updated for one game tick.
  OUTPUT: Nothing.
@@ -342,16 +343,20 @@ static void cc_fake_ticks(Model *model)
     for (index = 0; index < CATS; index++)
     {
         cat = &model->cats[index];
-        if (!cat->fake || cat->missing) continue;
+        if (!cat->fake || cat->stored || cat->missing) continue;
         if (cat->found && model->player.graceRooms == 0 && !cc->roomProtected && cat->patience > 0)
             cat->patience--;
-        if (cat->found && cat->patience == 0 && model->player.graceRooms == 0 && !cc->roomProtected)
+        if (cat->found && ((cat->patience == 0 && model->player.graceRooms == 0 && !cc->roomProtected) ||
+            (model->player.roomCoords.x == 1 && model->player.roomCoords.y == 3 &&
+             model->player.inElevatorSideArea)))
         {
             setCopyCatTarget(cc, 0, &model->map);
             cc->position = cat->mapCoords;
             cc->roomCoords = cat->roomCoords;
             cc_remove_cat(&model->player, cat);
             cc->aggressiveness = 6;
+            model->player.graceRooms = 0;
+            cc->roomProtected = false;
             cc_roar(model);
             return;
         }
@@ -390,7 +395,7 @@ static Cat *cc_choose_cat(Model *model, bool real_only)
     {
         cat = real_only ? &model->cats[index] : model->player.playerCats[index];
         if (cat == 0 || (!real_only && !cat->found)) continue;
-        if (cat->missing || (real_only && (cat->fake ||
+        if (cat->stored || cat->missing || (real_only && (cat->fake ||
             !cc_same(cat->roomCoords, model->player.roomCoords)))) continue;
         count++;
         if (rand() % count == 0) chosen = cat;

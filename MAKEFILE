@@ -2,11 +2,11 @@ all: hystc.tos
 
 game: hystc.tos
 
-hystc.tos: h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o
-	cc68x -mshort h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o -o hystc.tos
-	%rm h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o
+hystc.tos: h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o u.o
+	cc68x -mshort h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o u.o -o hystc.tos
+	%rm h.o i.o n.o r.o s.o d.o p.o m.o e.o l.o a.o c.o t.o w.o g.o ae.o ce.o te.o pf.o sy.o v.o b.o x.o z.o j.o u.o
 
-h.o: src\hystc.c src\vbl.h src\menu.h src\render\render.h src\model\model.h src\model\player.h src\model\stamina.h src\input\input.h src\event\asynch.h src\event\synch.h src\model\path.h src\include\globals.h src\include\types.h src\model\cat.h
+h.o: src\hystc.c src\vbl.h src\menu.h src\render\render.h src\model\model.h src\model\player.h src\model\stamina.h src\input\input.h src\event\asynch.h src\event\synch.h src\model\path.h src\include\globals.h src\include\types.h src\model\cat.h src\model\message.h
 	cc68x -mshort -c src\hystc.c -o h.o
 
 i.o: src\input\input.c src\input\input.h src\include\types.h src\include\globals.h
@@ -19,7 +19,7 @@ n.o: src\menu.c src\menu.h src\input\input.h src\render\raster.h src\render\spla
 r.o: src\render\raster.c src\render\raster.h src\include\globals.h src\include\types.h
 	cc68x -mshort -O -c src\render\raster.c -o r.o
 
-v.o: src\render\render.c src\render\render.h src\render\raster.h src\render\sprites.h src\model\stamina.h src\model\model.h src\model\room.h src\include\globals.h src\include\types.h src\model\cat.h
+v.o: src\render\render.c src\render\render.h src\render\raster.h src\render\sprites.h src\model\stamina.h src\model\model.h src\model\room.h src\include\globals.h src\include\types.h src\model\cat.h src\model\message.h
 	cc68x -mshort -O -c src\render\render.c -o v.o
 
 b.o: src\render\sprites.c src\render\sprites.h src\include\types.h
@@ -74,7 +74,7 @@ sy.o: src\event\synch.c src\event\synch.h src\event\cond.h src\model\model.h src
 	cc68x -mshort -c src\event\synch.c -o sy.o
 
 # C timing/video helpers and assembly interrupt wrappers use separate objects.
-x.o: src\vbl.c src\vbl.h src\render\raster.h src\input\input.h src\event\asynch.h src\event\synch.h src\model\player.h src\model\stamina.h src\sound\effects.h src\sound\music.h src\include\globals.h src\include\types.h src\model\cat.h src\event\cond.h
+x.o: src\vbl.c src\vbl.h src\render\raster.h src\input\input.h src\event\asynch.h src\event\synch.h src\model\player.h src\model\stamina.h src\sound\effects.h src\sound\music.h src\include\globals.h src\include\types.h src\model\cat.h src\event\cond.h src\model\message.h
 	cc68x -mshort -c src\vbl.c -o x.o
 
 # Both VBL and IKBD wrappers. Compiling vbl.c temporarily creates src\vbl.s.
@@ -210,17 +210,17 @@ c2.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\gl
 	cc68x -mshort -O -c src\render\raster.c -o c2.o
 
 # renderer driver
-renderer.tos: d0.o d1.o d2.o d3.o d4.o d5.o d6.o d7.o
-	cc68x -mshort d0.o d1.o d2.o d3.o d4.o d5.o d6.o d7.o -o tests\renderer.tos
-	%rm d0.o d1.o d2.o d3.o d4.o d5.o d6.o d7.o
+renderer.tos: d0.o d1.o d2.o d3.o d4.o d5.o d6.o d7.o d8.o
+	cc68x -mshort d0.o d1.o d2.o d3.o d4.o d5.o d6.o d7.o d8.o -o tests\renderer.tos
+	%rm d0.o d1.o d2.o d3.o d4.o d5.o d6.o d7.o d8.o
 
-d0.o: src\testing\renderer.c src\testing\common.h src\include\types.h src\render\render.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h
+d0.o: src\testing\renderer.c src\testing\common.h src\include\types.h src\render\render.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\model\message.h
 	cc68x -mshort -c src\testing\renderer.c -o d0.o
 
 d1.o: src\testing\common.c src\testing\common.h src\include\types.h
 	cc68x -mshort -c src\testing\common.c -o d1.o
 
-d2.o: src\render\render.c src\render\render.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\render\sprites.h
+d2.o: src\render\render.c src\render\render.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\render\sprites.h src\model\message.h
 	cc68x -mshort -O -c src\render\render.c -o d2.o
 
 d3.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\globals.h
@@ -348,9 +348,9 @@ nb.o: src\vbl_asm.s
 	cc68x -mshort -c src\vbl_asm.s -o nb.o
 
 # timing driver
-timing.tos: t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o
-	cc68x -mshort t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o -o tests\timing.tos
-	%rm t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o
+timing.tos: t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o ti.o
+	cc68x -mshort t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o ti.o -o tests\timing.tos
+	%rm t0.o t1.o t2.o t3.o t4.o t5.o t6.o t7.o t8.o t9.o ta.o tb.o tc.o td.o tg.o tf.o th.o ti.o
 
 t0.o: src\testing\timing.c src\testing\common.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\vbl.h src\event\synch.h src\sound\effects.h src\sound\psg.h src\sound\music.h src\event\asynch.h
 	cc68x -mshort -c src\testing\timing.c -o t0.o
@@ -358,7 +358,7 @@ t0.o: src\testing\timing.c src\testing\common.h src\include\types.h src\model\mo
 t1.o: src\testing\common.c src\testing\common.h src\include\types.h
 	cc68x -mshort -c src\testing\common.c -o t1.o
 
-t2.o: src\vbl.c src\vbl.h src\include\types.h src\event\synch.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\sound\effects.h src\sound\psg.h src\sound\music.h src\input\input.h src\event\asynch.h
+t2.o: src\vbl.c src\vbl.h src\include\types.h src\event\synch.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\sound\effects.h src\sound\psg.h src\sound\music.h src\input\input.h src\event\asynch.h src\model\message.h
 	cc68x -mshort -c src\vbl.c -o t2.o
 
 t3.o: src\input\input.c src\input\input.h src\include\types.h src\include\globals.h
@@ -414,3 +414,13 @@ af.o: src\model\dispos.c src\model\dispos.h src\model\player.h src\model\map.h s
 
 th.o: src\model\dispos.c src\model\dispos.h src\model\player.h src\model\map.h src\model\cat.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\model\dispos.c -o th.o
+
+# Timed gameplay messages use separate objects for each executable.
+u.o: src\model\message.c src\model\message.h src\include\types.h
+	cc68x -mshort -c src\model\message.c -o u.o
+
+d8.o: src\model\message.c src\model\message.h src\include\types.h
+	cc68x -mshort -c src\model\message.c -o d8.o
+
+ti.o: src\model\message.c src\model\message.h src\include\types.h
+	cc68x -mshort -c src\model\message.c -o ti.o

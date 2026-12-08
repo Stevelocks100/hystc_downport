@@ -17,6 +17,7 @@ typedef struct Cat
     Vec2 mapCoords;
     Vec2 roomCoords; /* Room column/row */
     bool found;
+    bool stored; /* Rescued cats remain stationary inside the elevator. */
     bool fake, missing;
     int patience, shakeTimer, shakeTicks;
     int shakeX, shakeY;
@@ -31,7 +32,7 @@ typedef struct Cat
 /*----- Function: wander -----
  PURPOSE: Advance an unfound cat's wandering timer by one tick. On expiry,
           attempt one random step and start a new wait even if the step is
-          blocked.
+          blocked. Stored cats remain stationary.
  INPUT: catPtr(Cat*): Address of the cat whose state is read or updated.
         mapPtr(const Map*): Address of the initialized map containing all ten
         rooms.
@@ -56,7 +57,7 @@ Vec2 follow(Vec2 nextPos, Vec2 nextRoom, Cat *catPtr[CATS]);
 
 /*----- Function: initCat -----
  PURPOSE: Place a cat on a random floor or noise-trap tile outside the starting
-          room. Reset its following, fake-cat, target, shaking and wandering
+          room. Reset its storage, following, fake-cat, target, shaking and wandering
           state.
  INPUT: catPtr(Cat*): Address of the cat object to initialize or respawn.
         mapPtr(Map*): Address of the initialized map containing all ten rooms.

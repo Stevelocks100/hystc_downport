@@ -31,7 +31,7 @@ void vbl_isr(void);
 void tick(void);
 
 /*----- Function: do_vbl_isr -----
- PURPOSE: Advance game timing, audio, input requests, timed movement, cat
+ PURPOSE: Advance game timing, message duration, audio, input requests, movement, cat
           encounters and trap sounds for one VBL, then request a rendered
           frame.
  INPUT: Nothing.

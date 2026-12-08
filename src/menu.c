@@ -254,12 +254,12 @@ static void render_instructions(const Menu *menu, UINT8 *base, const UINT8 *font
     clear_region(base, PANEL_ROW, PANEL_COL, PANEL_HEIGHT, PANEL_WIDTH);
     plot_string(base, font, 66, 272, "INSTRUCTIONS");
     plot_string(base, font, 96, 104, "Find cats and lead them back to the elevator.");
-    plot_string(base, font, 126, 104, "Do not return defects. They shake.");
-    plot_string(base, font, 152, 104, "W / S     Move forwards / backwards");
-    plot_string(base, font, 176, 104, "A / D     Turn left / right");
-    plot_string(base, font, 200, 104, "SHIFT     Sprint");
-    plot_string(base, font, 224, 104, "Q         Toggle flashlight");
-    plot_string(base, font, 248, 104, "E         Collect a cat / interact");
+    plot_string(base, font, 126, 104, "Look out for the Copycat hiding within...");
+    plot_string(base, font, 152, 104, "W / S          Move forwards / backwards");
+    plot_string(base, font, 176, 104, "A / D          Turn left / right");
+    plot_string(base, font, 200, 104, "SHIFT / SPACE  Sprint");
+    plot_string(base, font, 224, 104, "Q              Toggle flashlight");
+    plot_string(base, font, 248, 104, "E              Collect a cat / interact");
     render_buttons(menu, base, font);
 }
 

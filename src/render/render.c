@@ -4,6 +4,101 @@
 
 /* main render code. */
 
+static const UINT8 *render_font;
+
+/*----- Function: set_render_font -----
+ PURPOSE: Store the font used to draw gameplay messages.
+ INPUT: font(const UINT8*): Address of a readable 4096-byte font table containing
+        256 characters of 8 by 16 pixels in TOS row layout.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The font remains valid throughout gameplay. Set it before drawing
+              the first frame. NULL disables message drawing.
+*/
+void set_render_font(const UINT8 *font)
+{
+    render_font = font;
+}
+
+/*----- Function: system_message_lines -----
+ PURPOSE: Split a gameplay message into at most three left-aligned text lines
+          and measure their longest width in characters.
+ INPUT: message(const SystemMessage*): Address of the captured message text.
+        lines(char[][80]): Storage for three null-terminated display lines.
+ OUTPUT: Vec2: Longest line width in x and displayed line count in y.
+*/
+static Vec2 system_message_lines(const SystemMessage *message,
+                                char lines[][SYSTEM_MESSAGE_COLUMNS + 1])
+{
+    Vec2 size;
+    int index, line = 0, column = 0;
+    char character;
+    size.x = 0;
+    for (index = 0; index < SYSTEM_MESSAGE_LINES; index++)
+        lines[index][0] = '\0';
+    for (index = 0; message->text[index] != '\0' && line < SYSTEM_MESSAGE_LINES; index++)
+    {
+        character = message->text[index];
+        if (character == '\r')
+            continue;
+        if (character == '\n')
+        {
+            line++;
+            column = 0;
+            continue;
+        }
+        if (column == SYSTEM_MESSAGE_COLUMNS)
+        {
+            line++;
+            column = 0;
+        }
+        if (line == SYSTEM_MESSAGE_LINES)
+            break;
+        lines[line][column++] = character;
+        lines[line][column] = '\0';
+        if (column > size.x)
+            size.x = column;
+    }
+    size.y = line < SYSTEM_MESSAGE_LINES ? line + 1 : SYSTEM_MESSAGE_LINES;
+    return size;
+}
+
+/*----- Function: draw_system_message -----
+ PURPOSE: Draw black gameplay text on a white patch aligned to the bottom-left
+          screen corner, with four pixels of padding around the text.
+ INPUT: message(const SystemMessage*): Address of the captured message to draw.
+        base(UINT8*): Address of the start of a writable 32000-byte monochrome
+        screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Draw after gameplay darkness and other overlays. A font has been
+              supplied. Text beyond three lines is not drawn.
+*/
+static void draw_system_message(const SystemMessage *message, UINT8 *base)
+{
+    char lines[SYSTEM_MESSAGE_LINES][SYSTEM_MESSAGE_COLUMNS + 1];
+    Vec2 size;
+    int row, top;
+    if (!message->visible || render_font == 0)
+        return;
+    size = system_message_lines(message, lines);
+    top = SCREEN_HEIGHT - size.y * 16 - 8;
+    clear_region(base, top, 0, size.y * 16 + 8, size.x * 8 + 8);
+    for (row = 0; row < size.y; row++)
+        plot_string(base, render_font, top + 4 + row * 16, 4, lines[row]);
+}
+
+/*----- Function: same_system_message -----
+ PURPOSE: Check whether two snapshots contain the same visible gameplay message.
+ INPUT: first(const SystemMessage*): Address of the first message snapshot.
+        second(const SystemMessage*): Address of the second message snapshot.
+ OUTPUT: bool: true when visibility matches and any visible text revision
+         matches, otherwise false.
+*/
+static bool same_system_message(const SystemMessage *first, const SystemMessage *second)
+{
+    return first->visible == second->visible &&
+           (!first->visible || first->revision == second->revision);
+}
+
 /*----- Function: on_board -----
  PURPOSE: Check whether a room-local row and column identify a tile on the
           board.
@@ -548,7 +643,7 @@ static RenderActor actor_state(Vec2 position, Vec2 roomCoords,
 /*----- Function: capture_render_state -----
  PURPOSE: Copy the model properties affecting the current room image into a
           rendering snapshot, including actor visibility, shaking, lighting and
-          overlay state.
+          terminal progress and timed gameplay messages.
  INPUT: model(const Model*): Address of the initialized game model containing
         the player, map, cats and encounter state.
         state(RenderState*): Address of the rendering snapshot to populate. Its
@@ -567,6 +662,7 @@ void capture_render_state(const Model *model, RenderState *state)
     state->roomRevision = state->room ? state->room->pathRevision : 0;
     state->flashlight = viewer->flashlight && !room_is_lit(viewer);
     state->staminaBar = viewer->staminaBar;
+    capture_system_message(&state->message);
     state->player = actor_state(viewer->mapCoords, viewer->roomCoords, viewer->lookDir, true);
     for (i = 0; i < CATS; i++)
     {
@@ -1125,7 +1221,8 @@ bool render_frame_changed(const RenderState *current, const RenderState *state)
     return !state->valid || !same_frame(state, current) ||
            !same_bar_geometry(&state->staminaBar, &current->staminaBar) ||
            state->staminaBar.stamina != current->staminaBar.stamina ||
-           !same_terminal_bar(&state->terminal, &current->terminal);
+           !same_terminal_bar(&state->terminal, &current->terminal) ||
+           !same_system_message(&state->message, &current->message);
 }
 
 /*----- Function: render_state_changed -----
@@ -1194,7 +1291,8 @@ static void render_frame(const RenderState *frame, UINT8 *base)
 
 /*----- Function: render_presentation -----
  PURPOSE: Draw a black encounter screen, a white capture screen containing only
-          the player and copycat, or a white game-over background.
+          the player and copycat, or horizontal game-over scan lines with a clear
+          central text panel.
  INPUT: frame(const RenderState*): Address of the captured frame containing
         room, actor, lighting and overlay drawing properties.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
@@ -1204,10 +1302,16 @@ static void render_frame(const RenderState *frame, UINT8 *base)
 static void render_presentation(const RenderState *frame, UINT8 *base)
 {
     const RenderActor *actor;
-    int facing;
+    int facing, row;
     clear_screen(base);
     if (frame->presentation == CC_SCREEN_BLACK)
         plot_rectangle(base, 0, 0, SCREEN_HEIGHT, SCREEN_WIDTH);
+    if (frame->presentation == CC_SCREEN_OVER)
+    {
+        for (row = 0; row < SCREEN_HEIGHT; row += 2)
+            plot_horizontal_line(base, row, 0, SCREEN_WIDTH);
+        clear_region(base, 144, 176, 96, 288);
+    }
     if (frame->presentation != CC_SCREEN_CAUGHT) return;
     actor = &frame->copycat;
     facing = (int)actor->lookDir;
@@ -1240,7 +1344,7 @@ static bool shaking_frame(const RenderState *frame)
 /*----- Function: render_frame_if_changed -----
  PURPOSE: Update a screen buffer only when its captured drawing properties
           change and save its new snapshot. Restore individual changed tiles in
-          the starting room when possible and update overlay fills separately.
+          the starting room when possible and draw timed messages above overlays.
  INPUT: current(const RenderState*): Address of the captured frame to compare
         or draw.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
@@ -1256,7 +1360,7 @@ static bool shaking_frame(const RenderState *frame)
 bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderState *state)
 {
     UINT8 background[TERMINAL_BAR_BYTES];
-    bool world_changed, stamina_changed, overlay_reset;
+    bool world_changed, stamina_changed, overlay_reset, message_changed;
     int index;
     if (!render_frame_changed(current, state))
         return false;
@@ -1275,10 +1379,13 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
             terminal_background(base, &current->terminal, state->terminalBackground, true);
             draw_terminal_bar(&current->terminal, base);
         }
+        draw_system_message(&current->message, base);
         return true;
     }
+    message_changed = !state->valid ||
+                      !same_system_message(&state->message, &current->message);
     world_changed = !state->valid || !same_frame(state, current) ||
-                    !same_bar_geometry(&state->staminaBar, &current->staminaBar);
+                    !same_bar_geometry(&state->staminaBar, &current->staminaBar) || message_changed;
     stamina_changed = !state->valid || state->staminaBar.stamina != current->staminaBar.stamina;
     overlay_reset = world_changed || stamina_changed ||
                     !same_terminal_geometry(&state->terminal, &current->terminal);
@@ -1288,7 +1395,7 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
     
     if (world_changed)
     {
-        if (!state->valid || current->room == 0 || state->room != current->room ||
+        if (!state->valid || message_changed || current->room == 0 || state->room != current->room ||
             current->player.roomCoords.x != 1 || current->player.roomCoords.y != 3 ||
             !same_room(state->player.roomCoords, current->player.roomCoords) ||
             !on_board(state->player.position.y, state->player.position.x) ||
@@ -1315,6 +1422,7 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
             redraw_terminal_bar(&state->terminal, &current->terminal, base);
         }
     }
+    draw_system_message(&current->message, base);
     *state = *current;
     if (current->terminal.visible)
     {
@@ -1347,7 +1455,7 @@ bool render_if_changed(const Model *model, UINT8 *base, RenderState *state)
 
 /*----- Function: render -----
  PURPOSE: Draw the current model's room, visible actors, darkness, stamina and
-          terminal progress without changing game state.
+          terminal progress and gameplay messages without changing game state.
  INPUT: model(const Model*): Address of the initialized game model containing
         the player, map, cats and encounter state.
         base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
@@ -1365,4 +1473,5 @@ void render(const Model *model, UINT8 *base)
     render_frame(&current, base);
     if (current.terminal.visible)
         draw_terminal_bar(&current.terminal, base);
+    draw_system_message(&current.message, base);
 }

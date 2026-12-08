@@ -94,7 +94,7 @@ void ikbd_isr(void);
 /*----- Function: do_ikbd_isr -----
  PURPOSE: Read one available IKBD byte during a receive interrupt and
           acknowledge the MFP source when no MIDI interrupt still needs
-          handling. Receive errors clear held controls.
+          handling. Count receive errors and clear held controls on a fault.
  INPUT: Nothing.
  OUTPUT: bool: true if the interrupt was fully handled and acknowledged,
          otherwise false so the previous handler can run.
@@ -104,9 +104,9 @@ void ikbd_isr(void);
 bool do_ikbd_isr(void);
 
 /*----- Function: init_input -----
- PURPOSE: Initialize direct IKBD polling, clear keyboard events and held state,
-          and place the mouse at the centre of the screen. Disable receive
-          interrupts until interrupt input is enabled.
+ PURPOSE: Initialize direct IKBD polling, clear keyboard events, held state and
+          the receive-error count, and place the mouse at the centre of the
+          screen. Disable receive interrupts until interrupt input is enabled.
  INPUT: Nothing.
  OUTPUT: Nothing.
  ASSUMPTIONS: Call from user mode. Input is initialized only once until
@@ -126,8 +126,8 @@ void shutdown_input(void);
 
 /*----- Function: poll_input -----
  PURPOSE: Read all currently available IKBD bytes in polling mode and update
-          keyboard and mouse state. Do nothing while interrupt collection is
-          active.
+          keyboard and mouse state. Count receive errors and clear held controls
+          on a fault. Do nothing while interrupt collection is active.
  INPUT: Nothing.
  OUTPUT: Nothing.
  ASSUMPTIONS: Call from user mode when using polling input. Partial reports
@@ -163,6 +163,15 @@ UINT8 get_input(void);
               state. Interrupt mode updates it as bytes arrive.
 */
 bool is_key_down(UINT8 key);
+
+/*----- Function: get_input_errors -----
+ PURPOSE: Read the number of ACIA receive errors observed since input was
+          initialized. Keep the count available after shutdown for reporting.
+ INPUT: Nothing.
+ OUTPUT: UINT16: Receive-error count, initially zero and reset on fresh input
+         initialization. The count wraps after 65535 errors.
+*/
+UINT16 get_input_errors(void);
 
 /*----- Function: set_keysound -----
  PURPOSE: Enable or disable the TOS keyboard click while preserving the other

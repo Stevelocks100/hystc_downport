@@ -27,6 +27,7 @@ static volatile bool held[128];
 static volatile UINT8 events[INPUT_QUEUE_SIZE];
 static volatile UINT8 head, tail;
 static volatile UINT8 packet_remaining;
+static volatile UINT16 receive_errors;
 static UINT8 packet_header;
 static int mouse_dx;
 static volatile MouseState mouse;
@@ -164,9 +165,9 @@ static void receive_byte(UINT8 byte)
 }
 
 /*----- Function: init_input -----
- PURPOSE: Initialize direct IKBD polling, clear keyboard events and held state,
-          and place the mouse at the centre of the screen. Disable receive
-          interrupts until interrupt input is enabled.
+ PURPOSE: Initialize direct IKBD polling, clear keyboard events, held state and
+          the receive-error count, and place the mouse at the centre of the
+          screen. Disable receive interrupts until interrupt input is enabled.
  INPUT: Nothing.
  OUTPUT: Nothing.
  ASSUMPTIONS: Call from user mode. Input is initialized only once until
@@ -183,6 +184,7 @@ void init_input(void)
     mouse.x = mouse.press_x = SCREEN_WIDTH / 2;
     mouse.y = mouse.press_y = SCREEN_HEIGHT / 2;
     head = tail = 0;
+    receive_errors = 0;
     interrupt_input = false;
     active = true;
     Super(previous);
@@ -221,7 +223,7 @@ void start_input_interrupts(InputVector handler)
 /*----- Function: do_ikbd_isr -----
  PURPOSE: Read one available IKBD byte during a receive interrupt and
           acknowledge the MFP source when no MIDI interrupt still needs
-          handling. Receive errors clear held controls.
+          handling. Count receive errors and clear held controls on a fault.
  INPUT: Nothing.
  OUTPUT: bool: true if the interrupt was fully handled and acknowledged,
          otherwise false so the previous handler can run.
@@ -238,7 +240,10 @@ bool do_ikbd_isr(void)
         return false;
     byte = IKBD_DATA;
     if (status & RECEIVE_ERROR)
+    {
+        receive_errors++;
         clear_held_keys();
+    }
     else
         receive_byte(byte);
     if (MIDI_STATUS & ACIA_IRQ)
@@ -250,8 +255,8 @@ bool do_ikbd_isr(void)
 
 /*----- Function: poll_input -----
  PURPOSE: Read all currently available IKBD bytes in polling mode and update
-          keyboard and mouse state. Do nothing while interrupt collection is
-          active.
+          keyboard and mouse state. Count receive errors and clear held controls
+          on a fault. Do nothing while interrupt collection is active.
  INPUT: Nothing.
  OUTPUT: Nothing.
  ASSUMPTIONS: Call from user mode when using polling input. Partial reports
@@ -268,7 +273,10 @@ void poll_input(void)
     {
         byte = IKBD_DATA;
         if (status & RECEIVE_ERROR)
+        {
+            receive_errors++;
             clear_held_keys();
+        }
         else
             receive_byte(byte);
     }
@@ -317,6 +325,18 @@ UINT8 get_input(void)
 bool is_key_down(UINT8 key)
 {
     return active && key != 0 && key < 128 && held[key];
+}
+
+/*----- Function: get_input_errors -----
+ PURPOSE: Read the number of ACIA receive errors observed since input was
+          initialized. Keep the count available after shutdown for reporting.
+ INPUT: Nothing.
+ OUTPUT: UINT16: Receive-error count, initially zero and reset on fresh input
+         initialization. The count wraps after 65535 errors.
+*/
+UINT16 get_input_errors(void)
+{
+    return receive_errors;
 }
 
 /*----- Function: get_mouse_state -----

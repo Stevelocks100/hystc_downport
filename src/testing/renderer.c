@@ -1,12 +1,10 @@
-/* Static model snapshots for the real renderer, not a replacement renderer.
- * Team/author: fill in the submitting team member names before submission.
- */
 #include "common.h"
 #include "../render/render.h"
 #include "../render/raster.h"
 #include <stdio.h>
 #include <string.h>
 #include <osbind.h>
+#include <linea.h>
 
 static Model model;
 static RenderState drawn_state;
@@ -309,6 +307,47 @@ static void test_copycat_alignment(void)
     pause_tests();
 }
 
+/*----- Function: test_system_messages -----
+ PURPOSE: Display bottom-left messages over darkness and inspect clean removal,
+          replacement and multiline alignment using simulated game ticks.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_system_messages(void)
+{
+    int tick;
+    /* Data: Dark room (1,1), flashlight off, message duration 210 ticks. */
+    begin_test_section("D14 Timed gameplay messages");
+    printf("Expect black text on white at bottom-left, even outside the light.\n");
+    printf("Keys advance: original, still visible at tick 209, removed at 210.\n");
+    printf("Then two lines, a shorter replacement and a clean manual clear.\n");
+    pause_tests();
+    prepare_scene();
+    model.player.roomCoords.y = 1;
+    model.player.flashlight = false;
+    drawn_state.valid = false;
+    show_system_message("Messages remain visible outside the flashlight.", 210);
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+    for (tick = 0; tick < 209; tick++)
+        tick_system_message();
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+    tick_system_message();
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+    /* Data: A two-line message, replaced by one short line before it expires. */
+    show_system_message("1/8 cats\nHold E while facing a terminal to use it.", 210);
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+    show_system_message("2/8 cats", 210);
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+    clear_system_message();
+    render_if_changed(&model, screen, &drawn_state);
+    pause_tests();
+}
+
 /*----- Function: main -----
  PURPOSE: Present static model states and manual cache/UI checks.
  INPUT: Any key advances. Requires monochrome mode.
@@ -322,6 +361,9 @@ int main(void)
         return 1;
     }
     screen = (UINT8 *)Physbase();
+    linea0();
+    set_render_font((const UINT8 *)V_FNT_AD);
+    clear_system_message();
     Cconws("\033f");
     prepare_scene();
     /* Data: Room (1,3); player (22,12), cats (20,12)/(24,12), copycat (26,12). */
@@ -338,6 +380,7 @@ int main(void)
     test_terminal_overlay();
     test_cat_directions();
     test_copycat_alignment();
+    test_system_messages();
     /* TODO: game-over rendering and shaking-cat animation. */
     clear_screen(screen);
     Cconws("\033e");

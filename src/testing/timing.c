@@ -1,6 +1,3 @@
-/* Deterministic tests of the real C VBL timing code, without installing vectors.
- * Team/author: fill in the submitting team member names before submission.
- */
 #include "common.h"
 #include "../model/model.h"
 #include "../vbl.h"
@@ -20,6 +17,11 @@ void play_copycat_run(void)
 void play_copycat_jumpscare(void)
 {
     encounter_sound_ticks = 12;
+}
+static int death_buzz_requests;
+void play_death_buzz(void)
+{
+    death_buzz_requests++;
 }
 void play_copycat_step(void)
 {
@@ -385,6 +387,52 @@ static void test_cat_wandering_ticks(void)
  INPUT: Any key advances. No interrupt vectors are installed by this driver.
  OUTPUT: Manual expected/actual results; sound functions above are test stubs.
 */
+/*----- Function: test_elevator_storage -----
+ PURPOSE: Inspect real-cat storage, immediate fake transformation and one death
+          buzz after game-over presentation.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_elevator_storage(void)
+{
+    int index;
+    /* Data: Starting-room side area, two real followers, one fake and two empty interior tiles. */
+    begin_test_section("T08 Elevator storage and fake follower");
+    prepare_player();
+    initCopyCat(&model.copycat, &model.map);
+    model.player.roomCoords.y = 3;
+    model.player.inElevatorSideArea = true;
+    model.map.rooms[9].room[16][20].type = ELEVATOR;
+    model.map.rooms[9].room[16][21].type = ELEVATOR;
+    for (index = 0; index < 3; index++)
+    {
+        model.cats[index].found = true;
+        model.cats[index].roomCoords = model.player.roomCoords;
+        model.player.playerCats[index] = &model.cats[index];
+    }
+    model.cats[2].fake = true;
+    model.cats[2].patience = 8400;
+    do_vbl_isr();
+    show_number("Two real cats stored", 2, model.storedCats);
+    show_number("First elevator column", 20, model.cats[0].mapCoords.x);
+    show_number("Second elevator column", 21, model.cats[1].mapCoords.x);
+    show_number("Stored cat flagged", 1, model.cats[0].stored);
+    show_number("Fake immediately roars despite grace", CC_ROAR, model.copycat.state);
+    show_number("Following list emptied", 1, model.player.playerCats[0] == 0);
+    wander(&model.cats[0], &model.map);
+    show_number("Stored cat stays in place", 20, model.cats[0].mapCoords.x);
+    /* Data: Confirmed game-over screen, two subsequent VBL updates. */
+    model.copycat.state = CC_OVER;
+    model.copycat.screen = CC_SCREEN_OVER;
+    model.copycat.screenShown = true;
+    model.copycat.soundStarted = false;
+    death_buzz_requests = 0;
+    do_vbl_isr();
+    do_vbl_isr();
+    show_number("Death buzz requested once", 1, death_buzz_requests);
+    pause_tests();
+}
+
 int main(void)
 {
     test_idle_and_restart();
@@ -394,6 +442,7 @@ int main(void)
     test_sprint_transition();
     test_cat_trap_requests();
     test_cat_wandering_ticks();
+    test_elevator_storage();
     /* Test real interrupt entry/exit by running input.tos and the game in Steem. */
     return 0;
 }

@@ -8,7 +8,13 @@
 #include "copycat.h"
 #include "dispos.h"
 
+#define MESSAGE_UNUSUAL_CATS 1
+#define MESSAGE_SAFE_TILES 2
+
 typedef struct Model {
+    UINT16 messagesShown; /* One bit for each tutorial already displayed. */
+    /* for now there aren't many, but this is in the case additional ones are added. */
+    int storedCats; /* Real cats rescued, compared with MAX_CATS. */
     Player player;
     Cat cats[CATS];
     CopyCat copycat;
