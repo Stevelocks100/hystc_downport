@@ -657,6 +657,7 @@ void capture_render_state(const Model *model, RenderState *state)
     int i;
     bool visible;
     const Player *viewer = &model->player;
+    state->playerCatsNum = 0;
     state->presentation = model->copycat.screen;
     state->room = map_room_at(&model->map, viewer->roomCoords);
     state->roomRevision = state->room ? state->room->pathRevision : 0;
@@ -672,6 +673,8 @@ void capture_render_state(const Model *model, RenderState *state)
                                      model->cats[i].lookDir, visible);
         state->cats[i].offsetX = model->cats[i].shakeX;
         state->cats[i].offsetY = model->cats[i].shakeY;
+        if(model->cats[i].found)
+            (state->playerCatsNum)++;
     }
     visible = model->copycat.screen == CC_SCREEN_CAUGHT || (same_room(model->copycat.roomCoords, viewer->roomCoords) &&
               copycat_visible(viewer, &model->copycat));
@@ -692,9 +695,10 @@ void capture_render_state(const Model *model, RenderState *state)
     for (i = 0; i < TERMINAL_BAR_BYTES; i++)
         state->terminalBackground[i] = 0;
 
-    state->dispos.index = 0;
-    state->dispos.visible = false;
-
+    if(model->player.activeDispos != NULL) {
+        state->dispos.index = model->player.activeDispos->index;
+        state->dispos.visible = model->player.activeDispos->visible;    
+    }
 
     state->valid = true;
 }
@@ -786,12 +790,10 @@ static bool same_terminal_geometry(const RenderTerminal *previous, const RenderT
            (!current->visible || same_room(previous->position, current->position));
 }
 
-/*----- Function: same_terminal_bar -----
- PURPOSE: Compare whether two terminal progress bars have the same visible
-          position and pixel fill width.
- INPUT: previous(const RenderTerminal*): Address of the previous terminal-bar
-        snapshot.
-        current(const RenderTerminal*): Address of the current terminal-bar
+
+
+
+/*----- Function: same_terminal_bar ----- PURPOSE: Compare whether two terminal progress bars have the same visible position and pixel fill width. INPUT: previous(const RenderTerminal*): Address of the previous terminal-bar snapshot. current(const RenderTerminal*): Address of the current terminal-bar
         snapshot.
  OUTPUT: bool: true if both bars would have the same visible appearance,
          otherwise false.
@@ -1225,6 +1227,7 @@ bool render_frame_changed(const RenderState *current, const RenderState *state)
            !same_system_message(&state->message, &current->message);
 }
 
+
 /*----- Function: render_state_changed -----
  PURPOSE: Capture the model's current drawing properties and compare them with
           a screen buffer's previous snapshot.
@@ -1304,6 +1307,9 @@ static void render_presentation(const RenderState *frame, UINT8 *base)
     const RenderActor *actor;
     int facing, row;
     clear_screen(base);
+    if (frame->presentation == DISPO){
+        render_dispo(frame, base);
+    }
     if (frame->presentation == CC_SCREEN_BLACK)
         plot_rectangle(base, 0, 0, SCREEN_HEIGHT, SCREEN_WIDTH);
     if (frame->presentation == CC_SCREEN_OVER)
@@ -1322,6 +1328,42 @@ static void render_presentation(const RenderState *frame, UINT8 *base)
     plot_16bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE,
                      MAP_LEFT + actor->position.x * TILE_SIZE,
                      sprites16[SPR_PLAYER_FRONT + actor_direction(actor->lookDir)], 16);
+}
+
+static void render_dispo(const RenderState *frame, UINT8 *base) {
+    int i = 0;
+    int selectionY;
+    bool selectRendered = false;
+    int colHeight = (2 * frame->playerCatsNum + 3) * 16;
+    int startingY = (SCREEN_HEIGHT - colHeight) / 2;
+    int col = (SCREEN_WIDTH / 2) - 9; /*starting col is half of screen width, minus 8 to center, minus 1 for indexing*/
+    plot_16_bit_bitmap(base, startingY, col, sprites16[0], 16);
+    startingY += 32;    /*height of 2 characters*/
+
+    while(i < frame->playerCatsNum) {
+        plot_16_bit_bitmap(base, startingY, col, sprites16[4], 16);
+        if(frame->dispos.index == i) {
+            plot_character(base, render_font, startingY, col - 10, '>');
+            plot_character(base, render_font, startingY, col + 18, '<');
+            selectRendered = true;
+        }else{
+            clear_region(base, startingY, col - 10, 8, 16);
+            clear_region(base, startingY, col + 18, 8, 16);
+        }
+        startingY += 32;
+    }
+
+    plot_character(base, render_font, startingY, col - 8, 'D');
+    plot_character(base, render_font, startingY, col, 'O');
+    plot_character(base, render_font, startingY, col + 8, 'N');
+    plot_character(base, render_font, startingY, col + 16, 'E');
+    if(!selectRendered)
+            plot_character(base, render_font, startingY, col - 10, '>');
+            plot_character(base, render_font, startingY, col + 18, '<');
+}
+
+static bool same_index(const RenderDispos *previous, const RenderDispos *current) {
+    return previous->index == current->index;
 }
 
 /*----- Function: shaking_frame -----
@@ -1384,7 +1426,7 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
     }
     message_changed = !state->valid ||
                       !same_system_message(&state->message, &current->message);
-    world_changed = !state->valid || !same_frame(state, current) ||
+    world_changed = !state->valid || !same_frame(state, current) || !same_index(state, current);
                     !same_bar_geometry(&state->staminaBar, &current->staminaBar) || message_changed;
     stamina_changed = !state->valid || state->staminaBar.stamina != current->staminaBar.stamina;
     overlay_reset = world_changed || stamina_changed ||
@@ -1395,7 +1437,11 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
     
     if (world_changed)
     {
-        if (!state->valid || message_changed || current->room == 0 || state->room != current->room ||
+        if(current->dispos.visible) {
+            render_dispos(current, base);
+            return true;
+        }
+        else if (!state->valid || message_changed || current->room == 0 || state->room != current->room ||
             current->player.roomCoords.x != 1 || current->player.roomCoords.y != 3 ||
             !same_room(state->player.roomCoords, current->player.roomCoords) ||
             !on_board(state->player.position.y, state->player.position.x) ||

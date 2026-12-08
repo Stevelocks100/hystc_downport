@@ -36,6 +36,7 @@ typedef struct {
 
 typedef struct {
     RenderActor player, cats[CATS], copycat;
+    int playerCatsNum;
     const Room *room;
     UINT16 roomRevision;
     StaminaBar staminaBar; /* UI snapshot. value changes do not redraw the room. */

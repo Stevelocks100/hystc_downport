@@ -40,7 +40,7 @@ void disposalInteract(Player *playerPtr, DisposalBin *disposPtr)
  ASSUMPTIONS: Pointers are valid and a found cat belongs to this player. The
               map contains a valid respawn tile.
 */
-void dispose(Cat *catPtr, Map *mapPtr, Player *playerPtr)
+void dispose(Cat *catPtr, Map *mapPtr, Player *playerPtr, DisposalBin *disposPtr)
 {
     int i = 0;
     if (catPtr->found)
@@ -68,5 +68,7 @@ void dispose(Cat *catPtr, Map *mapPtr, Player *playerPtr)
         if (catPtr->fake)
             playerPtr->graceRooms = 4;
         initCat(catPtr, mapPtr);
+        if(disposPtr->index != 0)
+            disposPtr->index--;
     }
 }
