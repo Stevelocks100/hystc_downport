@@ -1,5 +1,8 @@
 #include "../sound/sounds.h"
 #include "cond.h"
+#include "../model/model.h"
+#include "../model/message.h"
+#include <stdlib.h>
 
 /*----- Function: change_door -----
  PURPOSE: Set both linked door halves to the requested tile type and increase
@@ -109,4 +112,113 @@ void copycat_target_changed(CopyCat *copycatPtr, const Map *mapPtr)
     copycatPtr->targetRoom = catPtr->roomCoords;
     request_path(&copycatPtr->path, map_room_at(mapPtr, catPtr->roomCoords),
                  catPtr->mapCoords);
+}
+
+/*----- Function: store_following_cats -----
+ PURPOSE: Store real followers when the player stands beside the elevator,
+          compact the following list and display the remaining rescue count.
+ INPUT: model(Model*): Address of the live game model.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Fake followers remain in the list for immediate transformation.
+              MAX_CATS is the rescue goal and does not exceed nine.
+*/
+void store_following_cats(Model *model)
+{
+    int index, write = 0, before = model->storedCats;
+    int remaining;
+    Cat *cat;
+    char text[] = "0 cats remaining";
+    if (model->copycat.screen != CC_SCREEN_NORMAL ||
+        model->player.roomCoords.x != 1 || model->player.roomCoords.y != 3 ||
+        !model->player.inElevatorSideArea)
+        return;
+    for (index = 0; index < CATS; index++)
+    {
+        cat = model->player.playerCats[index];
+        if (cat == 0) continue;
+        if (!cat->found || cat->fake || cat->missing || cat->stored || !store_cat(model, cat))
+            model->player.playerCats[write++] = cat;
+    }
+    while (write < CATS) model->player.playerCats[write++] = 0;
+    if (model->storedCats == before) return;
+    remaining = MAX_CATS - model->storedCats;
+    if (remaining < 0) remaining = 0;
+    text[0] = '0' + remaining;
+    show_system_message(text, 5 * 70);
+}
+
+
+/*----- Function: show_gameplay_hints -----
+ PURPOSE: Display each room-entry tutorial once and record its bit in the model.
+ INPUT: model(Model*): Address of the live game model and displayed-message flags.
+ OUTPUT: Nothing.
+*/
+void show_gameplay_hints(Model *model)
+{
+    if (!(model->messagesShown & MESSAGE_UNUSUAL_CATS) &&
+        (model->player.roomCoords.x != 1 || model->player.roomCoords.y != 3))
+    {
+        show_system_message("Do not grab unusual cats", 5 * 70);
+        model->messagesShown |= MESSAGE_UNUSUAL_CATS;
+    }
+    if (!(model->messagesShown & MESSAGE_SAFE_TILES) && model->player.graceRooms == 0)
+    {
+        show_system_message("You are safe in outlined tiles with your light off", 5 * 70);
+        model->messagesShown |= MESSAGE_SAFE_TILES;
+    }
+}
+
+
+/*----- Function: cc_room_event -----
+ PURPOSE: Detect room entries, respawn uncollected fake cats left behind as
+          normal cats in other rooms, cancel the previous room's pending spawn
+          timer and consume room-based protection. On eligible entries, roll a
+          40 percent encounter chance followed by a fake-cat replacement or a
+          new 15 to 40 second spawn delay.
+ INPUT: model(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+ OUTPUT: Nothing.
+*/
+void cc_room_event(Model *model)
+{
+    CopyCat *cc = &model->copycat;
+    Cat *cat;
+    if (!cc->roomKnown)
+    {
+        cc->previousRoom = model->player.roomCoords;
+        cc->roomKnown = true;
+        return;
+    }
+    if (cc->previousRoom.x == model->player.roomCoords.x &&
+        cc->previousRoom.y == model->player.roomCoords.y) return;
+    cc_clear_room_fakes(model, cc->previousRoom);
+    cc->previousRoom = model->player.roomCoords;
+    if (cc->state == CC_DELAY)
+    {
+        cc->state = CC_IDLE;
+        cc->timer = 0;
+    }
+    cc->roomProtected = false;
+    if (model->player.roomCoords.x == 1 && model->player.roomCoords.y == 3) return;
+    if (model->player.graceRooms > 0)
+    {
+        model->player.graceRooms--;
+        cc->roomProtected = true;
+        return;
+    }
+    if (cc->eventGrace > 0) { cc->eventGrace--; return; }
+    if (cc_fake_following(&model->player)) return;
+    if (cc->state != CC_IDLE || rand() % 100 >= CC_EVENT_PERCENT) return;
+    if (rand() % 3 < 2)
+    {
+        cat = cc_choose_cat(model, true);
+        if (cat != 0) cc_fake(cat);
+    }
+    else if (cc_choose_cat(model, false) != 0)
+    {
+        cc->state = CC_DELAY;
+        cc->timer = 15 * 70 + rand() % (25 * 70 + 1);
+        play_copycat_run();
+        /* DEBUG: REMOVE THIS LATER ^^^ */
+    }
 }

@@ -1,4 +1,5 @@
 #include "cat.h"
+#include "model.h"
 
 /*----- Function: wander_delay -----
  PURPOSE: Choose a random wait of 5 to 20 seconds for a cat's next wandering
@@ -10,6 +11,17 @@ static int wander_delay(void)
 {
     return CAT_WANDER_MIN_TICKS +
            rand() % (CAT_WANDER_MAX_TICKS - CAT_WANDER_MIN_TICKS + 1);
+}
+
+/*----- Function: isSolid -----
+ PURPOSE: Check whether a tile type blocks player movement.
+ INPUT: type(TileType): Tile type to check or assign.
+ OUTPUT: bool: true for walls, closed doors, elevator interiors or walls,
+         disposal bins and terminals, otherwise false.
+*/
+static bool isSolid(TileType type)
+{
+    return (type == WALL || type == CLOSEDDOOR || type == ELEVATOR || type == ELEVATOR_WALL || type == DISPOSALBIN || type == TERMINAL);
 }
 
 /*----- Function: move_wandering_cat -----
@@ -55,9 +67,7 @@ static bool move_wandering_cat(Cat *catPtr, const Map *mapPtr)
         return false;
         /* no pathing into starting room >:3 */
     tile = tileAt(mapPtr, room, position);
-    if (tile == NULL || !(tile->type == NORMAL || tile->type == SAFE ||
-                          tile->type == OPENDOOR || tile->type == NOISETRAP || tile->type == EXIT ||
-                          (tile->type >= ELEVATOR_SIDE_TOP_LEFT && tile->type <= ELEVATOR_SIDE_BOTTOM_RIGHT)))
+    if (tile == NULL || isSolid(tile->type))
         return false;
     catPtr->mapCoords = position;
     catPtr->roomCoords = room;
@@ -192,4 +202,57 @@ void initCat(Cat *catPtr, Map *mapPtr)
             break;
         }
     }
+}
+
+/*----- Function: elevator_tile_free -----
+ PURPOSE: Check whether an elevator interior tile is unoccupied by a present cat.
+ INPUT: model(const Model*): Address of the live game model.
+        row(int): Starting-room tile row to inspect.
+        column(int): Starting-room tile column to inspect.
+ OUTPUT: bool: true for an empty elevator interior tile, otherwise false.
+*/
+static bool elevator_tile_free(const Model *model, int row, int column)
+{
+    int index;
+    const Cat *cat;
+    if (model->map.rooms[9].room[row][column].type != ELEVATOR)
+        return false;
+    for (index = 0; index < CATS; index++)
+    {
+        cat = &model->cats[index];
+        if (!cat->missing && cat->roomCoords.x == 1 && cat->roomCoords.y == 3 &&
+            cat->mapCoords.x == column && cat->mapCoords.y == row)
+            return false;
+    }
+    return true;
+}
+
+
+/*----- Function: store_cat -----
+ PURPOSE: Place one real follower in an empty elevator tile and stop its movement.
+ INPUT: model(Model*): Address of the live game model.
+        cat(Cat*): Address of the real following cat to store.
+ OUTPUT: bool: true if the cat was stored, or false if no tile was available.
+*/
+bool store_cat(Model *model, Cat *cat)
+{
+    int row, column;
+    for (row = 0; row < ROOM_HEIGHT; row++)
+        for (column = 0; column < ROOM_WIDTH; column++)
+            if (elevator_tile_free(model, row, column))
+            {
+                if (model->copycat.targetCat == cat)
+                    setCopyCatTarget(&model->copycat, 0, &model->map);
+                cat->mapCoords.x = column;
+                cat->mapCoords.y = row;
+                cat->roomCoords = model->player.roomCoords;
+                cat->stored = true;
+                cat->moving = cat->target = false;
+                cat->moveTimer = 0;
+                cat->lastNoiseCheckPosition = cat->mapCoords;
+                cat->lastNoiseCheckRoom = cat->roomCoords;
+                model->storedCats++;
+                return true;
+            }
+    return false;
 }

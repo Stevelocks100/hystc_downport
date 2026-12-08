@@ -43,10 +43,10 @@ e.o: src\sound\effects.c src\sound\effects.h src\sound\psg.h src\include\types.h
 l.o: src\model\player.c src\model\player.h src\model\stamina.h src\model\cat.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\model\player.c -o l.o
 
-a.o: src\model\cat.c src\model\cat.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
+a.o: src\model\cat.c src\model\cat.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h src\model\model.h
 	cc68x -mshort -c src\model\cat.c -o a.o
 
-c.o: src\model\copycat.c src\model\copycat.h src\model\cat.h src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h
+c.o: src\model\copycat.c src\model\copycat.h src\model\cat.h src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h src\event\cond.h
 	cc68x -mshort -c src\model\copycat.c -o c.o
 
 t.o: src\model\stamina.c src\model\stamina.h src\render\raster.h src\include\globals.h src\include\types.h
@@ -61,7 +61,7 @@ g.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h src\m
 ae.o: src\event\asynch.c src\event\asynch.h src\model\player.h src\model\stamina.h src\model\terminal.h src\model\tile.h src\include\globals.h src\include\types.h src\sound\effects.h src\sound\psg.h src\model\cat.h
 	cc68x -mshort -c src\event\asynch.c -o ae.o
 
-ce.o: src\event\cond.c src\event\cond.h src\model\copycat.h src\model\path.h src\model\room.h src\model\terminal.h src\model\tile.h src\model\cat.h
+ce.o: src\event\cond.c src\event\cond.h src\model\copycat.h src\model\path.h src\model\room.h src\model\terminal.h src\model\tile.h src\model\cat.h src\model\message.h src\model\model.h
 	cc68x -mshort -c src\event\cond.c -o ce.o
 
 te.o: src\model\terminal.c src\model\terminal.h src\event\cond.h src\model\tile.h src\include\globals.h
@@ -114,9 +114,9 @@ render: renderer.tos
 sound: psg.tos music.tos effects.tos
 
 # models driver
-models.tos: a0.o a1.o a2.o a3.o a4.o a5.o a6.o a7.o a8.o a9.o aa.o ab.o ac.o ad.o af.o
-	cc68x -mshort a0.o a1.o a2.o a3.o a4.o a5.o a6.o a7.o a8.o a9.o aa.o ab.o ac.o ad.o af.o -o tests\models.tos
-	%rm a0.o a1.o a2.o a3.o a4.o a5.o a6.o a7.o a8.o a9.o aa.o ab.o ac.o ad.o af.o
+models.tos: a0.o a1.o a2.o a3.o a4.o a5.o a6.o a7.o a8.o a9.o aa.o ab.o ac.o ad.o af.o ag.o
+	cc68x -mshort a0.o a1.o a2.o a3.o a4.o a5.o a6.o a7.o a8.o a9.o aa.o ab.o ac.o ad.o af.o ag.o -o tests\models.tos
+	%rm a0.o a1.o a2.o a3.o a4.o a5.o a6.o a7.o a8.o a9.o aa.o ab.o ac.o ad.o af.o ag.o
 
 a0.o: src\testing\models.c src\testing\common.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\events.h src\event\asynch.h src\event\synch.h src\event\cond.h
 	cc68x -mshort -c src\testing\models.c -o a0.o
@@ -127,10 +127,10 @@ a1.o: src\testing\common.c src\testing\common.h src\include\types.h
 a2.o: src\model\player.c src\model\player.h src\include\globals.h src\model\stamina.h src\include\types.h src\render\raster.h src\model\vec2.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\map.h
 	cc68x -mshort -c src\model\player.c -o a2.o
 
-a3.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h
+a3.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\model.h
 	cc68x -mshort -c src\model\cat.c -o a3.o
 
-a4.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h
+a4.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h src\event\cond.h
 	cc68x -mshort -c src\model\copycat.c -o a4.o
 
 a5.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
@@ -151,7 +151,7 @@ a9.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\mod
 aa.o: src\event\asynch.c src\event\asynch.h src\include\globals.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\sound\effects.h src\sound\psg.h
 	cc68x -mshort -c src\event\asynch.c -o aa.o
 
-ab.o: src\event\cond.c src\sound\sounds.h src\sound\effects.h src\include\types.h src\sound\psg.h src\sound\music.h src\event\cond.h src\model\tile.h src\model\terminal.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
+ab.o: src\event\cond.c src\sound\sounds.h src\sound\effects.h src\include\types.h src\sound\psg.h src\sound\music.h src\event\cond.h src\model\tile.h src\model\terminal.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\message.h src\model\model.h
 	cc68x -mshort -c src\event\cond.c -o ab.o
 
 ac.o: src\event\synch.c src\event\synch.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\cond.h
@@ -161,9 +161,9 @@ ad.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\gl
 	cc68x -mshort -O -c src\render\raster.c -o ad.o
 
 # paths driver
-paths.tos: b0.o b1.o b2.o b3.o b4.o b5.o b6.o b7.o b8.o b9.o
-	cc68x -mshort b0.o b1.o b2.o b3.o b4.o b5.o b6.o b7.o b8.o b9.o -o tests\paths.tos
-	%rm b0.o b1.o b2.o b3.o b4.o b5.o b6.o b7.o b8.o b9.o
+paths.tos: b0.o b1.o b2.o b3.o b4.o b5.o b6.o b7.o b8.o b9.o ba.o
+	cc68x -mshort b0.o b1.o b2.o b3.o b4.o b5.o b6.o b7.o b8.o b9.o ba.o -o tests\paths.tos
+	%rm b0.o b1.o b2.o b3.o b4.o b5.o b6.o b7.o b8.o b9.o ba.o
 
 b0.o: src\testing\paths.c src\testing\common.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\events.h src\event\asynch.h src\event\synch.h src\event\cond.h
 	cc68x -mshort -c src\testing\paths.c -o b0.o
@@ -174,10 +174,10 @@ b1.o: src\testing\common.c src\testing\common.h src\include\types.h
 b2.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
 	cc68x -mshort -O -c src\model\path.c -o b2.o
 
-b3.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h
+b3.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h src\event\cond.h
 	cc68x -mshort -c src\model\copycat.c -o b3.o
 
-b4.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h
+b4.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\model.h
 	cc68x -mshort -c src\model\cat.c -o b4.o
 
 b5.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
@@ -189,7 +189,7 @@ b6.o: src\model\mapdata.c src\model\map.h src\model\room.h src\model\tile.h src\
 b7.o: src\model\terminal.c src\model\terminal.h src\model\tile.h src\include\types.h src\event\cond.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
 	cc68x -mshort -c src\model\terminal.c -o b7.o
 
-b8.o: src\event\cond.c src\sound\sounds.h src\sound\effects.h src\include\types.h src\sound\psg.h src\sound\music.h src\event\cond.h src\model\tile.h src\model\terminal.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
+b8.o: src\event\cond.c src\sound\sounds.h src\sound\effects.h src\include\types.h src\sound\psg.h src\sound\music.h src\event\cond.h src\model\tile.h src\model\terminal.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\message.h src\model\model.h
 	cc68x -mshort -c src\event\cond.c -o b8.o
 
 b9.o: src\event\synch.c src\event\synch.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\cond.h
@@ -358,7 +358,7 @@ t0.o: src\testing\timing.c src\testing\common.h src\include\types.h src\model\mo
 t1.o: src\testing\common.c src\testing\common.h src\include\types.h
 	cc68x -mshort -c src\testing\common.c -o t1.o
 
-t2.o: src\vbl.c src\vbl.h src\include\types.h src\event\synch.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\sound\effects.h src\sound\psg.h src\sound\music.h src\input\input.h src\event\asynch.h src\model\message.h
+t2.o: src\vbl.c src\vbl.h src\include\types.h src\event\synch.h src\model\model.h src\model\stamina.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\sound\effects.h src\sound\psg.h src\sound\music.h src\input\input.h src\event\asynch.h src\model\message.h src\event\cond.h
 	cc68x -mshort -c src\vbl.c -o t2.o
 
 t3.o: src\input\input.c src\input\input.h src\include\types.h src\include\globals.h
@@ -370,7 +370,7 @@ t4.o: src\vbl_asm.s
 t5.o: src\model\player.c src\model\player.h src\include\globals.h src\model\stamina.h src\include\types.h src\render\raster.h src\model\vec2.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\map.h
 	cc68x -mshort -c src\model\player.c -o t5.o
 
-t6.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h
+t6.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\model.h
 	cc68x -mshort -c src\model\cat.c -o t6.o
 
 t7.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
@@ -385,7 +385,7 @@ t9.o: src\render\raster.c src\render\raster.h src\include\types.h src\include\gl
 ta.o: src\event\asynch.c src\event\asynch.h src\include\globals.h src\include\types.h src\model\model.h src\model\stamina.h src\render\raster.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\sound\effects.h src\sound\psg.h
 	cc68x -mshort -c src\event\asynch.c -o ta.o
 
-tb.o: src\event\cond.c src\sound\sounds.h src\sound\effects.h src\include\types.h src\sound\psg.h src\sound\music.h src\event\cond.h src\model\tile.h src\model\terminal.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
+tb.o: src\event\cond.c src\sound\sounds.h src\sound\effects.h src\include\types.h src\sound\psg.h src\sound\music.h src\event\cond.h src\model\tile.h src\model\terminal.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\message.h src\model\model.h
 	cc68x -mshort -c src\event\cond.c -o tb.o
 
 tc.o: src\model\terminal.c src\model\terminal.h src\model\tile.h src\include\types.h src\event\cond.h src\model\copycat.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\dispos.h src\model\cat.h src\model\path.h
@@ -394,7 +394,7 @@ tc.o: src\model\terminal.c src\model\terminal.h src\model\tile.h src\include\typ
 td.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
 	cc68x -mshort -O -c src\model\path.c -o td.o
 
-tg.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h
+tg.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h src\event\cond.h
 	cc68x -mshort -c src\model\copycat.c -o tg.o
 
 tf.o: src\event\synch.c src\event\synch.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\cond.h
@@ -424,3 +424,9 @@ d8.o: src\model\message.c src\model\message.h src\include\types.h
 
 ti.o: src\model\message.c src\model\message.h src\include\types.h
 	cc68x -mshort -c src\model\message.c -o ti.o
+
+ag.o: src\model\message.c src\model\message.h src\include\types.h
+	cc68x -mshort -c src\model\message.c -o ag.o
+
+ba.o: src\model\message.c src\model\message.h src\include\types.h
+	cc68x -mshort -c src\model\message.c -o ba.o

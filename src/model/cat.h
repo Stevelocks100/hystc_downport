@@ -11,6 +11,8 @@
 #define CAT_WANDER_MAX_TICKS (20 * 70)
 /* 5 to 20 seconds. */
 
+struct Model;
+
 /* Keep the tag: dispos.h forward-declares struct Cat to avoid circular includes. */
 typedef struct Cat
 {
@@ -66,4 +68,12 @@ Vec2 follow(Vec2 nextPos, Vec2 nextRoom, Cat *catPtr[CATS]);
               through 8. Selection retries until it finds one.
 */
 void initCat(Cat *catPtr, Map *mapPtr);
+/*----- Function: store_cat -----
+ PURPOSE: Place one real follower in an empty elevator tile and stop its movement.
+ INPUT: model(Model*): Address of the live game model.
+        cat(Cat*): Address of the real following cat to store.
+ OUTPUT: bool: true if the cat was stored, or false if no tile was available.
+*/
+bool store_cat(struct Model *model, Cat *cat);
+
 #endif

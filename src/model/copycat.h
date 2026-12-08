@@ -21,6 +21,7 @@ enum {CC_IDLE, CC_DELAY, CC_SNEAK, CC_SPOTTED, CC_FLEE, CC_ROAR,
       CC_CHASE, CC_VANISH, CC_CAUGHT, CC_OVER};
 enum {CC_SCREEN_NORMAL, CC_SCREEN_BLACK, CC_SCREEN_CAUGHT, CC_SCREEN_OVER};
 struct Model;
+struct Player;
 typedef struct {
     Vec2 position; /* Tile coordinates. */
     int state;
@@ -90,5 +91,47 @@ bool copycat_direction(const CopyCat *copycatPtr, Direction *direction);
               acknowledges displayed encounter screens through screenShown.
 */
 void tick_copycat(struct Model *model);
+
+/*----- Function: cc_choose_cat -----
+ PURPOSE: Select a random genuine cat in the player's room or a random eligible
+          following cat, according to the requested selection mode.
+ INPUT: model(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+        real_only(bool): true to choose a genuine present cat in the player's
+        room, or false to choose a present found cat from the following list.
+ OUTPUT: Cat*: Selected eligible cat, or NULL if no cat qualifies.
+*/
+Cat *cc_choose_cat(struct Model *model, bool real_only);
+
+/*----- Function: cc_fake_following -----
+ PURPOSE: Check whether the player's following list contains a found fake cat
+          that is not missing.
+ INPUT: player(const Player*): Address of the player whose state is read or
+        updated.
+ OUTPUT: bool: true if a present, found fake cat is in the following list,
+         otherwise false.
+*/
+bool cc_fake_following(const struct Player *player);
+
+/*----- Function: cc_clear_room_fakes -----
+ PURPOSE: Restore uncollected fake cats left behind to normal cats and respawn
+          them on random floor or noise-trap tiles in other rooms. Exclude the
+          room being left, the player's current room and the starting room.
+ INPUT: model(Model*): Address of the initialized game model containing the
+        cats, map and player's current room.
+        room(Vec2): Map-grid coordinates of the room the player is leaving.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: At least one floor or noise-trap tile exists outside the excluded
+              rooms. Random selection retries until it finds a suitable room.
+*/
+void cc_clear_room_fakes(struct Model *model, Vec2 room);
+
+/*----- Function: cc_fake -----
+ PURPOSE: Turn an existing cat into a fake while preserving its position and
+          following-list identity. Reset its patience and shaking timers.
+ INPUT: cat(Cat*): Address of the cat whose state is read or updated.
+ OUTPUT: Nothing.
+*/
+void cc_fake(Cat *cat);
 
 #endif

@@ -49,4 +49,33 @@ bool cats_stepped_on_noise_trap(Cat cats[CATS], const Map *map, Vec2 playerRoom)
 */
 void copycat_target_changed(CopyCat *copycatPtr, const Map *mapPtr);
 
+/*----- Function: store_following_cats -----
+ PURPOSE: Store real followers when the player stands beside the elevator,
+          compact the following list and display the remaining rescue count.
+ INPUT: model(Model*): Address of the live game model.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Fake followers remain in the list for immediate transformation.
+              MAX_CATS is the rescue goal and does not exceed nine.
+*/
+void store_following_cats(struct Model *model);
+
+/*----- Function: show_gameplay_hints -----
+ PURPOSE: Display each room-entry tutorial once and record its bit in the model.
+ INPUT: model(Model*): Address of the live game model and displayed-message flags.
+ OUTPUT: Nothing.
+*/
+void show_gameplay_hints(struct Model *model);
+
+/*----- Function: cc_room_event -----
+ PURPOSE: Detect room entries, respawn uncollected fake cats left behind as
+          normal cats in other rooms, cancel the previous room's pending spawn
+          timer and consume room-based protection. On eligible entries, roll a
+          40 percent encounter chance followed by a fake-cat replacement or a
+          new 15 to 40 second spawn delay.
+ INPUT: model(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+ OUTPUT: Nothing.
+*/
+void cc_room_event(struct Model *model);
+
 #endif

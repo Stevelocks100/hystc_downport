@@ -1,4 +1,5 @@
 #include "copycat.h"
+#include "../event/cond.h"
 #include <stdlib.h>
 
 /*----- Function: initCopyCat -----
@@ -318,7 +319,7 @@ static void cc_remove_cat(Player *player, Cat *cat)
  INPUT: cat(Cat*): Address of the cat whose state is read or updated.
  OUTPUT: Nothing.
 */
-static void cc_fake(Cat *cat)
+void cc_fake(Cat *cat)
 {
     cat->fake = true;
     cat->patience = CC_PATIENCE_TICKS;
@@ -387,7 +388,7 @@ static void cc_fake_ticks(Model *model)
         room, or false to choose a present found cat from the following list.
  OUTPUT: Cat*: Selected eligible cat, or NULL if no cat qualifies.
 */
-static Cat *cc_choose_cat(Model *model, bool real_only)
+Cat *cc_choose_cat(Model *model, bool real_only)
 {
     Cat *chosen = 0, *cat;
     int index, count = 0;
@@ -411,7 +412,7 @@ static Cat *cc_choose_cat(Model *model, bool real_only)
  OUTPUT: bool: true if a present, found fake cat is in the following list,
          otherwise false.
 */
-static bool cc_fake_following(const Player *player)
+bool cc_fake_following(const Player *player)
 {
     int index;
     const Cat *cat;
@@ -435,7 +436,7 @@ static bool cc_fake_following(const Player *player)
  ASSUMPTIONS: At least one floor or noise-trap tile exists outside the excluded
               rooms. Random selection retries until it finds a suitable room.
 */
-static void cc_clear_room_fakes(Model *model, Vec2 room)
+void cc_clear_room_fakes(Model *model, Vec2 room)
 {
     int index;
     Cat *cat;
@@ -450,59 +451,6 @@ static void cc_clear_room_fakes(Model *model, Vec2 room)
             initCat(cat, &model->map);
         } while (cc_same(cat->roomCoords, room) ||
                  cc_same(cat->roomCoords, model->player.roomCoords));
-    }
-}
-
-/*----- Function: cc_room_event -----
- PURPOSE: Detect room entries, respawn uncollected fake cats left behind as
-          normal cats in other rooms, cancel the previous room's pending spawn
-          timer and consume room-based protection. On eligible entries, roll a
-          40 percent encounter chance followed by a fake-cat replacement or a
-          new 15 to 40 second spawn delay.
- INPUT: model(Model*): Address of the initialized game model containing the
-        player, map, cats and encounter state.
- OUTPUT: Nothing.
-*/
-static void cc_room_event(Model *model)
-{
-    CopyCat *cc = &model->copycat;
-    Cat *cat;
-    if (!cc->roomKnown)
-    {
-        cc->previousRoom = model->player.roomCoords;
-        cc->roomKnown = true;
-        return;
-    }
-    if (cc_same(cc->previousRoom, model->player.roomCoords)) return;
-    cc_clear_room_fakes(model, cc->previousRoom);
-    cc->previousRoom = model->player.roomCoords;
-    if (cc->state == CC_DELAY)
-    {
-        cc->state = CC_IDLE;
-        cc->timer = 0;
-    }
-    cc->roomProtected = false;
-    if (model->player.roomCoords.x == 1 && model->player.roomCoords.y == 3) return;
-    if (model->player.graceRooms > 0)
-    {
-        model->player.graceRooms--;
-        cc->roomProtected = true;
-        return;
-    }
-    if (cc->eventGrace > 0) { cc->eventGrace--; return; }
-    if (cc_fake_following(&model->player)) return;
-    if (cc->state != CC_IDLE || rand() % 100 >= CC_EVENT_PERCENT) return;
-    if (rand() % 3 < 2)
-    {
-        cat = cc_choose_cat(model, true);
-        if (cat != 0) cc_fake(cat);
-    }
-    else if (cc_choose_cat(model, false) != 0)
-    {
-        cc->state = CC_DELAY;
-        cc->timer = 15 * 70 + rand() % (25 * 70 + 1);
-        play_copycat_run();
-        /* DEBUG: REMOVE THIS LATER ^^^ */
     }
 }
 
