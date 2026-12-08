@@ -166,6 +166,11 @@ void show_gameplay_hints(Model *model)
         show_system_message("You are safe in outlined tiles with your light off", 10 * 70);
         model->messagesShown |= MESSAGE_SAFE_TILES;
     }
+    if (!(model->messagesShown & MESSAGE_AGGRESSIVE) && model->player.roomCoords.y != 3 && model->storedCats >= MAX_CATS - 2)
+    {
+        show_system_message("The copycat is now more aggressive...", 7 * 70);
+        model->messagesShown |= MESSAGE_AGGRESSIVE;
+    }
 }
 
 

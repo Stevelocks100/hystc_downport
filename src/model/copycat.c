@@ -635,7 +635,7 @@ static void cc_screens(Model *model)
     cc->screen = CC_SCREEN_NORMAL;
     cc->render = false;
     setCopyCatTarget(cc, 0, &model->map);
-    if ((cc->state == CC_FLEE && cc->aggressiveness >= 3) || model->storedCats = MAX_CATS-2)
+    if ((cc->state == CC_FLEE && cc->aggressiveness >= 3) || model->storedCats >= MAX_CATS - 2)
         cc_roar(model);
     else
     {

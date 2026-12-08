@@ -10,6 +10,7 @@
 
 #define MESSAGE_UNUSUAL_CATS 1
 #define MESSAGE_SAFE_TILES 2
+#define MESSAGE_AGGRESSIVE 4
 
 typedef struct Model {
     UINT16 messagesShown; /* One bit for each tutorial already displayed. */
