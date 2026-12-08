@@ -144,7 +144,7 @@ void store_following_cats(Model *model)
     remaining = MAX_CATS - model->storedCats;
     if (remaining < 0) remaining = 0;
     text[0] = '0' + remaining;
-    show_system_message(text, 5 * 70);
+    show_system_message(text, 7 * 70);
 }
 
 
@@ -158,12 +158,12 @@ void show_gameplay_hints(Model *model)
     if (!(model->messagesShown & MESSAGE_UNUSUAL_CATS) &&
         (model->player.roomCoords.x != 1 || model->player.roomCoords.y != 3))
     {
-        show_system_message("Do not grab unusual cats", 5 * 70);
+        show_system_message("Do not grab unusual cats", 7 * 70);
         model->messagesShown |= MESSAGE_UNUSUAL_CATS;
     }
     if (!(model->messagesShown & MESSAGE_SAFE_TILES) && model->player.graceRooms == 0)
     {
-        show_system_message("You are safe in outlined tiles with your light off", 5 * 70);
+        show_system_message("You are safe in outlined tiles with your light off", 10 * 70);
         model->messagesShown |= MESSAGE_SAFE_TILES;
     }
 }
