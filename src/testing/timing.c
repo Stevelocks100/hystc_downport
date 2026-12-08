@@ -7,6 +7,41 @@
 #include "../event/asynch.h"
 #include <string.h>
 
+/* Encounter audio stubs: these drivers inspect model state, not the PSG. */
+static UINT32 encounter_sound_ticks;
+void play_copycat_roar(void)
+{
+    encounter_sound_ticks = 10;
+}
+void play_copycat_run(void)
+{
+    encounter_sound_ticks = 48;
+}
+void play_copycat_jumpscare(void)
+{
+    encounter_sound_ticks = 12;
+}
+void play_copycat_step(void)
+{
+}
+void start_ambient_music(void)
+{
+}
+void start_chase_music(void)
+{
+}
+void stop_music(void)
+{
+}
+void stop_effects(void)
+{
+    encounter_sound_ticks = 0;
+}
+UINT32 effect_ticks_left(void)
+{
+    return encounter_sound_ticks;
+}
+
 static Model model;
 static int footstep_requests;
 static int noise_trap_requests;

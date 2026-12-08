@@ -219,6 +219,46 @@ static void test_music_overlap(void)
     pause_tests();
 }
 
+/*----- Function: test_copycat_step_priority -----
+ PURPOSE: Check that heavy copycat footsteps use roar priority, replace lower
+          priority sounds and cannot replace a jumpscare.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_copycat_step_priority(void)
+{
+    UINT32 scare_ticks;
+    begin_test_section("Heavy copycat footstep priority (E08)");
+    stop_effects();
+    play_click();
+    play_copycat_step();
+    /* Data: Request a priority-3 copycat footstep while a priority-2 click plays. */
+    show_number("Copycat footstep replaces click", 9, channel_c_volume());
+    play_toy_trap();
+    play_player_step();
+    /* Data: Copycat step active. Request priority-2 bell and priority-1 player step. */
+    show_number("Lower priority sounds leave copycat step playing", 9, channel_c_volume());
+    /* Data: Copycat step active. Request test_steps below and at roar priority. */
+    show_number("Below roar priority rejected", 0,
+                play_effect(test_steps, 2, EFFECT_ROAR_PRIORITY - 1));
+    show_number("Equal roar priority accepted", 1,
+                play_effect(test_steps, 2, EFFECT_ROAR_PRIORITY));
+    play_copycat_roar();
+    play_copycat_step();
+    /* Data: Equal priority allows a newly requested footstep to replace a roar. */
+    show_number("Copycat footstep can replace roar", 9, channel_c_volume());
+    play_copycat_roar();
+    /* Data: A new roar can replace the equal-priority copycat step. */
+    show_number("Roar can replace copycat footstep", 8, channel_c_volume());
+    play_copycat_jumpscare();
+    scare_ticks = effect_ticks_left();
+    play_copycat_step();
+    /* Data: Priority-4 jumpscare active. Priority-3 step must preserve its remaining time. */
+    show_number("Copycat footstep cannot replace jumpscare", scare_ticks, effect_ticks_left());
+    stop_effects();
+    pause_tests();
+}
+
 int main(void)
 {
     stop_sound();
@@ -229,6 +269,7 @@ int main(void)
     test_presets();
     test_music_overlap();
     test_click();
+    test_copycat_step_priority();
     /* TODO: copycat attacks and disposal-triggered effects. */
     stop_music();
     stop_effects();

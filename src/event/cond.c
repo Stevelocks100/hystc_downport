@@ -2,9 +2,12 @@
 #include "cond.h"
 
 /*----- Function: change_door -----
- PURPOSE: Change both halves of a terminal's door and invalidate room paths.
- INPUT: Initialized terminal and open/closed tile type.
- OUTPUT: Room revision increments once per actual change, including opening.
+ PURPOSE: Set both linked door halves to the requested tile type and increase
+          the room's path revision when their state changes.
+ INPUT: terminalPtr(Terminal*): Address of the terminal containing pointers to
+        both door halves and its room path revision.
+        type(TileType): Tile type to check or assign.
+ OUTPUT: Nothing.
 */
 static void change_door(Terminal *terminalPtr, TileType type)
 {
@@ -24,9 +27,11 @@ static void change_door(Terminal *terminalPtr, TileType type)
 }
 
 /*----- Function: doorOpen -----
- PURPOSE: Open a terminal's associated door and schedule a path rebuild.
- INPUT: Initialized terminal.
- OUTPUT: Both door halves open.
+ PURPOSE: Open both halves of the terminal's linked door and invalidate paths
+          if the door changes.
+ INPUT: terminalPtr(Terminal*): Address of the terminal containing pointers to
+        both door halves and its room path revision.
+ OUTPUT: Nothing.
 */
 void doorOpen(Terminal *terminalPtr)
 {
@@ -34,9 +39,11 @@ void doorOpen(Terminal *terminalPtr)
 }
 
 /*----- Function: doorClose -----
- PURPOSE: Close a terminal's associated door and schedule a path rebuild.
- INPUT: Initialized terminal.
- OUTPUT: Both door halves closed.
+ PURPOSE: Close both halves of the terminal's linked door and invalidate paths
+          if the door changes.
+ INPUT: terminalPtr(Terminal*): Address of the terminal containing pointers to
+        both door halves and its room path revision.
+ OUTPUT: Nothing.
 */
 void doorClose(Terminal *terminalPtr)
 {
@@ -44,10 +51,17 @@ void doorClose(Terminal *terminalPtr)
 }
 
 /*----- Function: cats_stepped_on_noise_trap -----
- PURPOSE: Detect cat trap entries within one cardinal room of the player.
- INPUT: Initialized cats, map and player room, after all movement has run.
- OUTPUT: true if an audible entry occurred. Distant entries are still recorded,
-         so moving into hearing range later does not replay an old event.
+ PURPOSE: Record cats entering new tiles and detect noise-trap entries in the
+          player's room or a cardinally adjacent room. Distant entries are
+          recorded without being replayed later.
+ INPUT: cats(Cat[CATS]): Array of CATS initialized cats whose positions and
+        movement state are read or updated.
+        map(const Map*): Address of the initialized map containing all ten
+        rooms.
+        playerRoom(Vec2): Player's map-grid room coordinates used to determine
+        hearing range.
+ OUTPUT: bool: true if at least one cat entered an audible noise-trap tile,
+         otherwise false.
 */
 bool cats_stepped_on_noise_trap(Cat cats[CATS], const Map *map, Vec2 playerRoom)
 {
@@ -72,16 +86,20 @@ bool cats_stepped_on_noise_trap(Cat cats[CATS], const Map *map, Vec2 playerRoom)
         if (roomX + roomY > 1)
             continue;
         tile = tileAt(map, catPtr->roomCoords, catPtr->mapCoords);
-        if (tile != 0 && tile->type == NOISETRAP)
+        if (!catPtr->missing && tile != 0 && tile->type == NOISETRAP)
             triggered = true;
     }
     return triggered;
 }
 
 /*----- Function: copycat_target_changed -----
- PURPOSE: Report the selected cat's location, including moves over several tiles.
- INPUT: Copycat and current map. Call after cats move and doors are updated.
- OUTPUT: Target change requested.
+ PURPOSE: Update the copycat's requested path target when its selected cat
+          moves or the target room changes.
+ INPUT: copycatPtr(CopyCat*): Address of the initialized copycat and its
+        encounter and path state.
+        mapPtr(const Map*): Address of the initialized map containing all ten
+        rooms.
+ OUTPUT: Nothing.
 */
 void copycat_target_changed(CopyCat *copycatPtr, const Map *mapPtr)
 {

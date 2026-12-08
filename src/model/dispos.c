@@ -4,27 +4,41 @@
 #include "cat.h"
 
 /*----- Function: disposalInteract -----
- PURPOSE: Request the disposal selection display. Selection UI is unfinished.
- INPUT: Player and the room's disposal-bin state.
- OUTPUT: Sets the bin's rendered flag.
+ PURPOSE: Select the player's active disposal bin and mark its cat-selection
+          display as visible.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+        disposPtr(DisposalBin*): Address of the disposal-bin state whose
+        display-request flag is set.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Both pointers are valid. The cat-selection interface remains
+              unfinished.
 */
 void disposalInteract(Player *playerPtr, DisposalBin *disposPtr)
 {
-    playerPtr->activeDispos = disposPtr;
     int catCount = 0;
     int i = 0;
+    playerPtr->activeDispos = disposPtr;
     while(i < CATS){
         if(playerPtr->playerCats[i] != NULL)
             catCount++;
         i++;
     }
+    (void)catCount; /* TODO: Use this count when implementing the selection UI. */
     playerPtr->activeDispos->visible = 1;
 }
 
 /*----- Function: dispose -----
- PURPOSE: Remove a found cat from the following chain and reinitialize it.
- INPUT: Cat, map and player owning the following list.
- OUTPUT: Remaining pointers keep their order; the last slot is cleared.
+ PURPOSE: Remove a found cat from the following list, preserve the order of the
+          remaining cats and reinitialize the removed cat. Disposing of a fake
+          grants four protected room entries.
+ INPUT: catPtr(Cat*): Address of the cat whose state is read or updated.
+        mapPtr(Map*): Address of the initialized map containing all ten rooms.
+        playerPtr(Player*): Address of the player whose state is read or
+        updated.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Pointers are valid and a found cat belongs to this player. The
+              map contains a valid respawn tile.
 */
 void dispose(Cat *catPtr, Map *mapPtr, Player *playerPtr)
 {
@@ -51,6 +65,8 @@ void dispose(Cat *catPtr, Map *mapPtr, Player *playerPtr)
             }
             i++;
         }
+        if (catPtr->fake)
+            playerPtr->graceRooms = 4;
         initCat(catPtr, mapPtr);
     }
 }

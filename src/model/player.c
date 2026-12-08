@@ -2,9 +2,11 @@
 #include "../sound/sounds.h"
 
 /*----- Function: initPlayer -----
- PURPOSE: Initializes players coordinates in bunker, clears playerCats of addresses, cals init_staminabar
- INPUT: Pointer to Player object stored in model
- OUTPUT: N/A
+ PURPOSE: Place the player in the starting room, clear the following list, fill
+          stamina and reset controls, facing and flashlight state. Grant three
+          protected non-starting room entries.
+ INPUT: playerPtr(Player*): Address of the player object to initialize.
+ OUTPUT: Nothing.
 */
 void initPlayer(Player *playerPtr)
 {
@@ -24,6 +26,7 @@ void initPlayer(Player *playerPtr)
     playerPtr->safe = false;
     playerPtr->inElevatorSideArea = false;
     playerPtr->flashlight = false;
+    playerPtr->graceRooms = 3;
     playerPtr->moving = false;
     playerPtr->interactHeld = false;
     playerPtr->activeTerminal = NULL;
@@ -35,9 +38,13 @@ void initPlayer(Player *playerPtr)
 }
 
 /*----- Function: movement_destination -----
- PURPOSE: Wrap a tile crossing to the neighboring room's corresponding edge.
- INPUT: Destination tile and room coordinates, modified in place.
- OUTPUT: Local tile coordinates and the proposed room.
+ PURPOSE: Wrap a proposed tile position across a room boundary and adjust the
+          destination room coordinates to match.
+ INPUT: tile(Vec2*): Address of the proposed destination tile. Receives wrapped
+        local coordinates if an edge is crossed.
+        room(Vec2*): Address of the proposed map-grid room. Receives the
+        neighboring room coordinates after wrapping.
+ OUTPUT: Nothing.
 */
 static void movement_destination(Vec2 *tile, Vec2 *room)
 {
@@ -64,9 +71,10 @@ static void movement_destination(Vec2 *tile, Vec2 *room)
 }
 
 /*----- Function: isSolid -----
- PURPOSE: Determine whether a specific tile type is solid.
- INPUT: The desired TileType.
- OUTPUT: true if the tile is something that shouldn't be passed through.
+ PURPOSE: Check whether a tile type blocks player movement.
+ INPUT: type(TileType): Tile type to check or assign.
+ OUTPUT: bool: true for walls, closed doors, elevator interiors or walls,
+         disposal bins and terminals, otherwise false.
 */
 static bool isSolid(TileType type)
 {
@@ -74,9 +82,19 @@ static bool isSolid(TileType type)
 }
 
 /*----- Function: movePlayer -----
- PURPOSE: Move one tile, checking walls and the entry tile of adjacent rooms.
- INPUT: Cardinal unit vector, player and initialized map.
- OUTPUT: true on movement. updates following cat's previous tiles and rooms.
+ PURPOSE: Attempt one cardinal tile step, checking the destination room and
+          tile for collisions. On success, update player position, safe-area
+          flags and the following cats.
+ INPUT: moveVec(Vec2): Cardinal unit step. Use (0,-1) north, (1,0) east, (0,1)
+        south or (-1,0) west.
+        playerPtr(Player*): Address of the player whose state is read or
+        updated.
+        mapPtr(const Map*): Address of the initialized map containing all ten
+        rooms.
+ OUTPUT: bool: true if the player moved, or false if terminal use, invalid
+         movement or a blocked or missing destination prevented the step.
+ ASSUMPTIONS: Player and map pointers are valid. This operation attempts a step
+              immediately and does not enforce the movement interval.
 */
 bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
 {
@@ -117,11 +135,22 @@ bool movePlayer(Vec2 moveVec, Player *playerPtr, const Map *mapPtr)
     return true;
 }
 
+/*----- Function: catInteract -----
+ PURPOSE: Add an available cat to the first free slot in the player's following
+          list, mark it found, start its patience timer and request a meow.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+        catPtr(Cat*): Address of the cat whose state is read or updated.
+ OUTPUT: bool: true if the cat was added to the following list, or false if it
+         is already found, missing or the list is full.
+ ASSUMPTIONS: Both pointers are valid. The caller checks that the player is
+              close enough to collect the cat.
+*/
 bool catInteract(Player *playerPtr, Cat *catPtr)
 {
 
     int i = 0;
-    if (catPtr->found)
+    if (catPtr->found || catPtr->missing)
         return false;
 
     while (i < CATS)
@@ -130,6 +159,7 @@ bool catInteract(Player *playerPtr, Cat *catPtr)
         {
             playerPtr->playerCats[i] = catPtr;
             catPtr->found = true;
+            catPtr->patience = 120 * 70;
             play_cat_meow();
             return true;
         }

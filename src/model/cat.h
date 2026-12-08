@@ -17,6 +17,9 @@ typedef struct Cat
     Vec2 mapCoords;
     Vec2 roomCoords; /* Room column/row */
     bool found;
+    bool fake, missing;
+    int patience, shakeTimer, shakeTicks;
+    int shakeX, shakeY;
     bool target; /* true while this cat is the copycat's selected target. */
     bool moving;
     int moveTimer; /* VBL ticks until the next unfound-cat wandering attempt. */
@@ -26,19 +29,40 @@ typedef struct Cat
 } Cat;
 
 /*----- Function: wander -----
- PURPOSE: Advance an unfound cat's independent wandering timer by one VBL tick.
- INPUT: Cat in the hat and map.
- OUTPUT: One random step at expiry, then a new 5-20 second wait even if blocked.
+ PURPOSE: Advance an unfound cat's wandering timer by one tick. On expiry,
+          attempt one random step and start a new wait even if the step is
+          blocked.
+ INPUT: catPtr(Cat*): Address of the cat whose state is read or updated.
+        mapPtr(const Map*): Address of the initialized map containing all ten
+        rooms.
+ OUTPUT: Nothing.
 */
 void wander(Cat *catPtr, const Map *mapPtr);
 
 /*----- Function: follow -----
- PURPOSE: Advance found cats along the player's previous tiles, across rooms.
- INPUT: Previous player tile/room and the following cat pointers.
- OUTPUT: Cats move and face along the chain, including room crossings.
-         Stationary cats keep their facing. Returns the final previous tile.
+ PURPOSE: Move each found cat into the previous position of the player or
+          preceding cat and update its facing. Preserve the order of the
+          following list across room changes.
+ INPUT: nextPos(Vec2): Player's previous room-local tile, passed down the
+        following chain.
+        nextRoom(Vec2): Player's previous map-grid room, passed down the
+        following chain.
+        catPtr(Cat*[CATS]): Array of CATS following-cat pointers in following
+        order. NULL entries and cats that are not found are skipped.
+ OUTPUT: Vec2: Previous tile position of the last moved cat, or nextPos if no
+         cat moved.
 */
 Vec2 follow(Vec2 nextPos, Vec2 nextRoom, Cat *catPtr[CATS]);
 
+/*----- Function: initCat -----
+ PURPOSE: Place a cat on a random floor or noise-trap tile outside the starting
+          room. Reset its following, fake-cat, target, shaking and wandering
+          state.
+ INPUT: catPtr(Cat*): Address of the cat object to initialize or respawn.
+        mapPtr(Map*): Address of the initialized map containing all ten rooms.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The map contains at least one floor or noise-trap tile in rooms 0
+              through 8. Selection retries until it finds one.
+*/
 void initCat(Cat *catPtr, Map *mapPtr);
 #endif

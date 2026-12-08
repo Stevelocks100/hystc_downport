@@ -277,10 +277,11 @@ static const char room_tiles[ROOM_COUNT][ROOM_HEIGHT][ROOM_WIDTH + 1] = {
 };
 
 /*----- Function: init_tile -----
- PURPOSE: Decode a tile character definition into the existing model representation.
- INPUT: Destination tile and encoded tile character.
- OUTPUT: Tile type and explicit door half. Digits select the nine side-area parts.
-         Exits remain ordinary floor.
+ PURPOSE: Decode one stored map character into a tile type and door-half value.
+ INPUT: tile(Tile*): Address of the tile to initialize.
+        code(char): Character from the stored map layout that identifies the
+        tile type and door half.
+ OUTPUT: Nothing.
 */
 static void init_tile(Tile *tile, char code)
 {
@@ -322,9 +323,13 @@ static void init_tile(Tile *tile, char code)
 }
 
 /*----- Function: elevator_edge -----
- PURPOSE: Separate the solid elevator outline from its blank, solid interior.
- INPUT: Room index and an elevator tile's local row/column.
- OUTPUT: true if any edge faces a non-elevator tile or the room boundary.
+ PURPOSE: Check whether a starting-room tile belongs to the elevator's visible
+          wall outline rather than its blank solid interior.
+ INPUT: room(int): Room-array index from 0 through 9.
+        row(int): Room-local tile row.
+        col(int): Room-local tile column.
+ OUTPUT: bool: true if the coordinates identify an elevator outline tile,
+         otherwise false.
 */
 static bool elevator_edge(int room, int row, int col)
 {
@@ -337,10 +342,11 @@ static bool elevator_edge(int room, int row, int col)
 }
 
 /*----- Function: init_map -----
- PURPOSE: Populate all ten rooms using the spreadsheet as reference.
- INPUT: Destination map, where only one should exist.
- OUTPUT: Tile grids, reset terminal state and terminal-to-door pointers.
-         Reinitializing restores closed doors.
+ PURPOSE: Populate all ten rooms from the stored map layout, reset terminal
+          progress and link terminals to their closed doors.
+ INPUT: map(Map*): Address of the map object to populate with all ten rooms and
+        linked objects.
+ OUTPUT: Nothing.
 */
 void init_map(Map *map)
 {
@@ -368,7 +374,7 @@ void init_map(Map *map)
             }
         }
         map->rooms[room].bin.index = 0;
-        map->rooms[room].bin.rendered = false;
+        map->rooms[room].bin.visible = false;
         map->rooms[room].terminal.progress = 0;
         map->rooms[room].terminal.pathRevision = &map->rooms[room].pathRevision;
         map->rooms[room].terminal.doors[0] = 0;

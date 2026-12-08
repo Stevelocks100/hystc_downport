@@ -2,9 +2,12 @@
 
 /* turns out the 8 char limit applies to file names. */
 /*----- Function: stamina_width -----
- PURPOSE: Clamp the displayed fill to the bar's configured width.
- INPUT: Stamina bar.
- OUTPUT: Fill width between zero and staminaTotal.
+ PURPOSE: Clamp the stamina fill width between zero and the bar's configured
+          maximum width.
+ INPUT: stamBar(StaminaBar): Stamina-bar state containing its current level,
+        maximum level, screen position and timers.
+ OUTPUT: int: Fill width from 0 through staminaTotal, or 0 when the maximum
+         width is not positive.
 */
 static int stamina_width(StaminaBar stamBar)
 {
@@ -14,9 +17,13 @@ static int stamina_width(StaminaBar stamBar)
 }
 
 /*----- Function: draw_staminabar -----
- PURPOSE: Draw the horizontal stamina bar above the room and darkness.
- INPUT: Framebuffer and stamina bar using pixel coordinates.
- OUTPUT: Black border/empty portion with a white stamina fill.
+ PURPOSE: Draw the stamina bar as a black border and empty portion with a white
+          fill representing the remaining stamina.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        stamBar(StaminaBar): Stamina-bar state containing its current level,
+        maximum level, screen position and timers.
+ OUTPUT: Nothing.
 */
 void draw_staminabar(UINT8 *base, StaminaBar stamBar)
 {
@@ -33,9 +40,16 @@ void draw_staminabar(UINT8 *base, StaminaBar stamBar)
 }
 
 /*----- Function: redraw_staminabar -----
- PURPOSE: Change only pixels between the previous and current stamina levels.
- INPUT: Framebuffer and two bars with the same position and dimensions.
- OUTPUT: Narrow strip updated. No drawing if clamped fill widths are unchanged.
+ PURPOSE: Change only the interior strip between the previous and current
+          stamina fill widths.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        previous(StaminaBar): Previous stamina-bar value drawn in this buffer.
+        current(StaminaBar): Current stamina-bar value with the same position
+        and dimensions as previous.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Both values have the same position, height and maximum width, and
+              the previous bar is already drawn in this buffer.
 */
 void redraw_staminabar(UINT8 *base, StaminaBar previous, StaminaBar current)
 {
@@ -50,6 +64,13 @@ void redraw_staminabar(UINT8 *base, StaminaBar previous, StaminaBar current)
                        (UINT16)current.height, (UINT16)(before - after));
 }
 
+/*----- Function: init_staminabar -----
+ PURPOSE: Initialize a full 200-point stamina bar at the top-left of the screen
+          with a 16-pixel interior height and no recovery delay.
+ INPUT: stamBar(StaminaBar*): Address of the stamina bar whose level, recovery
+        delay and drain accumulator are updated.
+ OUTPUT: Nothing.
+*/
 void init_staminabar(StaminaBar *stamBar)
 {
     /* to fill the variables */
@@ -64,6 +85,12 @@ void init_staminabar(StaminaBar *stamBar)
 
 
 
+/*----- Function: can_run -----
+ PURPOSE: Check whether the stamina bar contains at least one point of stamina.
+ INPUT: stamBar(StaminaBar): Stamina-bar state containing its current level,
+        maximum level, screen position and timers.
+ OUTPUT: bool: true if stamina is greater than 0, otherwise false.
+*/
 bool can_run(StaminaBar stamBar) {
     return stamBar.stamina > 0;
 }

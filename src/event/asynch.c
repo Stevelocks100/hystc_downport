@@ -3,9 +3,15 @@
 #include "../sound/effects.h"
 
 /*----- Function: movement_request -----
- PURPOSE: Publish held movement and direction together for the next VBL.
- INPUT: Whether movement is held, its direction and the game model.
- OUTPUT: One request byte. Does not move the player or restart its timer.
+ PURPOSE: Store whether movement is requested and the requested direction in
+          the player's movement request byte.
+ INPUT: moving(bool): true while movement is requested, or false to clear the
+        active movement request.
+        moveDir(Direction): Requested movement direction selected from NORTH,
+        EAST, SOUTH or WEST.
+        modelPtr(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+ OUTPUT: Nothing.
 */
 void movement_request(bool moving, Direction moveDir, Model *modelPtr)
 {
@@ -13,10 +19,13 @@ void movement_request(bool moving, Direction moveDir, Model *modelPtr)
 }
 
 /*----- Function: sprint_request -----
- PURPOSE: Change speed while preserving elapsed time in the current step interval.
- INPUT: Player and whether either Shift key is held.
- OUTPUT: Speed 2 while held, otherwise 1. Starting sprint shortens the whole
-         interval, including time already spent walking. An idle timer stays zero.
+ PURPOSE: Set the player's speed divisor for walking or sprinting and adjust
+          the remaining movement interval to preserve time already elapsed.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+        sprint(bool): true to select sprint speed, or false to select walking
+        speed.
+ OUTPUT: Nothing.
 */
 void sprint_request(Player *playerPtr, bool sprint)
 {
@@ -37,6 +46,15 @@ void sprint_request(Player *playerPtr, bool sprint)
     playerPtr->speed = new_speed;
 }
 
+/*----- Function: turn_request -----
+ PURPOSE: Rotate the player's facing direction by 90 degrees to the left or
+          right.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+        right(bool): true to turn clockwise by 90 degrees, or false to turn
+        counterclockwise.
+ OUTPUT: Nothing.
+*/
 void turn_request(Player *playerPtr, bool right)
 {
     switch (playerPtr->lookDir)
@@ -71,7 +89,13 @@ void turn_request(Player *playerPtr, bool right)
     }
 }
 
-/*called in game loop if q depressed*/
+/*----- Function: flashlight_toggle_request -----
+ PURPOSE: Toggle the player's flashlight between on and off and request a
+          switch click sound.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+ OUTPUT: Nothing.
+*/
 void flashlight_toggle_request(Player *playerPtr)
 {
     playerPtr->flashlight = !playerPtr->flashlight;
@@ -79,9 +103,11 @@ void flashlight_toggle_request(Player *playerPtr)
 }
 
 /*----- Function: stop_terminal_use -----
- PURPOSE: Cancel the previous terminal before releasing the movement lock.
- INPUT: Player, including the previously selected terminal or NULL.
- OUTPUT: Old progress reset and no active terminal.
+ PURPOSE: Reset the active terminal's progress and clear the player's terminal
+          movement lock.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+ OUTPUT: Nothing.
 */
 static void stop_terminal_use(Player *playerPtr)
 {
@@ -91,9 +117,11 @@ static void stop_terminal_use(Player *playerPtr)
 }
 
 /*----- Function: try_cat_interaction -----
- PURPOSE: Preserve cat pickup priority on a new interaction press.
- INPUT: Model with a valid player position.
- OUTPUT: true if an unfound cat on the player's tile was collected.
+ PURPOSE: Collect the first available cat on the player's current tile and add
+          it to the following list.
+ INPUT: modelPtr(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+ OUTPUT: bool: true if a cat was collected, otherwise false.
 */
 static bool try_cat_interaction(Model *modelPtr)
 {
@@ -117,9 +145,14 @@ static bool try_cat_interaction(Model *modelPtr)
 }
 
 /*----- Function: interaction_tile -----
- PURPOSE: Locate the adjacent tile directly in front of the player.
- INPUT: Player and output position.
- OUTPUT: true for a tile within the current room.
+ PURPOSE: Store the coordinates of the tile immediately in front of the player
+          and check that it is inside the current room.
+ INPUT: playerPtr(const Player*): Address of the player whose state is read or
+        updated.
+        position(Vec2*): Address receiving the tile immediately in front of the
+        player, even if that position is outside the room.
+ OUTPUT: bool: true if the tile ahead is inside the current room, otherwise
+         false.
 */
 static bool interaction_tile(const Player *playerPtr, Vec2 *position)
 {
@@ -146,10 +179,15 @@ static bool interaction_tile(const Player *playerPtr, Vec2 *position)
 }
 
 /*----- Function: interact_request -----
- PURPOSE: Pick up cats once per press, or hold E facing an adjacent terminal.
- INPUT: Model and current held interaction state. Call once per VBL.
- OUTPUT: Timed terminal progress and movement lock. release/turning away cancels.
-         Disposal interaction remains a placeholder.
+ PURPOSE: Collect cats on a new interaction press or advance an adjacent
+          terminal while interaction is held. Terminal use locks movement and
+          ends on release or when facing away. A disposal-bin press requests
+          its selection display.
+ INPUT: modelPtr(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+        hold(bool): true while interaction is held, or false to release the
+        current interaction.
+ OUTPUT: Nothing.
 */
 void interact_request(Model *modelPtr, bool hold)
 {
@@ -196,6 +234,15 @@ void interact_request(Model *modelPtr, bool hold)
             disposalInteract(playerPtr, &roomPtr->bin);
     }
 }
+/*----- Function: look_dir_request -----
+ PURPOSE: Rotate the player's facing direction by 90 degrees to the left or
+          right.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+        right(bool): true to turn clockwise by 90 degrees, or false to turn
+        counterclockwise.
+ OUTPUT: Nothing.
+*/
 void look_dir_request(Player *playerPtr, bool right)
 {
     switch (playerPtr->lookDir)

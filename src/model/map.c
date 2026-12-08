@@ -1,9 +1,15 @@
 #include "map.h"
 
 /*----- Function: map_room_at -----
- PURPOSE: Locate one of the nine grid rooms or the extra bottom-middle room.
- INPUT: Map, and the 2d index of the room.
- OUTPUT: Pointer to the selected room, or zero if no room exists there.
+ PURPOSE: Locate a room from its map-grid coordinates in the three by three
+          layout or the extra room below the middle column.
+ INPUT: map(const Map*): Address of the initialized map containing all ten
+        rooms.
+        roomCoords(Vec2): Map-grid room position, with column in x and row in
+        y. Rooms occupy (0,0) through (2,2) and (1,3).
+ OUTPUT: const Room*: Selected room, or NULL if no room exists at those
+         coordinates.
+ ASSUMPTIONS: map is not NULL.
 */
 const Room *map_room_at(const Map *map, Vec2 roomCoords)
 {
@@ -16,9 +22,16 @@ const Room *map_room_at(const Map *map, Vec2 roomCoords)
 }
 
 /*----- Function: tileAt -----
- PURPOSE: Look up a tile in any room without exposing unchecked array indexing.
- INPUT: Map, room coordinates, and room-local tile coordinates.
- OUTPUT: Read-only tile pointer, or NULL for invalid input. Does not wrap rooms.
+ PURPOSE: Locate a tile from map-grid room coordinates and room-local tile
+          coordinates without wrapping into another room.
+ INPUT: map(const Map*): Address of the initialized map containing all ten
+        rooms.
+        roomCoords(Vec2): Map-grid room position, with column in x and row in
+        y. Rooms occupy (0,0) through (2,2) and (1,3).
+        tileCoords(Vec2): Room-local tile position, with column 0 through 39 in
+        x and row 0 through 24 in y.
+ OUTPUT: const Tile*: Selected tile, or NULL if the map, room or local
+         coordinates are invalid.
 */
 const Tile *tileAt(const Map *map, Vec2 roomCoords, Vec2 tileCoords)
 {
@@ -34,6 +47,13 @@ const Tile *tileAt(const Map *map, Vec2 roomCoords, Vec2 tileCoords)
     return &room->room[tileCoords.y][tileCoords.x];
 }
 
+/*----- Function: getRoomCoords -----
+ PURPOSE: Convert a room-array index into map-grid coordinates, placing room 9
+          below the middle column at (1,3).
+ INPUT: index(int): Room-array index from 0 through 9.
+ OUTPUT: Vec2: Room column in x and room row in y. Index 9 returns (1,3).
+ ASSUMPTIONS: index is from 0 through 9. Invalid indices are not checked.
+*/
 Vec2 getRoomCoords(int index)
 {
     Vec2 roomCoords;

@@ -28,94 +28,121 @@ typedef struct
 } EffectStep;
 
 /*----- Function: play_effect -----
- PURPOSE: Validate and start a sequence if it has sufficient priority.
- INPUT: Persistent array, count and nonzero priority.
- OUTPUT: true if started. false if a sound is already playing (with a higher priority)
+ PURPOSE: Validate and start a sound-effect sequence on channel C when no
+          higher-priority effect prevents it.
+ INPUT: steps(const EffectStep*): Address of the sound-effect step array. It
+        must remain readable until playback finishes.
+        count(UINT16): Number of steps in the sequence. Must be greater than 0.
+        priority(UINT8): Nonzero effect priority. An active effect with a
+        higher priority rejects the new request.
+ OUTPUT: bool: true if playback started, or false for invalid sequence data or
+         insufficient priority.
+ ASSUMPTIONS: Step storage remains valid until playback ends. Ticks are 1/70
+              second. Invalid sequences leave the current effect unchanged.
 */
 bool play_effect(const EffectStep *steps, UINT16 count, UINT8 priority);
 
 /*----- Function: update_effects -----
- PURPOSE: Consume elapsed ticks, handling late updates across several steps.
- INPUT: Tick delta. Zero does nothing.
- OUTPUT: Current step or silence at the end of the sequence.
+ PURPOSE: Advance the active sound effect by the supplied tick count, crossing
+          sequence steps as needed and stopping when playback ends.
+ INPUT: time_elapsed(UINT32): Elapsed time in 1/70-second ticks. Zero leaves
+        playback unchanged.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The sound update owner supplies elapsed ticks once, without
+              advancing the same interval twice.
 */
 void update_effects(UINT32 time_elapsed);
 
 /*----- Function: stop_effects -----
- PURPOSE: Stop C and clear the active effect.
- INPUT: None.
- OUTPUT: no sound from channel C. Allows for new sound effects to trigger.
+ PURPOSE: Mute channel C and clear the active sound-effect sequence and
+          repetition state.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void stop_effects(void);
 
 /*----- Function: play_click -----
- PURPOSE: Play a short switch click without cutting off important gameplay cues.
- INPUT: None.
- OUTPUT: flashlight sfx and menu.
+ PURPOSE: Request a brief switch click on channel C for flashlight toggles or
+          menu selection changes without interrupting more important cues.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_click(void);
 
 /*----- Function: play_toy_trap -----
- PURPOSE: played when a noise trap is triggered.
- INPUT: None.
- OUTPUT: Medium-priority effect on C.
+ PURPOSE: Request the noisy cat-toy trap sound effect on channel C.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_toy_trap(void);
 
 /*----- Function: play_copycat_step -----
- PURPOSE: used when the copycat is chasing the player.
- INPUT: None.
- OUTPUT: Low-priority effect on C.
+ PURPOSE: Request a deep copycat footstep sound effect on channel C at the same
+          priority as the copycat roar.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_copycat_step(void);
 
 /*----- Function: play_copycat_roar -----
- PURPOSE: used when the copycat becomes aggressive
- INPUT: None.
- OUTPUT: High-priority effect on C.
+ PURPOSE: Request the distorted copycat roar sound effect on channel C.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_copycat_roar(void);
 
 /*----- Function: play_copycat_run -----
- PURPOSE: used when the copycat runs away
- INPUT: None. The burst lasts 48 ticks, about 0.69 seconds.
- OUTPUT: Low-priority effect on C, with a new attack every six ticks.
+ PURPOSE: Request a rapid repeated copycat footstep burst on channel C.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_copycat_run(void);
 
 /*----- Function: play_player_step -----
- PURPOSE: when the player steps.
- INPUT: None. Game movement controls the cadence.
- OUTPUT: Low-priority knock and decay on C.
+ PURPOSE: Request a short player footstep sound effect on channel C.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_player_step(void);
 
 /*----- Function: play_cat_meow -----
- PURPOSE: The cats occasionally play this sound.
- INPUT: None.
- OUTPUT: Medium-priority effect on C.
+ PURPOSE: Request the cat meow sound effect on channel C.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_cat_meow(void);
 
 /*----- Function: play_door_open -----
- PURPOSE: used when a door opens or closes
- INPUT: None.
- OUTPUT: Medium-priority effect on C.
+ PURPOSE: Request the door movement sound effect on channel C for opening or
+          closing a door.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_door_open(void);
 
 /*----- Function: play_copycat_jumpscare -----
- PURPOSE: plays when the copycat catches the player.
- INPUT: None.
- OUTPUT: C effect with priority over ordinary effects and roars.
+ PURPOSE: Request the high-priority copycat capture sound effect on channel C.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_copycat_jumpscare(void);
 
 /*----- Function: play_death_buzz -----
- PURPOSE: plays on the death screen.
- INPUT: None. stop_effects may interrupt it before it finishes.
- OUTPUT: Highest-priority preset on C; lower-priority requests are ignored.
+ PURPOSE: Request the highest-priority death buzz sound effect on channel C.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void play_death_buzz(void);
 
+/* Remaining ticks in the active effect, including repetitions; zero means silent. */
+/*----- Function: effect_ticks_left -----
+ PURPOSE: Calculate the remaining duration of the active sound effect,
+          including the current step, later steps and repetitions.
+ INPUT: Nothing.
+ OUTPUT: UINT32: Remaining effect duration in 1/70-second ticks, or 0 when no
+         effect is active.
+ ASSUMPTIONS: Read consistently with the sound update owner when synchronizing
+              timed encounter states.
+*/
+UINT32 effect_ticks_left(void);
 #endif

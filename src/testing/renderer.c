@@ -281,6 +281,34 @@ static void test_cat_directions(void)
     show_scene("D12: cats face north, east, south, west from left to right.");
 }
 
+/*----- Function: test_copycat_alignment -----
+ PURPOSE: Display all four copycat directions with a line marking the bottom
+          of each occupied tile to show horizontal centering and base alignment.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_copycat_alignment(void)
+{
+    int direction;
+    begin_test_section("D13 Copycat tile alignment");
+    printf("Expect north, east, south and west from left to right.\n");
+    printf("Each sprite ends just above the line beneath its occupied tile.\n");
+    pause_tests();
+    prepare_scene();
+    clear_screen(screen);
+    model.copycat.position.y = 12;
+    for (direction = 0; direction < 4; direction++)
+    {
+        /* Data: Tile row 12, columns 8/16/24/32, facing N/E/S/W. */
+        model.copycat.position.x = 8 + direction * 8;
+        model.copycat.lookDir = (Direction)direction;
+        render_copycat(&model.copycat, screen);
+        plot_horizontal_line(screen, MAP_TOP + 13 * TILE_SIZE,
+                             MAP_LEFT + model.copycat.position.x * TILE_SIZE, TILE_SIZE);
+    }
+    pause_tests();
+}
+
 /*----- Function: main -----
  PURPOSE: Present static model states and manual cache/UI checks.
  INPUT: Any key advances. Requires monochrome mode.
@@ -309,6 +337,7 @@ int main(void)
     test_starting_room_changes();
     test_terminal_overlay();
     test_cat_directions();
+    test_copycat_alignment();
     /* TODO: game-over rendering and shaking-cat animation. */
     clear_screen(screen);
     Cconws("\033e");

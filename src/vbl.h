@@ -13,25 +13,59 @@
 
 typedef void (*Vector)(void);
 
+/*----- Function: vbl_isr -----
+ PURPOSE: Save CPU registers, execute the game's VBL processing and restore the
+          registers before returning from the interrupt.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Installed at the VBL vector and entered by the CPU. This assembly
+              entry point must not be called as an ordinary C function.
+*/
 void vbl_isr(void);
+/*----- Function: tick -----
+ PURPOSE: Increase the game VBL counter and record one elapsed second after
+          every 70 ticks.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
 void tick(void);
 
 /*----- Function: do_vbl_isr -----
- PURPOSE: C VBL handler wrapped by vbl_isr in vbl_asm.s.
- INPUT: None. Runs in supervisor mode with the model/sound already initialized.
- OUTPUT: Sound and event hooks advance, then a render request is set.
-         Drawing and pathfinding are performed by the main loop.
+ PURPOSE: Advance game timing, audio, input requests, timed movement, cat
+          encounters and trap sounds for one VBL, then request a rendered
+          frame.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Called by the assembly VBL wrapper in supervisor mode after game
+              initialization. Full-frame drawing stays outside the interrupt.
 */
 void do_vbl_isr(void);
 
 /* Captured input is applied before the movement timer and stamina tick. */
+/*----- Function: process_synch_events -----
+ PURPOSE: Advance cat wandering, stamina and the player's movement cooldown by
+          one tick. Move when a request is active and its cooldown expires,
+          then request the appropriate step or trap sound.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
 void process_synch_events(void);
+/*----- Function: process_async_events -----
+ PURPOSE: Apply queued keyboard actions and held controls to the model's
+          requests. Suppress gameplay controls during encounter screens and
+          accept confirmation after game over is displayed.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
 void process_async_events(void);
 
 /*----- Function: vbl_set_model -----
- PURPOSE: Supply the model used by the incoming VBL event hooks.
- INPUT: Initialized model, or zero to clear it. Call before installing VBL.
- OUTPUT: Stored model pointer.
+ PURPOSE: Store the model pointer used by the game VBL handler, or clear it to
+          disable model updates.
+ INPUT: model(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Set or clear the pointer while game model updates are stopped.
 */
 void vbl_set_model(Model *model);
 
@@ -40,24 +74,36 @@ extern volatile bool render_request;
 extern volatile bool quit_request;
 
 /*----- Function: start_vbl -----
- PURPOSE: Begin custom timing after game initialization and retain the old vector.
- INPUT: None. model and sound must already be initialized.
- OUTPUT: Own tick counter and main-loop request flag, without using TOS vbclock.
+ PURPOSE: Reset game timing and request flags, save the original VBL vector and
+          install the game's interrupt handler.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Initialize model, sound and input first and supply the model
+              pointer before installing the handler. Call from user mode.
 */
 void start_vbl(void);
 
 /*----- Function: stop_vbl -----
- PURPOSE: Return VBL handling to the saved owner after the display is restored.
- INPUT: None.
- OUTPUT: Custom VBLs no longer run.
+ PURPOSE: Restore the saved VBL vector, detach the game model and stop
+          requesting rendered frames.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Restore the display before removing the handler. Call from user
+              mode.
 */
 void stop_vbl(void);
 
 /*----- Function: install_vector -----
- PURPOSE: Installs our custom ISR at a chosen vector
- INPUT: num - vector #, vector - address of our ISR
- OUTPUT: address of original ISR, must be restored before quitting
- Implemented according to lab
+ PURPOSE: Replace an exception vector with the supplied handler and retain the
+          previous handler address for restoration.
+ INPUT: num(int): Exception vector number whose handler address is stored at
+        memory address num multiplied by 4.
+        vector(Vector): Address of the interrupt or exception handler to
+        install.
+ OUTPUT: Vector: Previous handler address, which must be restored before the
+         program exits.
+ ASSUMPTIONS: The vector number is valid and the caller is in user mode. Retain
+              the returned handler for later restoration.
 */
 Vector install_vector(int num, Vector vector);
 

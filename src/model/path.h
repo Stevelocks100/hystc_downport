@@ -27,37 +27,62 @@ typedef struct {
 } Path;
 
 /*----- Function: init_path -----
- PURPOSE: Reset the workspace without clearing all its tiles in one call.
- INPUT: Pointer to a path stored in the model.
- OUTPUT: Idle path; its direction bytes must not be read until ready.
+ PURPOSE: Reset path metadata to an idle state without clearing the large
+          direction and queue arrays immediately.
+ INPUT: path(Path*): Address of the persistent path workspace to initialize.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The workspace has persistent storage. Its direction bytes are not
+              usable until a complete requested field is ready.
 */
 void init_path(Path *path);
 
 /*----- Function: request_path -----
- PURPOSE: Receive a cat-location event without restarting a running search.
- INPUT: Path, current target room, and current target tile.
- OUTPUT: Rebuild on room/door changes. otherwise update or remember the target.
+ PURPOSE: Store the requested target room and tile. Schedule a full rebuild
+          after room or door changes, update a ready field or remember the
+          destination while work is in progress.
+ INPUT: path(Path*): Address of the initialized direction-field workspace for
+        one active room.
+        room(const Room*): Address of the room containing the tiles to inspect.
+        target(Vec2): Room-local destination tile, with column in x and row in
+        y.
+ OUTPUT: Nothing.
 */
 void request_path(Path *path, const Room *room, Vec2 target);
 
 /*----- Function: tick_path -----
- PURPOSE: Share clearing, searching and long target updates across game ticks.
- INPUT: Initialized workspace and positive tile-work budget.
- OUTPUT: At most budget tile operations. Door changes invalidate any phase.
+ PURPOSE: Perform at most the requested number of clearing, searching or
+          route-reversal operations. Restart the field when the room's door
+          revision changes.
+ INPUT: path(Path*): Address of the initialized direction-field workspace for
+        one active room.
+        budget(int): Maximum number of tile operations allowed in this call.
+        Zero or a negative value performs no work.
+ OUTPUT: Nothing.
 */
 void tick_path(Path *path, int budget);
 
 /*----- Function: path_ready -----
- PURPOSE: Prevent movement using partial or stale direction fields.
- INPUT: Initialized path.
- OUTPUT: true only for the requested target and unchanged room layout.
+ PURPOSE: Check whether the direction field is complete for the latest
+          requested target and unchanged room layout.
+ INPUT: path(const Path*): Address of the initialized direction-field workspace
+        for one active room.
+ OUTPUT: bool: true only if the field is complete, matches the requested target
+         and has the current room revision.
 */
 bool path_ready(const Path *path);
 
 /*----- Function: path_direction -----
- PURPOSE: Supply a safe next step without running a search.
- INPUT: Path, copycat tile, and output direction pointer.
- OUTPUT: false for unavailable fields, blocked/unreachable tiles or the target.
+ PURPOSE: Store the direction of the next traversable step from a tile toward
+          the current target when the direction field is ready.
+ INPUT: path(const Path*): Address of the initialized direction-field workspace
+        for one active room.
+        position(Vec2): Room-local tile position, with column in x and row in
+        y.
+        direction(Direction*): Address receiving the next cardinal movement
+        direction on success. The value is unchanged on failure.
+ OUTPUT: bool: true if a valid next step was stored, or false for an
+         unavailable field, target tile, blocked tile or unreachable position.
+ ASSUMPTIONS: The workspace is valid. A NULL destination pointer is rejected.
 */
 bool path_direction(const Path *path, Vec2 position, Direction *direction);
 

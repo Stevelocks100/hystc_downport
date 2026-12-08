@@ -6,33 +6,72 @@
 #include "../model/model.h"
 
 /*----- Function: movement_request -----
- PURPOSE: Publish held movement and direction together for the next VBL.
- INPUT: Whether movement is held, its direction and the game model.
- OUTPUT: One request byte. Does not move the player or restart its timer.
+ PURPOSE: Store whether movement is requested and the requested direction in
+          the player's movement request byte.
+ INPUT: moving(bool): true while movement is requested, or false to clear the
+        active movement request.
+        moveDir(Direction): Requested movement direction selected from NORTH,
+        EAST, SOUTH or WEST.
+        modelPtr(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+ OUTPUT: Nothing.
 */
 void movement_request(bool moving, Direction moveDir, Model *modelPtr);
 
 /*----- Function: sprint_request -----
- PURPOSE: Change speed while preserving elapsed time in the current step interval.
- INPUT: Player and whether either Shift key is held.
- OUTPUT: New speed and rescaled remaining timer. An idle timer stays zero.
+ PURPOSE: Set the player's speed divisor for walking or sprinting and adjust
+          the remaining movement interval to preserve time already elapsed.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+        sprint(bool): true to select sprint speed, or false to select walking
+        speed.
+ OUTPUT: Nothing.
 */
 void sprint_request(Player *playerPtr, bool sprint);
 
+/*----- Function: turn_request -----
+ PURPOSE: Rotate the player's facing direction by 90 degrees to the left or
+          right.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+        right(bool): true to turn clockwise by 90 degrees, or false to turn
+        counterclockwise.
+ OUTPUT: Nothing.
+*/
 void turn_request(Player *playerPtr, bool right);
 
 
-/*called in game loop if q depressed*/
+/*----- Function: flashlight_toggle_request -----
+ PURPOSE: Toggle the player's flashlight between on and off and request a
+          switch click sound.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+ OUTPUT: Nothing.
+*/
 void flashlight_toggle_request(Player *playerPtr);
 
 /*----- Function: interact_request -----
- PURPOSE: Pick up cats once per press, or hold E facing an adjacent terminal.
- INPUT: Model and current held interaction state. Call once per VBL.
- OUTPUT: Timed terminal progress and movement lock. release/turning away cancels.
-         Disposal interaction remains a placeholder.
+ PURPOSE: Collect cats on a new interaction press or advance an adjacent
+          terminal while interaction is held. Terminal use locks movement and
+          ends on release or when facing away. A disposal-bin press requests
+          its selection display.
+ INPUT: modelPtr(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+        interacting(bool): true while interaction is held, or false to release
+        the current interaction.
+ OUTPUT: Nothing.
 */
 void interact_request(Model *modelPtr, bool interacting);
 
+/*----- Function: look_dir_request -----
+ PURPOSE: Rotate the player's facing direction by 90 degrees to the left or
+          right.
+ INPUT: playerPtr(Player*): Address of the player whose state is read or
+        updated.
+        right(bool): true to turn clockwise by 90 degrees, or false to turn
+        counterclockwise.
+ OUTPUT: Nothing.
+*/
 void look_dir_request(Player *playerPtr, bool right);
 
 

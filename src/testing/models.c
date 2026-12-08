@@ -5,6 +5,41 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Encounter audio stubs: these drivers inspect model state, not the PSG. */
+static UINT32 encounter_sound_ticks;
+void play_copycat_roar(void)
+{
+    encounter_sound_ticks = 10;
+}
+void play_copycat_run(void)
+{
+    encounter_sound_ticks = 48;
+}
+void play_copycat_jumpscare(void)
+{
+    encounter_sound_ticks = 12;
+}
+void play_copycat_step(void)
+{
+}
+void start_ambient_music(void)
+{
+}
+void start_chase_music(void)
+{
+}
+void stop_music(void)
+{
+}
+void stop_effects(void)
+{
+    encounter_sound_ticks = 0;
+}
+UINT32 effect_ticks_left(void)
+{
+    return encounter_sound_ticks;
+}
+
 static Model model;
 static int door_sound_requests;
 static int click_sound_requests;
@@ -44,10 +79,13 @@ static void test_initialization(void)
     begin_test_section("Player and room initialization (M01)");
     initPlayer(&model.player);
     show_number("Starting room column", 1, model.player.roomCoords.x); /* Data: Fresh initPlayer(). */
+    show_number("Startup protects three room entries", 3, model.player.graceRooms); /* Data: Fresh initPlayer(). */
     show_number("Starting room row", 3, model.player.roomCoords.y); /* Data: Fresh initPlayer(). */
     show_number("Starting tile column", 22, model.player.mapCoords.x); /* Data: Fresh initPlayer(). */
     /* Data: Fresh initPlayer(); no movement requests. */
     show_number("Movement cooldown initially ready", 0, model.player.move_timer);
+    /* Data: Fresh initPlayer() before any bin interaction. */
+    show_number("Player initially has no active bin", 1, model.player.activeDispos == NULL);
     coordinates = getRoomCoords(9);
     /* Data: getRoomCoords(9), then map_room_at(). */
     show_number("Room 9 lookup", 1,
@@ -465,7 +503,10 @@ static void test_disposal_model(void)
     }
     disposalInteract(&model.player, &model.map.rooms[4].bin);
     /* Data: Room 4 bin; call disposalInteract() with eight following cats. */
-    show_number("Bin requests selection display", 1, model.map.rooms[4].bin.rendered);
+    show_number("Bin requests selection display", 1, model.map.rooms[4].bin.visible);
+    /* Data: Interact with the bin in room 4. */
+    show_number("Player records the active bin", 1,
+                model.player.activeDispos == &model.map.rooms[4].bin);
     dispose(&model.cats[2], &model.map, &model.player);
     show_number("Next cat shifts into removed slot", 1,
                 model.player.playerCats[2] == &model.cats[3]); /* Data: Full following list; dispose cat index 2. */
@@ -474,8 +515,8 @@ static void test_disposal_model(void)
     /* Data: Cat index 2 was found; call dispose(). */
     show_number("Removed cat is reinitialized unfound", 0, model.cats[2].found);
     init_map(&model.map);
-    /* Data: Bin rendered flag was set; call init_map() again. */
-    show_number("Map initialization resets bin display", 0, model.map.rooms[4].bin.rendered);
+    /* Data: Bin visible flag was set. Call init_map() again. */
+    show_number("Map initialization resets bin display", 0, model.map.rooms[4].bin.visible);
     /* TODO: actual disposal selection UI and confirmation input. */
     pause_tests();
 }
@@ -748,6 +789,253 @@ static void test_cat_hearing_range(void)
     pause_tests();
 }
 
+/* Data: Floor-only room (1,1), idle player (20,12), hidden idle copycat. */
+static void prepare_encounter(void)
+{
+    reset_model();
+    model.player.graceRooms = 0; /* Data: Encounter cases run after startup protection is spent. */
+    initCopyCat(&model.copycat, &model.map);
+    stop_effects();
+    tick_copycat(&model);
+}
+
+static void test_fake_transformation(void)
+{
+    Cat *cat;
+    begin_test_section("M18 Fake patience, transformation and capture");
+    prepare_encounter();
+    cat = &model.cats[0];
+    cat->mapCoords = model.player.mapCoords;
+    cat->roomCoords = model.player.roomCoords;
+    cat->fake = true;
+    cat->patience = 2;
+    tick_copycat(&model); /* Data: Unfound fake; patience must not count down. */
+    show_number("Unfound fake patience unchanged", 2, cat->patience);
+    catInteract(&model.player, cat);
+    show_number("Pickup starts two minutes of patience", 120 * 70, cat->patience);
+    model.cats[1].found = true;
+    model.player.playerCats[1] = &model.cats[1];
+    cat->patience = 2;
+    tick_copycat(&model);
+    show_number("Found fake spends one patience tick", 1, cat->patience);
+    tick_copycat(&model); /* Data: Last patience tick; sound stub holds roar for ten ticks. */
+    show_number("Transformation starts roar", CC_ROAR, model.copycat.state);
+    show_number("Transformed cat slot is missing", 1, cat->missing);
+    show_number("Following pointers compact upwards", 1, model.player.playerCats[0] == &model.cats[1]);
+    encounter_sound_ticks = 0;
+    tick_copycat(&model);
+    show_number("Chase begins only after roar finishes", CC_CHASE, model.copycat.state);
+    tick_copycat(&model); /* Data: Copycat and unsafe player share tile (20,12). */
+    show_number("Collision requests white capture screen", CC_SCREEN_CAUGHT, model.copycat.screen);
+    tick_copycat(&model);
+    show_number("Capture waits for screen presentation", 0, model.copycat.soundStarted);
+    model.copycat.screenShown = true;
+    tick_copycat(&model);
+    encounter_sound_ticks = 4;
+    tick_copycat(&model); /* Data: Four jumpscare ticks remain. */
+    show_number("Jumpscare tail requests game over", CC_OVER, model.copycat.state);
+    pause_tests();
+}
+
+static void test_copycat_escape(void)
+{
+    int tick;
+    begin_test_section("M19 Spotting and escape blackout");
+    prepare_encounter();
+    model.player.flashlight = true;
+    model.player.lookDir = WEST;
+    model.cats[0].found = true;
+    model.cats[0].mapCoords.x = 19;
+    model.cats[0].mapCoords.y = 12;
+    model.cats[0].roomCoords = model.player.roomCoords;
+    model.player.playerCats[0] = &model.cats[0];
+    setCopyCatTarget(&model.copycat, &model.cats[0], &model.map);
+    model.copycat.roomCoords = model.player.roomCoords;
+    model.copycat.position.x = 18;
+    model.copycat.position.y = 12;
+    model.copycat.state = CC_SNEAK;
+    model.copycat.render = true;
+    tick_copycat(&model); /* Data: Copycat two tiles west, directly in the flashlight. */
+    show_number("Flashlight stops sneaking", CC_SPOTTED, model.copycat.state);
+    for (tick = 0; tick < 140; tick++)
+    {
+        tick_copycat(&model);
+    }
+    show_number("Two seconds later screen goes black", CC_SCREEN_BLACK, model.copycat.screen);
+    show_number("Escape adds aggression", 1, model.copycat.aggressiveness);
+    show_number("Escape grants one event-free room", 1, model.copycat.eventGrace);
+    model.copycat.screenShown = true;
+    tick_copycat(&model);
+    show_number("Escape starts running effect", 48, effect_ticks_left());
+    encounter_sound_ticks = 0;
+    tick_copycat(&model);
+    show_number("Finished escape restores room", CC_SCREEN_NORMAL, model.copycat.screen);
+    show_number("Escaped copycat hidden", 0, model.copycat.render);
+    pause_tests();
+}
+
+static void test_copycat_safety(void)
+{
+    int tick;
+    begin_test_section("M20 Disposal protection and safe retreat");
+    prepare_encounter();
+    model.cats[0].found = model.cats[0].fake = true;
+    model.player.playerCats[0] = &model.cats[0];
+    dispose(&model.cats[0], &model.map, &model.player); /* Data: Existing dispose() API; no selection UI. */
+    show_number("Disposing fake grants four rooms", 4, model.player.graceRooms);
+    prepare_encounter();
+    model.map.rooms[4].room[12][20].type = SAFE;
+    model.copycat.state = CC_CHASE;
+    model.copycat.render = true;
+    model.copycat.roomCoords = model.player.roomCoords;
+    model.copycat.position = model.player.mapCoords;
+    model.copycat.aggressiveness = 6;
+    model.copycat.safeTicks = CC_SAFE_WAIT_TICKS - 2;
+    model.cats[2].missing = true;
+    show_number("Safe search lasts fifteen seconds", 15 * 70, CC_SAFE_WAIT_TICKS);
+    tick_copycat(&model); /* Data: Safe player, one tick before the 15-second boundary. */
+    show_number("Safe search continues before the boundary", CC_CHASE, model.copycat.state);
+    tick_copycat(&model); /* Data: Safe player, final tick of the 15-second search. */
+    show_number("Safe player cannot be caught", 0, model.copycat.caught);
+    show_number("Safe retreat requests blackout", CC_VANISH, model.copycat.state);
+    for (tick = 0; tick < 10; tick++)
+    {
+        tick_copycat(&model);
+    }
+    show_number("Blackout waits for displayed frame", 70, model.copycat.timer);
+    model.copycat.screenShown = true;
+    for (tick = 0; tick < 70; tick++)
+    {
+        tick_copycat(&model);
+    }
+    show_number("Safe retreat resets aggression", 0, model.copycat.aggressiveness);
+    show_number("Missing cats are respawned", 0, model.cats[2].missing);
+    pause_tests();
+}
+
+/* Data: A fake cat follows alongside one real cat; startup grace is already spent. */
+static void test_following_fake_suppression(void)
+{
+    begin_test_section("M21 Following fake suppresses encounters");
+    prepare_encounter();
+    model.cats[0].found = model.cats[0].fake = true;
+    model.cats[0].patience = CC_PATIENCE_TICKS;
+    model.cats[0].shakeTimer = 70;
+    model.player.playerCats[0] = &model.cats[0];
+    model.copycat.state = CC_DELAY;
+    model.copycat.timer = 1;
+    tick_copycat(&model); /* Data: A spawn was due on this tick. */
+    show_number("Following fake cancels pending spawn", CC_IDLE, model.copycat.state);
+    show_number("Cancelled copycat stays hidden", 0, model.copycat.render);
+    show_number("Fake patience continues normally", CC_PATIENCE_TICKS - 1, model.cats[0].patience);
+    model.cats[1].found = true;
+    model.cats[1].roomCoords = model.player.roomCoords;
+    model.player.playerCats[1] = &model.cats[1];
+    setCopyCatTarget(&model.copycat, &model.cats[1], &model.map);
+    model.copycat.state = CC_SNEAK;
+    model.copycat.render = true;
+    tick_copycat(&model); /* Data: Fake was picked up while a copycat was already sneaking. */
+    show_number("Following fake cancels sneaking", CC_IDLE, model.copycat.state);
+    show_number("Cancelled target ownership cleared", 0, model.cats[1].target);
+    pause_tests();
+}
+
+/* Data: Fresh player, three non-starting room entries, with a starting-room visit between. */
+static void test_startup_grace(void)
+{
+    int entry;
+    begin_test_section("M22 Startup room protection");
+    prepare_encounter();
+    model.player.graceRooms = 3;
+    for (entry = 0; entry < 3; entry++)
+    {
+        model.player.roomCoords.x = entry % 2 == 0 ? 2 : 1;
+        model.player.roomCoords.y = 1;
+        tick_copycat(&model);
+        show_number("Remaining protected entries", 2 - entry, model.player.graceRooms);
+        show_number("Entered room stays protected", 1, model.copycat.roomProtected);
+        show_number("Protected entry starts no event", CC_IDLE, model.copycat.state);
+        if (entry == 0)
+        {
+            model.player.roomCoords.x = 1;
+            model.player.roomCoords.y = 3;
+            tick_copycat(&model);
+            show_number("Starting room does not spend protection", 2, model.player.graceRooms);
+        }
+    }
+    pause_tests();
+}
+
+/* Data: A pending 500-tick spawn belongs to the room being left. */
+static void test_spawn_timer_room_change(void)
+{
+    begin_test_section("M23 Room changes discard pending spawn timers");
+    prepare_encounter();
+    model.copycat.state = CC_DELAY;
+    model.copycat.timer = 500;
+    model.player.roomCoords.y = 3;
+    tick_copycat(&model); /* Data: Enter starting room (1,3); no replacement roll. */
+    show_number("Starting room cancels delayed encounter", CC_IDLE, model.copycat.state);
+    show_number("Starting room clears countdown", 0, model.copycat.timer);
+    model.copycat.state = CC_DELAY;
+    model.copycat.timer = 500;
+    model.player.graceRooms = 1;
+    model.player.roomCoords.y = 1;
+    tick_copycat(&model); /* Data: New room is protected by its final grace entry. */
+    show_number("Protected room cancels delayed encounter", CC_IDLE, model.copycat.state);
+    show_number("Protected room clears countdown", 0, model.copycat.timer);
+    pause_tests();
+}
+
+/*----- Function: test_left_behind_fake -----
+ PURPOSE: Check that leaving a room respawns uncollected fake cats as normal
+          cats in different rooms while preserving fake cats following the player.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_left_behind_fake(void)
+{
+    Cat *cat;
+    const Tile *tile;
+    begin_test_section("M24 Fake cats left behind become normal");
+    prepare_encounter();
+    cat = &model.cats[0];
+    cat->roomCoords = model.player.roomCoords;
+    cat->fake = true;
+    cat->patience = 100;
+    cat->shakeTicks = 10;
+    cat->shakeX = 3;
+    cat->shakeY = -3;
+    tick_copycat(&model); /* Data: Uncollected fake while the player stays in the room. */
+    show_number("Fake remains fake before leaving", 1, cat->fake);
+    model.cats[1].found = model.cats[1].fake = true;
+    model.cats[1].roomCoords = model.player.roomCoords;
+    model.cats[1].patience = CC_PATIENCE_TICKS;
+    model.cats[1].shakeTimer = 70;
+    model.player.playerCats[0] = &model.cats[1];
+    model.player.graceRooms = 1;
+    model.player.roomCoords.y = 3;
+    tick_copycat(&model); /* Data: Leave for starting room with one fake left behind and one following. */
+    show_number("Uncollected fake becomes normal", 0, cat->fake);
+    show_number("Respawn leaves the previous room", 1,
+                cat->roomCoords.x != 1 || cat->roomCoords.y != 1);
+    show_number("Respawn excludes the starting room", 1,
+                cat->roomCoords.x != 1 || cat->roomCoords.y != 3);
+    tile = tileAt(&model.map, cat->roomCoords, cat->mapCoords);
+    /* Data: New random tile must be a valid floor or noise-trap spawn. */
+    show_number("Respawn is on a valid spawn tile", 1,
+                tile != NULL && (tile->type == NORMAL || tile->type == NOISETRAP));
+    show_number("Left-behind patience resets", CC_PATIENCE_TICKS, cat->patience);
+    show_number("Shaking duration clears", 0, cat->shakeTicks);
+    show_number("Shaking delay clears", 0, cat->shakeTimer);
+    show_number("Horizontal shaking clears", 0, cat->shakeX);
+    show_number("Vertical shaking clears", 0, cat->shakeY);
+    show_number("Respawn starts a fresh wandering wait", 1,
+                cat->moveTimer >= CAT_WANDER_MIN_TICKS && cat->moveTimer <= CAT_WANDER_MAX_TICKS);
+    show_number("Following fake stays fake", 1, model.cats[1].fake);
+    pause_tests();
+}
+
 int main(void)
 {
     test_initialization();
@@ -770,7 +1058,14 @@ int main(void)
     test_blocked_wandering();
     test_starting_room_wandering();
     test_cat_hearing_range();
-    /* TODO: fake cats and shaking. */
+    test_fake_transformation();
+    test_copycat_escape();
+    test_copycat_safety();
+    test_following_fake_suppression();
+    test_startup_grace();
+    test_spawn_timer_room_change();
+    test_left_behind_fake();
+    /* Fake cats and encounter state transitions are exercised by M18-M20. */
     /* TODO: disposal selection, copycat reactions to noise and win/loss behaviour. */
     return 0;
 }

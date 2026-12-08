@@ -17,6 +17,7 @@
 /* Small snapshot of properties used by rendering, not a screen/model copy. */
 typedef struct {
     Vec2 position, roomCoords;
+    int offsetX, offsetY; /* Pixel-only fake-cat shake, never collision coordinates. */
     Direction lookDir;
     bool visible;
 } RenderActor;
@@ -40,102 +41,188 @@ typedef struct {
     RenderTerminal terminal;
     RenderDispos dispos;
     UINT8 terminalBackground[TERMINAL_BAR_BYTES]; /* Tiny save-under, owned by this buffer. */
-    bool flashlight, valid;
+    int presentation; /* Normal, blackout, capture or game over. */
+    bool flashlight, valid; /* valid is whether the render state has a reliable previous state to work with */
+    /* ^^ (either to only render things that changed if true, or just re-render the entire screen if false) */
 } RenderState;
 
 /*----- Function: capture_render_state -----
- PURPOSE: Read only the model fields that affect the current room's image.
- INPUT: Initialized model and snapshot destination.
- OUTPUT: Fully initialized state. invisible actors do not force future redraws.
+ PURPOSE: Copy the model properties affecting the current room image into a
+          rendering snapshot, including actor visibility, shaking, lighting and
+          overlay state.
+ INPUT: model(const Model*): Address of the initialized game model containing
+        the player, map, cats and encounter state.
+        state(RenderState*): Address of the rendering snapshot to populate. Its
+        terminal-background storage is cleared.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The model and destination are valid. The caller prevents
+              concurrent model changes or retries the copy if an update occurs.
 */
 void capture_render_state(const Model *model, RenderState *state);
 
 /*----- Function: render_frame_changed -----
- PURPOSE: Compare a captured frame against one buffer's last drawn state.
- INPUT: Current snapshot and the displayed buffer's own snapshot.
- OUTPUT: true if visible state differs.
+ PURPOSE: Compare a captured frame with a screen buffer's previous snapshot to
+          determine whether any visible properties changed.
+ INPUT: current(const RenderState*): Address of the captured frame to compare
+        or draw.
+        state(const RenderState*): Address of this buffer's previous drawing
+        state. Set valid to false before its first use.
+ OUTPUT: bool: true if the buffer state is invalid or visible drawing
+         properties differ, otherwise false.
 */
 bool render_frame_changed(const RenderState *current, const RenderState *state);
 
 /*----- Function: render_frame_if_changed -----
- PURPOSE: Prepare one buffer using the same snapshot compared against the front.
- INPUT: Captured frame, destination framebuffer and this buffer's drawn state.
- OUTPUT: true when pixels change. Starting-room actor/door changes restore only
-         affected tiles, using this buffer's own old footprints. Room entry and
-         UI geometry changes draw the whole frame. Other rooms keep flashlight rendering.
-         For background edits other than linked doors, invalidate the buffer state.
-         Terminal progress changes only its fill; hiding restores its 32-byte background.
+ PURPOSE: Update a screen buffer only when its captured drawing properties
+          change and save its new snapshot. Restore individual changed tiles in
+          the starting room when possible and update overlay fills separately.
+ INPUT: current(const RenderState*): Address of the captured frame to compare
+        or draw.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        state(RenderState*): Address of this buffer's previous drawing state.
+        Set valid to false before its first use.
+ OUTPUT: bool: true if drawing was performed, or false if the supplied buffer
+         already matches the captured frame.
+ ASSUMPTIONS: The snapshot remains stable while drawing. Each screen buffer
+              keeps its own state. For background edits other than linked
+              doors, set state->valid to false.
 */
 bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderState *state);
 
 /*----- Function: render -----
- PURPOSE: Render one model snapshot without changing game state.
- INPUT: Initialized model and framebuffer.
- OUTPUT: Centered map, visible actors, darkness, then stamina and terminal progress.
+ PURPOSE: Draw the current model's room, visible actors, darkness, stamina and
+          terminal progress without changing game state.
+ INPUT: model(const Model*): Address of the initialized game model containing
+        the player, map, cats and encounter state.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The model remains stable during capture. All screen and model
+              pointers are valid.
 */
 void render(const Model *model, UINT8 *base);
 
 /*----- Function: render_if_changed -----
- PURPOSE: Render model changes for callers without concurrent actor updates.
- INPUT: Model, framebuffer and this buffer's previous state.
- OUTPUT: true when pixels change, with an updated buffer snapshot.
+ PURPOSE: Capture the model's drawing properties, update the supplied screen
+          buffer when needed and store that buffer's resulting snapshot.
+ INPUT: model(const Model*): Address of the initialized game model containing
+        the player, map, cats and encounter state.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        state(RenderState*): Address of this buffer's previous drawing state.
+        Set valid to false before its first use.
+ OUTPUT: bool: true if drawing was performed, or false if the supplied buffer
+         already matches the model's visible state.
+ ASSUMPTIONS: The model remains stable while captured. This screen buffer owns
+              the saved state and terminal background.
 */
 bool render_if_changed(const Model *model, UINT8 *base, RenderState *state);
 
 /*----- Function: render_state_changed -----
- PURPOSE: Check a model against one buffer's last drawn state.
- INPUT: Model and buffer snapshot. Use captured frames for interrupt-driven models.
- OUTPUT: true if visible room or stamina properties differ.
+ PURPOSE: Capture the model's current drawing properties and compare them with
+          a screen buffer's previous snapshot.
+ INPUT: model(const Model*): Address of the initialized game model containing
+        the player, map, cats and encounter state.
+        state(const RenderState*): Address of this buffer's previous drawing
+        state. Set valid to false before its first use.
+ OUTPUT: bool: true if the buffer state is invalid or the model's visible
+         drawing properties differ, otherwise false.
+ ASSUMPTIONS: The model remains stable while its rendering snapshot is
+              captured.
 */
 bool render_state_changed(const Model *model, const RenderState *state);
 
 /*----- Function: render_tile -----
- PURPOSE: Draw one tile in its fixed, centered grid position.
- INPUT: Tile, map row/column and framebuffer.
- OUTPUT: One sprite. Unknown types and out-of-board coordinates do nothing.
+ PURPOSE: Draw the tile's 16 by 16 sprite at its fixed position in the
+          room-centred grid. Skip tiles without artwork and coordinates outside
+          the board.
+ INPUT: tile(const Tile*): Address of the tile whose type and door-half state
+        are inspected or set.
+        row(int): Room-local tile row, measured downward from the top of the
+        room.
+        col(int): Room-local tile column, measured rightward from the left of
+        the room.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
 */
 void render_tile(const Tile *tile, int row, int col, UINT8 *base);
 
 /*----- Function: render_board -----
- PURPOSE: Draw visible column ranges from the player's currently selected room.
- INPUT: Board object, viewing player and framebuffer.
- OUTPUT: Visible tile sprites with a room-centered camera.
+ PURPOSE: Draw only the visible tile ranges in the player's current room using
+          a camera fixed to the room centre.
+ INPUT: board(const Room*): Address of the room selected by the viewer's
+        map-grid coordinates.
+        viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: board is the current room and viewer is valid. Hidden tiles are
+              skipped rather than cleared.
 */
 void render_board(const Room *board, const Player *viewer, UINT8 *base);
 
 /*----- Function: render_player -----
- PURPOSE: Render the player from its own model data.
- INPUT: Player object and framebuffer.
- OUTPUT: Directional sprite on exactly one tile.
+ PURPOSE: Draw the player's directional 16 by 16 sprite on its logical tile.
+ INPUT: player(const Player*): Address of the player whose state is read or
+        updated.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The caller supplies the player in the room being drawn.
 */
 void render_player(const Player *player, UINT8 *base);
 
 /*----- Function: render_cat -----
- PURPOSE: Render a cat from its own model data.
- INPUT: Cat object and framebuffer.
- OUTPUT: Directional sprite on exactly one tile.
+ PURPOSE: Draw a present cat's directional 16 by 16 sprite at its logical tile
+          plus its pixel shaking offset.
+ INPUT: cat(const Cat*): Address of the cat whose state is read or updated.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The caller handles room visibility. Pixel offsets change artwork
+              only, not tile coordinates.
 */
 void render_cat(const Cat *cat, UINT8 *base);
 
 /*----- Function: render_copycat -----
- PURPOSE: Draw copycat. Account for it being larger when determining if it's out of view
- INPUT: Copycat object and framebuffer.
- OUTPUT: A centered 32x32 sprite.
+ PURPOSE: Draw the copycat's directional 32 by 32 sprite centred horizontally
+          on its logical tile, with its bottom edge aligned to the tile's
+          bottom edge, when rendering is enabled.
+ INPUT: copycat(const CopyCat*): Address of the copycat whose position, facing
+        and render flag describe its sprite.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The caller handles room visibility. The artwork covers the
+              occupied tile row and the row immediately above it.
 */
 void render_copycat(const CopyCat *copycat, UINT8 *base);
 
 /*----- Function: render_darkness -----
- PURPOSE: Cover darkness using horizontal lines around the visible square/cone.
- INPUT: Viewing player and framebuffer.
- OUTPUT: Smooth flashlight edges. Call after all room objects are drawn.
-         Room (1,3) has no darkness. Elsewhere walls do not block the cone.
+ PURPOSE: Draw black horizontal spans outside the player's nearby visible
+          square and flashlight cone. Leave the starting room fully lit.
+ INPUT: viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Draw room objects first and overlays afterwards. Walls do not
+              block the cone.
 */
 void render_darkness(const Player *viewer, UINT8 *base);
 
 /*----- Function: render_terminal_progress -----
- PURPOSE: Render a terminal's progress as an object-specific overlay.
- INPUT: Terminal and framebuffer. Zero progress does not draw a bar.
- OUTPUT: White border and black fill, centered above its tile.
+ PURPOSE: Draw the terminal's progress bar above its tile when progress is
+          positive.
+ INPUT: terminal(const Terminal*): Address of the terminal whose tile position
+        and interaction progress determine the overlay.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Draw after room darkness so the bar stays visible.
 */
 void render_terminal_progress(const Terminal *terminal, UINT8 *base);
 

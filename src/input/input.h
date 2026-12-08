@@ -48,82 +48,130 @@ typedef struct {
 typedef void (*InputVector)(void);
 
 /*----- Function: get_mouse_state -----
- PURPOSE: Snapshot the pointer while briefly masking only the shared ACIA source.
- INPUT: Output state. Polling mode refreshes first.
- OUTPUT: Consistent complete report and one consumed pending left press.
+ PURPOSE: Copy a consistent mouse position, button state and pending left press
+          into the supplied storage. Consume the pending press after copying
+          it.
+ INPUT: state(MouseState*): Address of the mouse snapshot to fill. A NULL
+        pointer is ignored. Any pending left press is consumed after a
+        successful copy.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Call from user mode. Reading the snapshot consumes one pending
+              left press without releasing a held button.
 */
 void get_mouse_state(MouseState *state);
 
 /*----- Function: set_mouse_position -----
- PURPOSE: Reposition the mouse without racing the receive ISR.
- INPUT: Pixel coordinates, after init_input.
- OUTPUT: Clipped position and no queued left press.
+ PURPOSE: Set the software mouse position, clamp it to the screen and discard
+          any pending left-button press.
+ INPUT: x(int): Screen column in pixels, measured rightward from the left edge.
+        y(int): Screen row in pixels, measured downward from the top edge.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Input is initialized and the caller is in user mode.
 */
 void set_mouse_position(int x, int y);
 
 /*----- Function: start_input_interrupts -----
- PURPOSE: Install the receive wrapper while masking just the shared ACIA source.
- INPUT: Assembly entry point, after init_input.
- OUTPUT: Saved vector/MFP bits and enabled byte interrupts.
+ PURPOSE: Install the supplied IKBD interrupt entry point, save the previous
+          vector and MFP settings, and enable receive interrupts.
+ INPUT: handler(InputVector): Assembly IKBD interrupt entry point to install.
+        NULL is ignored.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Input is initialized and the caller is in user mode. The handler
+              preserves registers and returns as an interrupt entry point.
 */
 void start_input_interrupts(InputVector handler);
+/*----- Function: ikbd_isr -----
+ PURPOSE: Preserve CPU registers around IKBD interrupt processing and return
+          from the interrupt. Forward unhandled shared interrupts to the
+          previous handler.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Installed as the shared ACIA interrupt vector. This assembly
+              entry point must not be called as an ordinary C function.
+*/
 void ikbd_isr(void);
 
 /*----- Function: do_ikbd_isr -----
- PURPOSE: Collect one byte per IRQ, preserving report state across interrupts.
- INPUT: None.
- OUTPUT: true when handled/acknowledged.
-         Receive errors release held keys rather than leaving movement stuck.
+ PURPOSE: Read one available IKBD byte during a receive interrupt and
+          acknowledge the MFP source when no MIDI interrupt still needs
+          handling. Receive errors clear held controls.
+ INPUT: Nothing.
+ OUTPUT: bool: true if the interrupt was fully handled and acknowledged,
+         otherwise false so the previous handler can run.
+ ASSUMPTIONS: Called through the assembly interrupt wrapper in supervisor mode.
+              The previous handler receives unhandled shared interrupts.
 */
 bool do_ikbd_isr(void);
 
 /*----- Function: init_input -----
- PURPOSE: Take over IKBD receive polling using the tutorial's 0x16 setting.
- INPUT: None. Call from user mode before reading input.
- OUTPUT: Empty event queue, released controls and a centred software mouse.
+ PURPOSE: Initialize direct IKBD polling, clear keyboard events and held state,
+          and place the mouse at the centre of the screen. Disable receive
+          interrupts until interrupt input is enabled.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Call from user mode. Input is initialized only once until
+              shutdown.
 */
 void init_input(void);
 
 /*----- Function: shutdown_input -----
- PURPOSE: Give the keyboard back to TOS without leaving a partial report.
- INPUT: None. Caller has already waited for the exit key's release.
- OUTPUT: Normal 0x96 ACIA settings and the saved vector/MFP bits in IRQ mode.
-         Waits only for remaining bytes of a report already in progress.
+ PURPOSE: Finish any partial input report, restore normal keyboard reception
+          and stop software input collection.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Call from user mode after waiting for exit keys to be released.
+              The routine can wait for the remaining bytes of a partial report.
 */
 void shutdown_input(void);
 
 /*----- Function: poll_input -----
- PURPOSE: read available bytes, including releases and partial mouse reports.
- INPUT: None. Call frequently in polling mode.
- OUTPUT: Updated press/release queue and held states.
+ PURPOSE: Read all currently available IKBD bytes in polling mode and update
+          keyboard and mouse state. Do nothing while interrupt collection is
+          active.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Call from user mode when using polling input. Partial reports
+              remain buffered across calls.
 */
 void poll_input(void);
 
 /*----- Function: has_input -----
- PURPOSE: Check queued key events, refreshing hardware only in polling mode.
- INPUT: None.
- OUTPUT: true if a press or release is waiting.
+ PURPOSE: Check whether a keyboard press or release is queued. Refresh hardware
+          input first when operating in polling mode.
+ INPUT: Nothing.
+ OUTPUT: bool: true if a keyboard press or release is queued, otherwise false.
 */
 bool has_input(void);
 
 /*----- Function: get_input -----
- PURPOSE: Return the oldest queued key event, with no ASCII translation.
- INPUT: None.
- OUTPUT: Make code or release code (make | RELEASE), or zero when none is queued.
+ PURPOSE: Remove and return the oldest queued keyboard press or release code
+          without translating it to ASCII.
+ INPUT: Nothing.
+ OUTPUT: UINT8: Oldest queued make or break scan code, or 0 if no event is
+         queued. A break code has the RELEASE bit set.
 */
 UINT8 get_input(void);
 
 /*----- Function: is_key_down -----
- PURPOSE: Expose held state separately from one-time press events.
- INPUT: Make code. Refresh first only when using polling mode.
- OUTPUT: true while the corresponding key is held.
+ PURPOSE: Check the stored held state of one keyboard key without consuming a
+          queued event or reading new hardware input.
+ INPUT: key(UINT8): Key make scan code from 1 through 127. Do not pass the
+        release-bit form.
+ OUTPUT: bool: true if input is active and the supplied make code identifies a
+         held key, otherwise false.
+ ASSUMPTIONS: In polling mode, refresh input before relying on the stored
+              state. Interrupt mode updates it as bytes arrive.
 */
 bool is_key_down(UINT8 key);
 
 /*----- Function: set_keysound -----
- PURPOSE: Change the TOS keyboard click without changing other console flags.
- INPUT: true enables the click, false disables it. Called in user mode.
- OUTPUT: Previous click setting, for restoration when this test exits.
+ PURPOSE: Enable or disable the TOS keyboard click while preserving the other
+          console settings.
+ INPUT: enabled(bool): true to enable the keyboard click, or false to disable
+        it.
+ OUTPUT: bool: The previous keyboard click setting, with true meaning enabled.
+ ASSUMPTIONS: Call from user mode so supervisor access can be entered and
+              restored safely.
 */
 bool set_keysound(bool enabled);
 

@@ -32,9 +32,10 @@ static bool playing;
 static bool ambient = true;
 
 /*----- Function: tune_music_noise -----
- PURPOSE: Set the selected song's noise period when C is not using noise.
- INPUT: Current PSG mixer and noise register.
- OUTPUT: Music noise tuning. an enabled C noise effect keeps its own tuning.
+ PURPOSE: Set the selected music style's shared noise period when channel C is
+          not using the noise generator.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 static void tune_music_noise(void)
 {
@@ -46,9 +47,10 @@ static void tune_music_noise(void)
 }
 
 /*----- Function: apply_ambient -----
- PURPOSE: Fade a quiet low drone, with a softer detuned layer on B.
- INPUT: Current note and fade step.
- OUTPUT: A/B fixed volumes and low tones; the shared envelope is untouched.
+ PURPOSE: Apply the ambient drone's current fading volume and detuned second
+          layer on channels A and B.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 static void apply_ambient(void)
 {
@@ -68,9 +70,10 @@ static void apply_ambient(void)
 }
 
 /*----- Function: apply_impact -----
- PURPOSE: Apply one state of the noisy B strike.
- INPUT: Current note tuning and impact step. Caller selects a valid step.
- OUTPUT: B pitch/volume and available noise tuning.
+ PURPOSE: Apply the current pitch and fading volume of the chase theme's noisy
+          channel B impact.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 static void apply_impact(void)
 {
@@ -86,9 +89,10 @@ static void apply_impact(void)
 }
 
 /*----- Function: update_impact -----
- PURPOSE: Advance the chase strike or the quieter ambient fade.
- INPUT: Current note duration and its remaining ticks.
- OUTPUT: B state for the current fraction of the beat.
+ PURPOSE: Advance the channel B impact state or ambient fade by one timing
+          step.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 static void update_impact(void)
 {
@@ -110,9 +114,10 @@ static void update_impact(void)
 }
 
 /*----- Function: play_note -----
- PURPOSE: Apply an ambient drone or chase note, or play a rest.
- INPUT: The sequencer's current note index.
- OUTPUT: A/B tone and noise, with fixed volumes.
+ PURPOSE: Apply the current ambient drone, chase note or rest to the music
+          channels.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 static void play_note(void)
 {
@@ -139,9 +144,15 @@ static void play_note(void)
 }
 
 /*----- Function: set_music -----
- PURPOSE: Validate and select a persistent, looping note array.
- INPUT: Notes and count.
- OUTPUT: true on success; invalid input preserves the selected song.
+ PURPOSE: Validate and select a looping note sequence while retaining the
+          current ambient or chase style.
+ INPUT: notes(const MusicNote*): Address of the music-note array. It must
+        remain readable while selected for playback.
+        count(UINT16): Number of notes in the sequence. Must be greater than 0.
+ OUTPUT: bool: true if the sequence was accepted, or false if its data is
+         invalid. Invalid data leaves the selected song unchanged.
+ ASSUMPTIONS: Notes have positive duration, tone periods from 0 through 4095
+              and volumes from 0 through 15. Tone period 0 represents a rest.
 */
 bool set_music(const MusicNote *notes, UINT16 count)
 {
@@ -166,9 +177,10 @@ bool set_music(const MusicNote *notes, UINT16 count)
 }
 
 /*----- Function: start_music -----
- PURPOSE: Restart the chosen song. Ambience is selected initially.
- INPUT: None.
- OUTPUT: A/B ambience or chase sound, according to the selected style.
+ PURPOSE: Restart the selected song at its first note. Use ambience when no
+          other song has been selected.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void start_music(void)
 {
@@ -178,9 +190,10 @@ void start_music(void)
 }
 
 /*----- Function: start_ambient_music -----
- PURPOSE: Start the quiet background for when the player is not being chased.
- INPUT: None. Call on a change to the non-chase state, not every frame.
- OUTPUT: Three fading ten-second tones loop on A/B. C effects continue.
+ PURPOSE: Select and start the quiet low-pitched ambient loop on channels A and
+          B, fading each drone over ten seconds.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void start_ambient_music(void)
 {
@@ -191,9 +204,10 @@ void start_ambient_music(void)
 }
 
 /*----- Function: start_chase_music -----
- PURPOSE: Switch from ambience to the existing chase loop.
- INPUT: None. Call when a chase starts, not every frame.
- OUTPUT: Chase bass and impacts on A/B. C effects continue.
+ PURPOSE: Select and start the noisy chase theme on channels A and B while
+          leaving channel C effects active.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void start_chase_music(void)
 {
@@ -204,9 +218,13 @@ void start_chase_music(void)
 }
 
 /*----- Function: update_music -----
- PURPOSE: Advance notes and strikes while preserving their remaining ticks.
- INPUT: Tick delta.
- OUTPUT: Current A/B state, with no busy waiting.
+ PURPOSE: Advance the looping music and its fading layers by the supplied
+          number of ticks without waiting for time to pass.
+ INPUT: time_elapsed(UINT32): Elapsed time in 1/70-second ticks. Zero leaves
+        playback unchanged.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The sound update owner supplies elapsed ticks once, without
+              advancing the same interval twice.
 */
 void update_music(UINT32 time_elapsed)
 {
@@ -227,9 +245,10 @@ void update_music(UINT32 time_elapsed)
 }
 
 /*----- Function: stop_music -----
- PURPOSE: Mute music channels A/B and stop advancing the song.
- INPUT: None.
- OUTPUT: CHannel A and B stop. C isn't used for music so nothing changes there.
+ PURPOSE: Mute music channels A and B and stop advancing the song while leaving
+          channel C effects active.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void stop_music(void)
 {

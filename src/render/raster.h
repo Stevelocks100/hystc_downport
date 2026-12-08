@@ -5,201 +5,240 @@
 #include "../include/globals.h"
 
 /*----- Function: set_video_base -----
- PURPOSE: Select the physical screen from C while retaining the logical screen.
- INPUT: Screen base, called from main rather than an interrupt handler.
- OUTPUT: Physical screen selected through the OS Setscreen function.
+ PURPOSE: Select the supplied buffer as the physical display screen while
+          retaining the logical screen and current resolution.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The screen is 256-byte aligned. Call from the main program rather
+              than an interrupt. The current implementation uses the OS screen
+              call.
 */
 void set_video_base(UINT8 *base);
 
 
 /*----- Function: clear_screen -----
- PURPOSE: Clears all 32000 bytes of the supplied frame buffer.
-
- INPUT: Address(UINT8*): to the start of the screen
-
- OUTPUT: None
-
+ PURPOSE: Clear all 32000 bytes of the supplied monochrome screen buffer to
+          white.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The buffer contains at least 32000 writable bytes. A set bit
+              represents black and a cleared bit represents white.
 */
 void clear_screen(UINT8 *base);
 
 /*----- Function: clear_region -----
-
- PURPOSE: Clear a region of the screen. The section is specified by the coordinates of the top left corner, and the height and width of the region.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the top left pixel of the region
-        Length: the length (number of rows) in pixels of the region
-        Width: the width (number of columns) in pixels of the region
-
- OUTPUT: None
-
+ PURPOSE: Clear a rectangular pixel region to white, using its top-left
+          position, height in rows and width in columns. Clip the region to the
+          screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the region's top-left pixel.
+        col(int): Screen column of the region's top-left pixel.
+        length(UINT16): Height of the rectangular region in pixel rows.
+        width(UINT16): Width of the rectangular region in pixel columns.
+ OUTPUT: Nothing.
 */
 void clear_region(UINT8 *base, int row, int col, UINT16 length, UINT16 width);
 
 /*----- Function: plot_pixel -----
-
- PURPOSE: Plots a single pixel on the screen.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the location of the pixel to plot
-
- OUTPUT: None
-
+ PURPOSE: Set one pixel to black if its coordinates are on the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the drawing position in pixels, measured
+        downward from the top edge.
+        col(int): Screen column of the drawing position in pixels, measured
+        rightward from the left edge.
+ OUTPUT: Nothing.
 */
 void plot_pixel(UINT8 *base, int row, int col);
 
 /*----- Function: plot_horizontal_line -----
-
- PURPOSE: Plot a horizontal line on the screen. The horizontal line is specified by the leftmost pixel of the line and the length of the line.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the leftmost pixel of the horizontal line
-        Length: the length in pixels of the line
-
- OUTPUT: None
+ PURPOSE: Draw a black horizontal line from its leftmost pixel for the
+          specified length, clipped to the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the horizontal line in pixels.
+        col(int): Screen column of the leftmost pixel of the line.
+        length(UINT16): Length of the line in pixel columns, extending
+        rightward from (row,col).
+ OUTPUT: Nothing.
 */
 void plot_horizontal_line(UINT8 *base, int row, int col, UINT16 length);
 
 /*----- Function: clear_horizontal_line -----
-
- PURPOSE: The opposite of plot_horizontal_line. The horizontal line is specified by the leftmost pixel of the line and the length of the line.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the leftmost pixel of the horizontal line
-        Length: the length in pixels of the line
-
- OUTPUT: None
+ PURPOSE: Clear a horizontal line to white from its leftmost pixel for the
+          specified length, clipped to the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the horizontal line in pixels.
+        col(int): Screen column of the leftmost pixel of the line.
+        length(UINT16): Length of the line in pixel columns, extending
+        rightward from (row,col).
+ OUTPUT: Nothing.
 */
 void clear_horizontal_line(UINT8 *base, int row, int col, UINT16 length);
 
 /*----- Function: plot_vertical_line -----
-
-     PURPOSE: Plot a vertical line on the screen. The vertical line is specified by the topmost pixel of the line and the length of the line.
-
-     INPUT: Address(UINT8*): to the start of the screen
-            Position(row,col): the coordinates of the topmost pixel of the vertical line
-            Length: the length in pixels of the line
-
-     OUTPUT: None
-    */
+ PURPOSE: Draw a black vertical line from its topmost pixel for the specified
+          length, clipped to the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the topmost pixel of the line.
+        col(int): Screen column of the vertical line in pixels.
+        length(UINT16): Length of the line in pixel rows, extending downward
+        from (row,col).
+ OUTPUT: Nothing.
+*/
 void plot_vertical_line(UINT8 *base, int row, int col, UINT16 length);
 
 /*----- Function: plot_line -----
-
- PURPOSE: Plots a line on the screen between the two given points.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(start_row,start_col): the coordinates of the start of the line
-        Position(end_row,end_col): the coordinates of the end of the line
-
- OUTPUT: None
+ PURPOSE: Draw a black straight line between two pixel positions, including
+          both endpoints. Draw only the pixels that lie on the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        start_row(int): Screen row of the first endpoint in pixels.
+        start_col(int): Screen column of the first endpoint in pixels.
+        end_row(int): Screen row of the last endpoint in pixels.
+        end_col(int): Screen column of the last endpoint in pixels.
+ OUTPUT: Nothing.
 */
 void plot_line(UINT8 *base, int start_row, int start_col, int end_row, int end_col);
 
 /*----- Function: plot_rectangle -----
-
- PURPOSE: Plots a rectangle on the screen given by the top left pixel, and the length and width of the rectangle.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the top left pixel of the rectangle
-        Length: the length (number of rows) in pixels of the rectangle
-        Width: the width (number of columns) in pixels of the rectangle
-
- OUTPUT: None
+ PURPOSE: Draw a filled black rectangle from its top-left pixel, using the
+          specified height in rows and width in columns. Clip the rectangle to
+          the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the region's top-left pixel.
+        col(int): Screen column of the region's top-left pixel.
+        length(UINT16): Height of the rectangular region in pixel rows.
+        width(UINT16): Width of the rectangular region in pixel columns.
+ OUTPUT: Nothing.
 */
 void plot_rectangle(UINT8 *base, int row, int col, UINT16 length, UINT16 width);
 
 /*----- Function: plot_square -----
-
- PURPOSE: Plots a square on the screen given by the top left pixel, and the length of the sides of the square.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the top left pixel of the square
-        Side: the length of each side, in pixels, of the square
-
- OUTPUT: None
+ PURPOSE: Draw a filled black square from its top-left pixel, clipped to the
+          screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the region's top-left pixel.
+        col(int): Screen column of the region's top-left pixel.
+        side(UINT16): Length of each side of the square in pixels.
+ OUTPUT: Nothing.
 */
 void plot_square(UINT8 *base, int row, int col, UINT16 side);
 
 /*----- Function: plot_triangle -----
-
- PURPOSE: Plots a triangle on the screen given by the coordinate of the 90° angle, the length of the base, the length of the height, and the direction of the triangle.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the pixel of the 90° angle of the triangle
-        Base: the length (number of columns) of the base in pixels of the triangle
-        Height: the length (number of rows) of the height in pixels of the triangle
-        Direction: Describes where the coordinate is relative to the rest of the triangle
-              0 - Coordinate is the top left point of the triangle
-              1 - Coordinate is the top right point of the triangle
-              2 - Coordinate is the bottom left point of the triangle
-              3 - Coordinate is the bottom right point of the triangle
-
-
- OUTPUT: None. Dimensions count pixels; zero sizes and invalid directions do nothing.
+ PURPOSE: Draw a filled black right-angled triangle from the pixel at its right
+          angle, using the specified orientation and dimensions. Clip drawing
+          to the screen and ignore zero sizes or invalid directions.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row in pixels of the triangle's right-angle vertex.
+        col(int): Screen column in pixels of the triangle's right-angle vertex.
+        triangle_base(UINT16): Length of the horizontal triangle base in pixel
+        columns.
+        height(UINT16): Height of the triangle in pixel rows.
+        direction(UINT8): Position of the right-angle vertex relative to the
+        triangle. Use 0 for top left, 1 for top right, 2 for bottom left or 3
+        for bottom right.
+ OUTPUT: Nothing.
 */
 void plot_triangle(UINT8 *base, int row, int col, UINT16 triangle_base,
                    UINT16 height, UINT8 direction);
 
 /*----- Function: plot_8bit_bitmap -----
-
- PURPOSE: Plots a bitmap to the screen given by the top left pixel of the bitmap and the height of bitmap.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the top left pixel of the bitmap
-        Height: the length (number of rows) of the height in pixels of the bitmap
-
- OUTPUT: None
+ PURPOSE: Draw an 8-pixel-wide bitmap at its top-left pixel position for the
+          specified height. Replace both black and white bitmap pixels and clip
+          drawing to the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the bitmap's top-left pixel.
+        col(int): Screen column of the bitmap's top-left pixel.
+        bitmap(const UINT8*): Address of the source bitmap. Each array element
+        holds one row with the leftmost pixel in the most significant bit. The
+        array contains at least height rows.
+        height(UINT16): Height of the bitmap in pixel rows.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Source and destination pointers are valid. The bitmap is opaque
+              rather than masked.
 */
 void plot_8bit_bitmap(UINT8 *base, int row, int col, const UINT8 *bitmap, UINT16 height);
 
 /*----- Function: plot_16bit_bitmap -----
-
- PURPOSE: Plots a bitmap to the screen given by the top left pixel of the bitmap and the height of bitmap.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the top left pixel of the bitmap
-        Height: the length (number of rows) of the height in pixels of the bitmap
-
- OUTPUT: None
+ PURPOSE: Draw a 16-pixel-wide bitmap at its top-left pixel position for the
+          specified height. Replace both black and white bitmap pixels and clip
+          drawing to the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the bitmap's top-left pixel.
+        col(int): Screen column of the bitmap's top-left pixel.
+        bitmap(const UINT16*): Address of the source bitmap. Each array element
+        holds one row with the leftmost pixel in the most significant bit. The
+        array contains at least height rows.
+        height(UINT16): Height of the bitmap in pixel rows.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Source and destination pointers are valid. Source UINT16 elements
+              are correctly aligned for the 68000. The bitmap is opaque rather
+              than masked.
 */
 void plot_16bit_bitmap(UINT8 *base, int row, int col, const UINT16 *bitmap, UINT16 height);
 
 /*----- Function: plot_32bit_bitmap -----
-
- PURPOSE: Plots a bitmap to the screen given by the top left pixel of the bitmap and the height of bitmap.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Position(row,col): the coordinates of the top left pixel of the bitmap
-        Height: the length (number of rows) of the height in pixels of the bitmap
-
- OUTPUT: None
+ PURPOSE: Draw a 32-pixel-wide bitmap at its top-left pixel position for the
+          specified height. Replace both black and white bitmap pixels and clip
+          drawing to the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        row(int): Screen row of the bitmap's top-left pixel.
+        col(int): Screen column of the bitmap's top-left pixel.
+        bitmap(const UINT32*): Address of the source bitmap. Each array element
+        holds one row with the leftmost pixel in the most significant bit. The
+        array contains at least height rows.
+        height(UINT16): Height of the bitmap in pixel rows.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Source and destination pointers are valid. Source UINT32 elements
+              are correctly aligned for the 68000. The bitmap is opaque rather
+              than masked.
 */
 void plot_32bit_bitmap(UINT8 *base, int row, int col, const UINT32 *bitmap, UINT16 height);
 
 /*----- Function: plot_character -----
-
- PURPOSE: Plots a single character, as a bitmap from a font table, to the screen.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Address(UINT8*): to a 4096-byte TOS font map (ASCII + row * 256)
-        Position(row,col): the coordinates of the top left pixel of the character
-        ch(char): the character to be written to the screen
-
- OUTPUT: None
+ PURPOSE: Draw one 8 by 16 character from the supplied font at its top-left
+          pixel position, clipped to the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        font(const UINT8*): Address of a readable 4096-byte font table
+        containing 256 characters of 8 by 16 pixels in TOS row layout.
+        row(int): Screen row of the character's top-left pixel.
+        col(int): Screen column of the character's top-left pixel.
+        ch(char): Character whose unsigned byte value selects a glyph from the
+        font table.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Font and screen storage are valid. Font bytes use character + 256
+              multiplied by glyph row as their index.
 */
 void plot_character(UINT8 *base, const UINT8 *font, int row, int col, char ch);
 
 /*----- Function: plot_string -----
-
- PURPOSE: Plots a string, as a sequence of bitmaps from a font table, to the screen.
-
- INPUT: Address(UINT8*): to the start of the screen
-        Address(UINT8*): to a font map
-        Position(row,col): the coordinates of the top left pixel of the string
-        ch(c-string): the string to be written to the screen
-
- OUTPUT: None
+ PURPOSE: Draw a null-terminated string as consecutive 8 by 16 characters from
+          the supplied font, clipped to the screen.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        font(const UINT8*): Address of a readable 4096-byte font table
+        containing 256 characters of 8 by 16 pixels in TOS row layout.
+        row(int): Screen row of the first character's top-left pixel.
+        col(int): Screen column of the first character's top-left pixel.
+        text(const char*): Address of the null-terminated character string to
+        draw.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Font and screen storage are valid and text is null-terminated.
+              Characters advance horizontally by 8 pixels without line
+              wrapping.
 */
 void plot_string(UINT8 *base, const UINT8 *font, int row, int col, const char *text);
 

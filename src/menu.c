@@ -40,9 +40,12 @@ typedef struct
 } MenuCursor;
 
 /*----- Function: get_time -----
- PURPOSE: Read the TOS 70 Hz counter for menu audio timing.
- INPUT: None.
- OUTPUT: Current tick count.
+ PURPOSE: Read the TOS 70 Hz clock counter while temporarily entering
+          supervisor mode.
+ INPUT: Nothing.
+ OUTPUT: UINT32: Current TOS clock count in 1/70-second ticks.
+ ASSUMPTIONS: Call from user mode. This menu clock depends on the TOS counter
+              at address 0x462.
 */
 static UINT32 get_time(void)
 {
@@ -55,9 +58,11 @@ static UINT32 get_time(void)
 }
 
 /*----- Function: update_sound -----
- PURPOSE: Advance current audio while the menu waits for input.
- INPUT: Previous clock value prior to entering the menu.
- OUTPUT: Music and effects advance by elapsed ticks; clock reading is updated.
+ PURPOSE: Advance the current music and sound effect by the ticks elapsed since
+          the saved menu clock reading, then update that reading.
+ INPUT: previous(UINT32*): Address of the previous menu clock reading in
+        1/70-second ticks. Receives the latest reading after audio is advanced.
+ OUTPUT: Nothing.
 */
 static void update_sound(UINT32 *previous)
 {
@@ -73,9 +78,15 @@ static void update_sound(UINT32 *previous)
 }
 
 /*----- Function: hide_cursor -----
- PURPOSE: Restore only the bytes covered by the previous cursor.
- INPUT: Screen and cursor holding its small saved background.
- OUTPUT: Cursor removed. Call before redrawing anything beneath it.
+ PURPOSE: Restore the screen bytes saved beneath the visible menu cursor and
+          mark the cursor as hidden.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        cursor(MenuCursor*): Address of the menu cursor state, including its
+        position, visibility and saved screen bytes.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Restore the saved bytes before changing the drawing beneath the
+              cursor.
 */
 static void hide_cursor(UINT8 *base, MenuCursor *cursor)
 {
@@ -94,9 +105,17 @@ static void hide_cursor(UINT8 *base, MenuCursor *cursor)
 }
 
 /*----- Function: show_cursor -----
- PURPOSE: Save at most 48 bytes and stamp the masked atlas cursor over the art.
- INPUT: Screen, hidden cursor and an in-bounds mouse position.
- OUTPUT: The mouse.
+ PURPOSE: Save the screen bytes beneath the mouse position and draw the masked
+          16 by 16 cursor with its top-left corner at that position.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        cursor(MenuCursor*): Address of a hidden cursor state that receives its
+        position and saved screen bytes.
+        mouse(const MouseState*): Address of the mouse snapshot with x from 0
+        through 639 and y from 0 through 399.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The cursor is hidden before drawing and the mouse position lies
+              inside the screen.
 */
 static void show_cursor(UINT8 *base, MenuCursor *cursor, const MouseState *mouse)
 {
@@ -131,9 +150,15 @@ static void show_cursor(UINT8 *base, MenuCursor *cursor, const MouseState *mouse
 }
 
 /*----- Function: render_instruction_buttons -----
- PURPOSE: Draw vertically aligned Continue and Back buttons with shared selection.
- INPUT: Current instructions selection, framebuffer and font.
- OUTPUT: Both buttons, with the selected action marked by >.
+ PURPOSE: Draw the vertically arranged Continue and Back buttons and the marker
+          for the current selection.
+ INPUT: menu(const Menu*): Address of the menu state containing the current
+        page and selected button.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        font(const UINT8*): Address of a readable 4096-byte font table
+        containing 256 characters of 8 by 16 pixels in TOS row layout.
+ OUTPUT: Nothing.
 */
 static void render_instruction_buttons(const Menu *menu, UINT8 *base, const UINT8 *font)
 {
@@ -152,9 +177,14 @@ static void render_instruction_buttons(const Menu *menu, UINT8 *base, const UINT
 }
 
 /*----- Function: render_buttons -----
- PURPOSE: Draw the current page's buttons using the shared keyboard/mouse selection.
- INPUT: Current selection, screen base and font address.
- OUTPUT: Rectangular buttons and a ">" showing which action is selected.
+ PURPOSE: Draw the buttons for the current menu page and its selection marker.
+ INPUT: menu(const Menu*): Address of the menu state containing the current
+        page and selected button.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        font(const UINT8*): Address of a readable 4096-byte font table
+        containing 256 characters of 8 by 16 pixels in TOS row layout.
+ OUTPUT: Nothing.
 */
 static void render_buttons(const Menu *menu, UINT8 *base, const UINT8 *font)
 {
@@ -176,9 +206,9 @@ static void render_buttons(const Menu *menu, UINT8 *base, const UINT8 *font)
 }
 
 /*----- Function: init_menu -----
- PURPOSE: Reset the menu before showing it.
- INPUT: Pointer to the menu state.
- OUTPUT: Title page with Play selected.
+ PURPOSE: Reset the menu to the title page with its initial button selected.
+ INPUT: menu(Menu*): Address of the menu state to initialize.
+ OUTPUT: Nothing.
 */
 static void init_menu(Menu *menu)
 {
@@ -187,9 +217,14 @@ static void init_menu(Menu *menu)
 }
 
 /*----- Function: render_menu -----
- PURPOSE: Draw the linked splash and initial menu text.
- INPUT: Menu state, screen base and font address.
- OUTPUT: Full menu. Changing selection only redraws buttons.
+ PURPOSE: Draw the splash image, title-page buttons and selection marker.
+ INPUT: menu(const Menu*): Address of the menu state containing the current
+        page and selected button.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        font(const UINT8*): Address of a readable 4096-byte font table
+        containing 256 characters of 8 by 16 pixels in TOS row layout.
+ OUTPUT: Nothing.
 */
 static void render_menu(const Menu *menu, UINT8 *base, const UINT8 *font)
 {
@@ -201,9 +236,15 @@ static void render_menu(const Menu *menu, UINT8 *base, const UINT8 *font)
 }
 
 /*----- Function: render_instructions -----
- PURPOSE: Place the controls and confirmation button in the centre of the splash.
- INPUT: Instructions page state, screen and font.
- OUTPUT: White panel over the art. The splash is redrawn only on page changes.
+ PURPOSE: Draw the splash image, cover the original button area in black and
+          place the white instructions panel and its buttons above it.
+ INPUT: menu(const Menu*): Address of the menu state containing the current
+        page and selected button.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        font(const UINT8*): Address of a readable 4096-byte font table
+        containing 256 characters of 8 by 16 pixels in TOS row layout.
+ OUTPUT: Nothing.
 */
 static void render_instructions(const Menu *menu, UINT8 *base, const UINT8 *font)
 {
@@ -223,9 +264,15 @@ static void render_instructions(const Menu *menu, UINT8 *base, const UINT8 *font
 }
 
 /*----- Function: render_loading -----
- PURPOSE: Replace the instructions panel with centred loading status.
- INPUT: Visible menu screen and font, after run_menu returns true.
- OUTPUT: LOADING retained until the first game buffer is displayed.
+ PURPOSE: Cover the central splash area with a white panel and draw the loading
+          message in its centre.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        font(const UINT8*): Address of a readable 4096-byte font table
+        containing 256 characters of 8 by 16 pixels in TOS row layout.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The visible splash screen and font are valid. The message remains
+              until the first game frame replaces it.
 */
 void render_loading(UINT8 *base, const UINT8 *font)
 {
@@ -236,9 +283,14 @@ void render_loading(UINT8 *base, const UINT8 *font)
 }
 
 /*----- Function: button_at -----
- PURPOSE: Find the button under the top-left mouse hotspot.
- INPUT: Current page and pixel position.
- OUTPUT: Button action, or MENU_NONE for the space around buttons.
+ PURPOSE: Determine which button on the current menu page contains a mouse
+          position.
+ INPUT: menu(const Menu*): Address of the menu state containing the current
+        page and selected button.
+        x(int): Screen column in pixels, measured rightward from the left edge.
+        y(int): Screen row in pixels, measured downward from the top edge.
+ OUTPUT: MenuAction: Button containing the point, or MENU_NONE if the point is
+         outside all buttons.
 */
 static MenuAction button_at(const Menu *menu, int x, int y)
 {
@@ -262,9 +314,14 @@ static MenuAction button_at(const Menu *menu, int x, int y)
 }
 
 /*----- Function: update_menu -----
- PURPOSE: Move the shared selection or confirm from a fresh keyboard press.
- INPUT: Menu and make/break event.
- OUTPUT: Confirmed action, or MENU_NONE.
+ PURPOSE: Change the menu selection or request the selected action from a fresh
+          keyboard press.
+ INPUT: menu(Menu*): Address of the menu state containing the current page and
+        selected button.
+        key(UINT8): Fresh keyboard make scan code, or 0 when there is no
+        keyboard event to process.
+ OUTPUT: MenuAction: Requested menu action, or MENU_NONE when the key only
+         changes selection or has no action.
 */
 static MenuAction update_menu(Menu *menu, UINT8 key)
 {
@@ -290,9 +347,16 @@ static MenuAction update_menu(Menu *menu, UINT8 key)
 }
 
 /*----- Function: update_mouse -----
- PURPOSE: Select on real movement and confirm the button at a latched left press.
- INPUT: Menu, new snapshot and whether the pointer moved since the previous frame.
- OUTPUT: Confirmed action, or MENU_NONE. An idle pointer leaves keyboard selection alone.
+ PURPOSE: Change the menu selection when the mouse moves over a button and
+          request an action on a recorded left press.
+ INPUT: menu(Menu*): Address of the menu state containing the current page and
+        selected button.
+        mouse(const MouseState*): Address of the captured mouse position,
+        button state and pending left-press position.
+        moved(bool): true if the pointer moved since the previous menu update,
+        allowing hover selection to change.
+ OUTPUT: MenuAction: Button action requested by a recorded left press, or
+         MENU_NONE when no button was clicked.
 */
 static MenuAction update_mouse(Menu *menu, const MouseState *mouse, bool moved)
 {
@@ -309,9 +373,11 @@ static MenuAction update_mouse(Menu *menu, const MouseState *mouse, bool moved)
 }
 
 /*----- Function: release_controls -----
- PURPOSE: Prevent confirmation presses from carrying into the next page or game.
- INPUT: Previous audio clock.
- OUTPUT: Return, Escape and left mouse released.
+ PURPOSE: Drain queued key events and wait for Enter, Escape and the left mouse
+          button to be released while advancing menu audio.
+ INPUT: previous(UINT32*): Address of the previous menu clock reading in
+        1/70-second ticks. Receives the latest reading after audio is advanced.
+ OUTPUT: Nothing.
 */
 static void release_controls(UINT32 *previous)
 {
@@ -327,9 +393,19 @@ static void release_controls(UINT32 *previous)
 }
 
 /*----- Function: show_page -----
- PURPOSE: Change pages without saving a screen or leaving old cursor pixels behind.
- INPUT: Menu, framebuffer/font, cursor and previous audio reading.
- OUTPUT: New page with a fresh confirmation required and its cursor background saved.
+ PURPOSE: Remove the old cursor, draw the selected menu page, wait for
+          confirmation controls to be released and draw the cursor again.
+ INPUT: menu(const Menu*): Address of the menu state containing the current
+        page and selected button.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        font(const UINT8*): Address of a readable 4096-byte font table
+        containing 256 characters of 8 by 16 pixels in TOS row layout.
+        cursor(MenuCursor*): Address of the menu cursor state, including its
+        position, visibility and saved screen bytes.
+        previous(UINT32*): Address of the previous menu clock reading in
+        1/70-second ticks. Receives the latest reading after audio is advanced.
+ OUTPUT: Nothing.
 */
 static void show_page(const Menu *menu, UINT8 *base, const UINT8 *font,
                       MenuCursor *cursor, UINT32 *previous)
@@ -346,9 +422,18 @@ static void show_page(const Menu *menu, UINT8 *base, const UINT8 *font,
 }
 
 /*----- Function: run_menu -----
- PURPOSE: Run the title and instructions pages, with keyboard and mouse controls.
- INPUT: Screen/font, from user mode after init_input. Polling or IRQ input works.
- OUTPUT: true after Continue, false after Quit.
+ PURPOSE: Display and run the title and instructions pages with keyboard and
+          mouse selection until the player confirms starting or quitting. Play
+          a click when the selection changes.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        font(const UINT8*): Address of a readable 4096-byte font table
+        containing 256 characters of 8 by 16 pixels in TOS row layout.
+ OUTPUT: bool: true after Continue confirms starting the game, or false after
+         Quit is selected.
+ ASSUMPTIONS: Input is initialized and the caller is in user mode. Screen and
+              font pointers are valid. Menu audio timing runs while the game
+              VBL handler is stopped.
 */
 bool run_menu(UINT8 *base, const UINT8 *font)
 {
@@ -361,7 +446,8 @@ bool run_menu(UINT8 *base, const UINT8 *font)
     UINT8 key;
     init_menu(&menu);
     cursor.visible = false;
-    set_mouse_position(SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
+    set_mouse_position(0, 0); /* mouse starting pos */
+    /* it was at center of the screen but it was kinda acting weird. */
     previous = get_time();
     show_page(&menu, base, font, &cursor, &previous);
     frame = previous;

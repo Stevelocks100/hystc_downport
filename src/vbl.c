@@ -14,9 +14,12 @@ static Model *modelPtr;
 static bool player_triggered_trap;
 
 /*----- Function: request_held_movement -----
- PURPOSE: Publish continuous controls after queued turn/quit events are consumed.
- INPUT: Model and the interrupt-collected held-key state. W takes priority over S.
- OUTPUT: Speed divisor and one movement request, without resetting the timer.
+ PURPOSE: Store movement and sprint requests from the current held-key state.
+          Give forward movement priority when forward and backward are both
+          held.
+ INPUT: model(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+ OUTPUT: Nothing.
 */
 static void request_held_movement(Model *model)
 {
@@ -32,9 +35,13 @@ static void request_held_movement(Model *model)
 }
 
 /*----- Function: request_held_interact -----
- PURPOSE: Publish continuous interaction after initial interaction event is consumed.
- INPUT: Model and any queued E press, including a tap released before this VBL.
- OUTPUT: Exactly one held interaction update for this VBL.
+ PURPOSE: Store interaction as active when E is held or was pressed since the
+          previous game tick.
+ INPUT: modelPtr(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+        pressed(bool): true if an E press was queued this tick, even when the
+        key has already been released.
+ OUTPUT: Nothing.
 */
 static void request_held_interact(Model *modelPtr, bool pressed)
 {
@@ -43,9 +50,10 @@ static void request_held_interact(Model *modelPtr, bool pressed)
 }
 
 /*----- Function: tick -----
- PURPOSE: Count game VBLs and call second() once every 70 ticks.
- INPUT: None. Called by the C VBL handler.
- OUTPUT: Updated own tick counter without relying on TOS vbclock.
+ PURPOSE: Increase the game VBL counter and record one elapsed second after
+          every 70 ticks.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void tick(void)
 {
@@ -59,10 +67,13 @@ void tick(void)
 }
 
 /*----- Function: do_vbl_isr -----
- PURPOSE: C VBL handler called by the small assembly entry/exit wrapper.
- INPUT: None. Game/sound state must be initialized before installing VBL.
- OUTPUT: Sound advances, event hooks run, then main is asked to process a frame.
-         Full rendering and BFS remain in main, outside the interrupt handler.
+ PURPOSE: Advance game timing, audio, input requests, timed movement, cat
+          encounters and trap sounds for one VBL, then request a rendered
+          frame.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Called by the assembly VBL wrapper in supervisor mode after game
+              initialization. Full-frame drawing stays outside the interrupt.
 */
 void do_vbl_isr(void)
 {
@@ -71,7 +82,8 @@ void do_vbl_isr(void)
     update_music(1);
     process_async_events();
     process_synch_events();
-    if (modelPtr != 0 &&
+    if (modelPtr != 0) tick_copycat(modelPtr);
+    if (modelPtr != 0 && modelPtr->copycat.screen == CC_SCREEN_NORMAL &&
         cats_stepped_on_noise_trap(modelPtr->cats, &modelPtr->map,
                                    modelPtr->player.roomCoords) &&
         !player_triggered_trap)
@@ -82,12 +94,11 @@ void do_vbl_isr(void)
 }
 
 /*----- Function: process_synch_events -----
- PURPOSE: Run short timed model updates in VBL.
- INPUT: Model supplied through vbl_set_model before installing VBL.
- OUTPUT: Cooldown counts down to zero and waits there while idle.
-         Releasing/repressing movement does not reset an active cooldown.
-         Stamina advances once per VBL.
-         Cats wander independently; successful player moves play footsteps.
+ PURPOSE: Advance cat wandering, stamina and the player's movement cooldown by
+          one tick. Move when a request is active and its cooldown expires,
+          then request the appropriate step or trap sound.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void process_synch_events(void)
 {
@@ -98,6 +109,7 @@ void process_synch_events(void)
     player_triggered_trap = false;
     if (modelPtr == 0)
         return;
+    if (modelPtr->copycat.screen != CC_SCREEN_NORMAL) return;
     tick_cats(modelPtr->cats, &modelPtr->map);
     player = &modelPtr->player;
     if (player->activeTerminal != NULL)
@@ -154,10 +166,14 @@ void process_synch_events(void)
 }
 
 /*----- Function: process_key_events -----
- PURPOSE: Apply queued turn/interact/quit presses once, even if main is still rendering.
- INPUT: None.
- OUTPUT: Facing/quit changes and whether E was pressed. Held use advances later,
-         once per VBL. Releases and held-key repeats do not turn.
+ PURPOSE: Consume queued keyboard events, apply new turn and flashlight
+          presses, record interaction presses and request quitting on Escape.
+          Ignore release events.
+ INPUT: Nothing.
+ OUTPUT: bool: true if an E press was consumed during this call, otherwise
+         false.
+ ASSUMPTIONS: The stored model pointer and interrupt-collected input state are
+              valid. At most INPUT_QUEUE_SIZE events are consumed.
 */
 static bool process_key_events(void)
 {
@@ -192,9 +208,11 @@ static bool process_key_events(void)
 }
 
 /*----- Function: process_async_events -----
- PURPOSE: Apply captured key events and current held controls each VBL.
- INPUT: Initialized model and interrupt-mode input.
- OUTPUT: Turns, movement, sprint and quit apply while main renders a frozen snapshot.
+ PURPOSE: Apply queued keyboard actions and held controls to the model's
+          requests. Suppress gameplay controls during encounter screens and
+          accept confirmation after game over is displayed.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
 */
 void process_async_events(void)
 {
@@ -202,6 +220,18 @@ void process_async_events(void)
     bool interact_pressed = false;
     if (modelPtr == 0)
         return;
+    if (modelPtr->copycat.screen != CC_SCREEN_NORMAL)
+    {
+        modelPtr->player.moving = false;
+        while (has_input())
+        {
+            request = get_input();
+            if (modelPtr->copycat.state == CC_OVER && modelPtr->copycat.screenShown &&
+                (request == KEY_RETURN || request == KEY_ESCAPE))
+                quit_request = true;
+        }
+        return;
+    }
     if (!quit_request)
         interact_pressed = process_key_events();
     if (quit_request)
@@ -222,9 +252,12 @@ void process_async_events(void)
 }
 
 /*----- Function: vbl_set_model -----
- PURPOSE: Supply the model used by the incoming VBL event hooks.
- INPUT: Initialized model, or zero to clear it. Call before installing VBL.
- OUTPUT: Stored model pointer.
+ PURPOSE: Store the model pointer used by the game VBL handler, or clear it to
+          disable model updates.
+ INPUT: model(Model*): Address of the initialized game model containing the
+        player, map, cats and encounter state.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Set or clear the pointer while game model updates are stopped.
 */
 void vbl_set_model(Model *model)
 {
@@ -232,9 +265,12 @@ void vbl_set_model(Model *model)
 }
 
 /*----- Function: start_vbl -----
- PURPOSE: Begin custom timing after game initialization and retain the old vector.
- INPUT: None. model and sound must already be initialized.
- OUTPUT: Own tick counter and main-loop request flag, without using TOS vbclock.
+ PURPOSE: Reset game timing and request flags, save the original VBL vector and
+          install the game's interrupt handler.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Initialize model, sound and input first and supply the model
+              pointer before installing the handler. Call from user mode.
 */
 void start_vbl(void)
 {
@@ -249,9 +285,12 @@ void start_vbl(void)
 }
 
 /*----- Function: stop_vbl -----
- PURPOSE: Return VBL handling to the saved owner after the display is restored.
- INPUT: None.
- OUTPUT: Custom VBLs no longer run.
+ PURPOSE: Restore the saved VBL vector, detach the game model and stop
+          requesting rendered frames.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Restore the display before removing the handler. Call from user
+              mode.
 */
 void stop_vbl(void)
 {
@@ -264,10 +303,16 @@ void stop_vbl(void)
 }
 
 /*----- Function: install_vector -----
- PURPOSE: Installs our custom ISR at a chosen vector
- INPUT: num - vector #, vector - address of our ISR
- OUTPUT: address of original ISR, must be restored before quitting
- Implemented according to lab
+ PURPOSE: Replace an exception vector with the supplied handler and retain the
+          previous handler address for restoration.
+ INPUT: num(int): Exception vector number whose handler address is stored at
+        memory address num multiplied by 4.
+        vector(Vector): Address of the interrupt or exception handler to
+        install.
+ OUTPUT: Vector: Previous handler address, which must be restored before the
+         program exits.
+ ASSUMPTIONS: The vector number is valid and the caller is in user mode. Retain
+              the returned handler for later restoration.
 */
 Vector install_vector(int num, Vector vector)
 {
@@ -281,9 +326,14 @@ Vector install_vector(int num, Vector vector)
 }
 
 /*----- Function: set_video_base -----
- PURPOSE: Select the physical screen from C while retaining the logical screen.
- INPUT: Screen base, called from main rather than an interrupt handler.
- OUTPUT: Physical screen selected through the OS Setscreen function.
+ PURPOSE: Select the supplied buffer as the physical display screen while
+          retaining the logical screen and current resolution.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The screen is 256-byte aligned. Call from the main program rather
+              than an interrupt. The current implementation uses the OS screen
+              call.
 */
 void set_video_base(UINT8 *base)
 {

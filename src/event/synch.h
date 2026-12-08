@@ -5,28 +5,44 @@
 
 extern volatile UINT32 seconds;
 
+/*----- Function: second -----
+ PURPOSE: Increase the shared elapsed-seconds counter by one.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
 void second(void);
 
 /*----- Function: tick_cats -----
- PURPOSE: Keep wandering on the game clock even when the player is standing still.
- INPUT: Initialized cat array and map.
- OUTPUT: Every unfound cat's wait advances by one tick.
+ PURPOSE: Advance each cat's wandering timer by one game tick and attempt any
+          wandering steps that become due.
+ INPUT: cats(Cat[CATS]): Array of CATS initialized cats whose positions and
+        movement state are read or updated.
+        map(const Map*): Address of the initialized map containing all ten
+        rooms.
+ OUTPUT: Nothing.
 */
 void tick_cats(Cat cats[CATS], const Map *map);
 
 /*----- Function: tick_staminabar -----
- PURPOSE: Drain stamina while sprinting, or regenerate after the cooldown.
- INPUT: Actual player bar and whether moving at sprint speed for one VBL tick.
- OUTPUT: One point drained per two active ticks, but recovery is still 1 tick.
-         Values stay between zero and staminaTotal.
+ PURPOSE: Drain one stamina point every two active sprint ticks. After
+          sprinting stops, count down the recovery delay and restore one point
+          per tick until full.
+ INPUT: stamBar(StaminaBar*): Address of the stamina bar whose level, recovery
+        delay and drain accumulator are updated.
+        active(bool): true for one active sprinting tick, or false for an idle
+        or walking recovery tick.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The bar is initialized and this function is called once per game
+              tick. Sprinting ticks may accumulate across short pauses.
 */
 void tick_staminabar(StaminaBar *stamBar, bool active);
 
 /*----- Function: tick_copycat_path -----
- PURPOSE: Select a following cat once, detect its movement, and budget path work.
- INPUT: Initialized model after this tick's cat and door changes.
- OUTPUT: Stable target and incremental direction field.
-         Removing the selected cat from playerCats allows a new target.
+ PURPOSE: Retain a following cat as the path target, update its destination and
+          process a limited amount of direction-field work.
+ INPUT: model(Model*): Address of the initialized live game model. Its
+        encounter and cat state are updated for one game tick.
+ OUTPUT: Nothing.
 */
 void tick_copycat_path(Model *model);
 

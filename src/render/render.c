@@ -5,9 +5,14 @@
 /* main render code. */
 
 /*----- Function: on_board -----
- PURPOSE: Determine whether a logical tile lies in the board.
- INPUT: Map row and column.
- OUTPUT: true for valid tile coordinates.
+ PURPOSE: Check whether a room-local row and column identify a tile on the
+          board.
+ INPUT: row(int): Room-local tile row, measured downward from the top of the
+        room.
+        col(int): Room-local tile column, measured rightward from the left of
+        the room.
+ OUTPUT: bool: true for rows 0 through 24 and columns 0 through 39, otherwise
+         false.
 */
 static bool on_board(int row, int col)
 {
@@ -15,9 +20,11 @@ static bool on_board(int row, int col)
 }
 
 /*----- Function: room_is_lit -----
- PURPOSE: Exempt the starting room from flashlight culling and darkness.
- INPUT: Viewing player, including room coordinates.
- OUTPUT: true only in room (1,3). The player's flashlight setting is preserved.
+ PURPOSE: Check whether the player is in the fully lit starting room at map
+          coordinates (1,3).
+ INPUT: viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+ OUTPUT: bool: true in starting room (1,3), otherwise false.
 */
 static bool room_is_lit(const Player *viewer)
 {
@@ -25,9 +32,17 @@ static bool room_is_lit(const Player *viewer)
 }
 
 /*----- Function: tile_cone_interval -----
- PURPOSE: Find the flashlight's visible tile columns on one room row.
- INPUT: Viewer, local room row and pointers receiving half-open bounds.
- OUTPUT: Cone interval.
+ PURPOSE: Calculate the flashlight cone's potentially visible tile-column range
+          for one room row.
+ INPUT: viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        row(int): Room-local tile row, measured downward from the top of the
+        room.
+        left(int*): Address receiving the first visible tile column, included
+        in the interval.
+        right(int*): Address receiving the tile column just after the visible
+        interval, excluded from the interval.
+ OUTPUT: Nothing.
 */
 static void tile_cone_interval(const Player *viewer, int row, int *left, int *right)
 {
@@ -63,9 +78,18 @@ static void tile_cone_interval(const Player *viewer, int row, int *left, int *ri
 }
 
 /*----- Function: tile_interval -----
- PURPOSE: Combine the local visible square and flashlight once per room row.
- INPUT: Valid viewer, local room row and pointers receiving column bounds.
- OUTPUT: Half-open interval clipped to this room. Camera offsets stay fixed.
+ PURPOSE: Calculate the visible tile-column range for one room row by combining
+          the player's nearby square with the flashlight cone. Make the entire
+          starting room visible.
+ INPUT: viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        row(int): Room-local tile row, measured downward from the top of the
+        room.
+        left(int*): Address receiving the first visible tile column, included
+        in the interval.
+        right(int*): Address receiving the tile column just after the visible
+        interval, excluded from the interval.
+ OUTPUT: Nothing.
 */
 static void tile_interval(const Player *viewer, int row, int *left, int *right)
 {
@@ -106,10 +130,16 @@ static void tile_interval(const Player *viewer, int row, int *left, int *right)
 }
 
 /*----- Function: tile_visible -----
- PURPOSE: Describe the player's local area plus a 90-degree forward cone.
- INPUT: Viewer and a tile position.
- OUTPUT: Visibility of the whole tile. Two tiles behind the player remain
-         locally visible.
+ PURPOSE: Check whether a room tile lies inside the player's nearby visible
+          square or flashlight cone, or belongs to the fully lit starting room.
+ INPUT: viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        row(int): Room-local tile row, measured downward from the top of the
+        room.
+        col(int): Room-local tile column, measured rightward from the left of
+        the room.
+ OUTPUT: bool: true if the tile is on the board and within the visible area,
+         otherwise false.
 */
 static bool tile_visible(const Player *viewer, int row, int col)
 {
@@ -121,9 +151,10 @@ static bool tile_visible(const Player *viewer, int row, int col)
 }
 
 /*----- Function: tile_sprite -----
- PURPOSE: Select the sprite for a tile's current model state.
- INPUT: Tile object.
- OUTPUT: Sprite index, or -1 for normal floor and deferred graphics.
+ PURPOSE: Select the atlas sprite for a tile's type and door-half state.
+ INPUT: tile(const Tile*): Address of the tile whose type and door-half state
+        are inspected or set.
+ OUTPUT: int: Sprite-array index, or -1 when the tile has no sprite to draw.
 */
 static int tile_sprite(const Tile *tile)
 {
@@ -156,9 +187,18 @@ static int tile_sprite(const Tile *tile)
 }
 
 /*----- Function: render_tile -----
- PURPOSE: Draw one tile in its fixed, centered grid position.
- INPUT: Tile, map row/column and framebuffer.
- OUTPUT: One sprite. Unknown types and out-of-board coordinates do nothing.
+ PURPOSE: Draw the tile's 16 by 16 sprite at its fixed position in the
+          room-centred grid. Skip tiles without artwork and coordinates outside
+          the board.
+ INPUT: tile(const Tile*): Address of the tile whose type and door-half state
+        are inspected or set.
+        row(int): Room-local tile row, measured downward from the top of the
+        room.
+        col(int): Room-local tile column, measured rightward from the left of
+        the room.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
 */
 void render_tile(const Tile *tile, int row, int col, UINT8 *base)
 {
@@ -172,9 +212,17 @@ void render_tile(const Tile *tile, int row, int col, UINT8 *base)
 }
 
 /*----- Function: render_board -----
- PURPOSE: Draw visible column ranges from the player's currently selected room.
- INPUT: Board object, viewing player and framebuffer.
- OUTPUT: Visible tile sprites with a room-centered camera.
+ PURPOSE: Draw only the visible tile ranges in the player's current room using
+          a camera fixed to the room centre.
+ INPUT: board(const Room*): Address of the room selected by the viewer's
+        map-grid coordinates.
+        viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: board is the current room and viewer is valid. Hidden tiles are
+              skipped rather than cleared.
 */
 void render_board(const Room *board, const Player *viewer, UINT8 *base)
 {
@@ -203,9 +251,12 @@ void render_board(const Room *board, const Player *viewer, UINT8 *base)
 }
 
 /*----- Function: actor_direction -----
- PURPOSE: Convert Direction to the player/cat order in the sprite sheet.
- INPUT: NORTH/EAST/SOUTH/WEST facing.
- OUTPUT: Front/right/back/left sprite offset.
+ PURPOSE: Convert a facing direction into the front, right, back or left atlas
+          offset used by player and cat sprites.
+ INPUT: facing(Direction): Facing direction selected from NORTH, EAST, SOUTH or
+        WEST.
+ OUTPUT: int: Sprite offset 2 for north, 1 for east, 3 for west and 0 for south
+         or an invalid direction.
 */
 static int actor_direction(Direction facing)
 {
@@ -223,9 +274,13 @@ static int actor_direction(Direction facing)
 }
 
 /*----- Function: render_player -----
- PURPOSE: Render the player from its own model data.
- INPUT: Player object and framebuffer.
- OUTPUT: Directional sprite on exactly one tile.
+ PURPOSE: Draw the player's directional 16 by 16 sprite on its logical tile.
+ INPUT: player(const Player*): Address of the player whose state is read or
+        updated.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The caller supplies the player in the room being drawn.
 */
 void render_player(const Player *player, UINT8 *base)
 {
@@ -239,27 +294,40 @@ void render_player(const Player *player, UINT8 *base)
 }
 
 /*----- Function: render_cat -----
- PURPOSE: Render a cat from its own model data.
- INPUT: Cat object and framebuffer.
- OUTPUT: Directional sprite on exactly one tile.
+ PURPOSE: Draw a present cat's directional 16 by 16 sprite at its logical tile
+          plus its pixel shaking offset.
+ INPUT: cat(const Cat*): Address of the cat whose state is read or updated.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The caller handles room visibility. Pixel offsets change artwork
+              only, not tile coordinates.
 */
 void render_cat(const Cat *cat, UINT8 *base)
 {
     int row, col;
+    if (cat->missing) return;
     row = cat->mapCoords.y;
     col = cat->mapCoords.x;
     if (!on_board(row, col))
         return;
-    plot_16bit_bitmap(base, MAP_TOP + row * TILE_SIZE, MAP_LEFT + col * TILE_SIZE,
+    plot_16bit_bitmap(base, MAP_TOP + row * TILE_SIZE + cat->shakeY, MAP_LEFT + col * TILE_SIZE + cat->shakeX,
                       sprites16[SPR_CAT_FRONT + actor_direction(cat->lookDir)], 16);
 }
 
 
 
 /*----- Function: render_copycat -----
- PURPOSE: Draw copycat. Account for it being larger when determining if it's out of view
- INPUT: Copycat object and framebuffer.
- OUTPUT: A centered 32x32 sprite.
+ PURPOSE: Draw the copycat's directional 32 by 32 sprite centred horizontally
+          on its logical tile, with its bottom edge aligned to the tile's
+          bottom edge, when rendering is enabled.
+ INPUT: copycat(const CopyCat*): Address of the copycat whose position, facing
+        and render flag describe its sprite.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The caller handles room visibility. The artwork covers the
+              occupied tile row and the row immediately above it.
 */
 void render_copycat(const CopyCat *copycat, UINT8 *base)
 {
@@ -271,14 +339,20 @@ void render_copycat(const CopyCat *copycat, UINT8 *base)
     facing = (int)copycat->lookDir;
     if (facing < NORTH || facing > WEST)
         facing = SOUTH;
-    plot_32bit_bitmap(base, MAP_TOP + row * TILE_SIZE - TILE_SIZE / 2,
+    plot_32bit_bitmap(base, MAP_TOP + row * TILE_SIZE - TILE_SIZE,
                       MAP_LEFT + col * TILE_SIZE - TILE_SIZE / 2, sprites32[facing], 32);
 }
 
 /*----- Function: copycat_visible -----
- PURPOSE: Account for the larger sprite before skipping a hidden copycat.
- INPUT: Viewing player and copycat.
- OUTPUT: true if any tile overlapped by its artwork could be visible.
+ PURPOSE: Check whether the copycat is enabled and any tile touched by its
+          bottom-aligned sprite could be visible to the player. Check its
+          occupied tile row and the row immediately above it.
+ INPUT: viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        copycat(const CopyCat*): Address of the copycat whose position, facing
+        and render flag describe its sprite.
+ OUTPUT: bool: true if rendering is enabled and any part of the copycat's tile
+         footprint could be visible, otherwise false.
 */
 static bool copycat_visible(const Player *viewer, const CopyCat *copycat)
 {
@@ -287,7 +361,7 @@ static bool copycat_visible(const Player *viewer, const CopyCat *copycat)
     col = copycat->position.x;
     if (!copycat->render || !on_board(row, col))
         return false;
-    for (dy = -1; dy <= 1; dy++)
+    for (dy = -1; dy <= 0; dy++)
     {
         for (dx = -1; dx <= 1; dx++)
         {
@@ -299,9 +373,17 @@ static bool copycat_visible(const Player *viewer, const CopyCat *copycat)
 }
 
 /*----- Function: cone_interval -----
- PURPOSE: Find the flashlight's horizontal opening on one pixel row.
- INPUT: Player, pixel row and output pointers for half-open column bounds.
- OUTPUT: Visible cone interval, or an empty interval when outside the cone.
+ PURPOSE: Calculate the flashlight cone's visible pixel-column range on one
+          screen row.
+ INPUT: viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        row(int): Screen row of the drawing position in pixels, measured
+        downward from the top edge.
+        left(int*): Address receiving the first visible pixel column, included
+        in the interval.
+        right(int*): Address receiving the pixel column just after the visible
+        interval, excluded from the interval.
+ OUTPUT: Nothing.
 */
 static void cone_interval(const Player *viewer, int row, int *left, int *right)
 {
@@ -336,9 +418,18 @@ static void cone_interval(const Player *viewer, int row, int *left, int *right)
 }
 
 /*----- Function: light_interval -----
- PURPOSE: Combine the nearby visible square and smooth flashlight cone.
- INPUT: Player, pixel row and pointers receiving visible column bounds.
- OUTPUT: Clipped half-open interval inside the room, or an empty interval.
+ PURPOSE: Calculate the visible pixel-column range on one screen row by
+          combining the nearby square and smooth flashlight cone, clipped to
+          the room.
+ INPUT: viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        row(int): Screen row of the drawing position in pixels, measured
+        downward from the top edge.
+        left(int*): Address receiving the first visible pixel column, included
+        in the interval.
+        right(int*): Address receiving the pixel column just after the visible
+        interval, excluded from the interval.
+ OUTPUT: Nothing.
 */
 static void light_interval(const Player *viewer, int row, int *left, int *right)
 {
@@ -375,10 +466,15 @@ static void light_interval(const Player *viewer, int row, int *left, int *right)
 }
 
 /*----- Function: render_darkness -----
- PURPOSE: Cover darkness using horizontal lines around the visible square/cone.
- INPUT: Viewing player and framebuffer.
- OUTPUT: Smooth flashlight edges. Call after all room objects are drawn.
-         Room (1,3) has no darkness. Elsewhere walls do not block the cone.
+ PURPOSE: Draw black horizontal spans outside the player's nearby visible
+          square and flashlight cone. Leave the starting room fully lit.
+ INPUT: viewer(const Player*): Address of the viewing player, including its
+        room, local tile, facing and flashlight state.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Draw room objects first and overlays afterwards. Walls do not
+              block the cone.
 */
 void render_darkness(const Player *viewer, UINT8 *base)
 {
@@ -410,9 +506,13 @@ void render_darkness(const Player *viewer, UINT8 *base)
 }
 
 /*----- Function: same_room -----
- PURPOSE: Keep actors in other rooms out of the current frame.
- INPUT: Two room positions, each containing a column and row.
- OUTPUT: true if both positions select the same room.
+ PURPOSE: Compare two map-grid room positions for equal column and row
+          coordinates.
+ INPUT: first(Vec2): First map-grid room position, with column in x and row in
+        y.
+        second(Vec2): Second map-grid room position, with column in x and row
+        in y.
+ OUTPUT: bool: true if both room coordinates match, otherwise false.
 */
 static bool same_room(Vec2 first, Vec2 second)
 {
@@ -420,9 +520,18 @@ static bool same_room(Vec2 first, Vec2 second)
 }
 
 /*----- Function: actor_state -----
- PURPOSE: Capture an actor's drawing properties without behaviour/path data.
- INPUT: Tile position, room, facing and current visibility.
- OUTPUT: Small rendering snapshot.
+ PURPOSE: Create a rendering snapshot containing an actor's position, room,
+          facing and visibility with zero pixel offsets.
+ INPUT: position(Vec2): Room-local tile position, with column in x and row in
+        y.
+        roomCoords(Vec2): Map-grid room position, with column in x and row in
+        y. Rooms occupy (0,0) through (2,2) and (1,3).
+        lookDir(Direction): Facing direction selected from NORTH, EAST, SOUTH
+        or WEST.
+        visible(bool): true if the actor should be drawn in this snapshot, or
+        false if it should be hidden.
+ OUTPUT: RenderActor: Snapshot of the supplied drawing properties with zero
+         shaking offsets.
 */
 static RenderActor actor_state(Vec2 position, Vec2 roomCoords,
                                Direction lookDir, bool visible)
@@ -430,21 +539,30 @@ static RenderActor actor_state(Vec2 position, Vec2 roomCoords,
     RenderActor actor;
     actor.position = position;
     actor.roomCoords = roomCoords;
+    actor.offsetX = actor.offsetY = 0;
     actor.lookDir = lookDir;
     actor.visible = visible;
     return actor;
 }
 
 /*----- Function: capture_render_state -----
- PURPOSE: Read only the model fields that affect the current room's image.
- INPUT: Initialized model and snapshot destination.
- OUTPUT: Fully initialized state. invisible actors do not force future redraws.
+ PURPOSE: Copy the model properties affecting the current room image into a
+          rendering snapshot, including actor visibility, shaking, lighting and
+          overlay state.
+ INPUT: model(const Model*): Address of the initialized game model containing
+        the player, map, cats and encounter state.
+        state(RenderState*): Address of the rendering snapshot to populate. Its
+        terminal-background storage is cleared.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The model and destination are valid. The caller prevents
+              concurrent model changes or retries the copy if an update occurs.
 */
 void capture_render_state(const Model *model, RenderState *state)
 {
     int i;
     bool visible;
     const Player *viewer = &model->player;
+    state->presentation = model->copycat.screen;
     state->room = map_room_at(&model->map, viewer->roomCoords);
     state->roomRevision = state->room ? state->room->pathRevision : 0;
     state->flashlight = viewer->flashlight && !room_is_lit(viewer);
@@ -452,13 +570,15 @@ void capture_render_state(const Model *model, RenderState *state)
     state->player = actor_state(viewer->mapCoords, viewer->roomCoords, viewer->lookDir, true);
     for (i = 0; i < CATS; i++)
     {
-        visible = same_room(model->cats[i].roomCoords, viewer->roomCoords) &&
+        visible = !model->cats[i].missing && same_room(model->cats[i].roomCoords, viewer->roomCoords) &&
                   tile_visible(viewer, model->cats[i].mapCoords.y, model->cats[i].mapCoords.x);
         state->cats[i] = actor_state(model->cats[i].mapCoords, model->cats[i].roomCoords,
                                      model->cats[i].lookDir, visible);
+        state->cats[i].offsetX = model->cats[i].shakeX;
+        state->cats[i].offsetY = model->cats[i].shakeY;
     }
-    visible = same_room(model->copycat.roomCoords, viewer->roomCoords) &&
-              copycat_visible(viewer, &model->copycat);
+    visible = model->copycat.screen == CC_SCREEN_CAUGHT || (same_room(model->copycat.roomCoords, viewer->roomCoords) &&
+              copycat_visible(viewer, &model->copycat));
     state->copycat = actor_state(model->copycat.position, model->copycat.roomCoords,
                                  model->copycat.lookDir, visible);
     state->terminal.position.x = 0;
@@ -484,9 +604,11 @@ void capture_render_state(const Model *model, RenderState *state)
 }
 
 /*----- Function: terminal_fill -----
- PURPOSE: Map bounded terminal progress to the bar's thirty inner pixels.
- INPUT: Progress, including values outside its normal range.
- OUTPUT: Clamped black fill width. Sub-pixel progress does not request a redraw.
+ PURPOSE: Convert terminal interaction progress to a clamped fill width inside
+          the progress bar.
+ INPUT: progress(int): Terminal interaction progress, normally from 0 through
+        TERM_INTERACT. Values outside this range are clamped.
+ OUTPUT: int: Black fill width from 0 through 30 pixels.
 */
 static int terminal_fill(int progress)
 {
@@ -498,9 +620,10 @@ static int terminal_fill(int progress)
 }
 
 /*----- Function: terminal_bar_position -----
- PURPOSE: Center the entire bar above its terminal, with a two-pixel gap.
- INPUT: Terminal's room-local tile coordinates.
- OUTPUT: Top-left pixel position. X is always byte-aligned.
+ PURPOSE: Calculate the top-left pixel position of the 32 by 8 progress bar
+          centred two pixels above its terminal tile.
+ INPUT: tile(Vec2): Room-local tile position, with column in x and row in y.
+ OUTPUT: Vec2: Top-left screen pixel position, with column in x and row in y.
 */
 static Vec2 terminal_bar_position(Vec2 tile)
 {
@@ -511,9 +634,14 @@ static Vec2 terminal_bar_position(Vec2 tile)
 }
 
 /*----- Function: draw_terminal_bar -----
- PURPOSE: Draw the complete white surround and black inner progress fill.
- INPUT: Captured terminal state and framebuffer.
- OUTPUT: Exactly 32x8 before screen clipping. Call after room darkness.
+ PURPOSE: Draw a 32 by 8 terminal progress bar with a white surround and black
+          interior fill proportional to progress.
+ INPUT: terminal(const RenderTerminal*): Address of the captured terminal
+        position, progress and visibility state.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Draw after room darkness so the bar stays visible.
 */
 static void draw_terminal_bar(const RenderTerminal *terminal, UINT8 *base)
 {
@@ -526,9 +654,14 @@ static void draw_terminal_bar(const RenderTerminal *terminal, UINT8 *base)
 }
 
 /*----- Function: render_terminal_progress -----
- PURPOSE: Render a terminal's progress as an object-specific overlay.
- INPUT: Terminal and framebuffer. Zero progress does not draw a bar.
- OUTPUT: White border and black fill, centered above its tile.
+ PURPOSE: Draw the terminal's progress bar above its tile when progress is
+          positive.
+ INPUT: terminal(const Terminal*): Address of the terminal whose tile position
+        and interaction progress determine the overlay.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Draw after room darkness so the bar stays visible.
 */
 void render_terminal_progress(const Terminal *terminal, UINT8 *base)
 {
@@ -542,9 +675,14 @@ void render_terminal_progress(const Terminal *terminal, UINT8 *base)
 }
 
 /*----- Function: same_terminal_geometry -----
- PURPOSE: Detect bar appearance, removal or relocation independently of its fill.
- INPUT: Two captured terminal states.
- OUTPUT: true if progress can be changed without restoring the saved background.
+ PURPOSE: Compare whether two terminal bars have the same visibility and, when
+          visible, the same position.
+ INPUT: previous(const RenderTerminal*): Address of the previous terminal-bar
+        snapshot.
+        current(const RenderTerminal*): Address of the current terminal-bar
+        snapshot.
+ OUTPUT: bool: true if visibility matches and any visible bars share a
+         position, otherwise false.
 */
 static bool same_terminal_geometry(const RenderTerminal *previous, const RenderTerminal *current)
 {
@@ -553,9 +691,14 @@ static bool same_terminal_geometry(const RenderTerminal *previous, const RenderT
 }
 
 /*----- Function: same_terminal_bar -----
- PURPOSE: Skip redraws when tick progress has not crossed a visible pixel boundary.
- INPUT: Previous and current terminal snapshots.
- OUTPUT: true if the overlay's appearance is unchanged.
+ PURPOSE: Compare whether two terminal progress bars have the same visible
+          position and pixel fill width.
+ INPUT: previous(const RenderTerminal*): Address of the previous terminal-bar
+        snapshot.
+        current(const RenderTerminal*): Address of the current terminal-bar
+        snapshot.
+ OUTPUT: bool: true if both bars would have the same visible appearance,
+         otherwise false.
 */
 static bool same_terminal_bar(const RenderTerminal *previous, const RenderTerminal *current)
 {
@@ -564,9 +707,19 @@ static bool same_terminal_bar(const RenderTerminal *previous, const RenderTermin
 }
 
 /*----- Function: terminal_background -----
- PURPOSE: Save or restore only the pixels hidden by one terminal progress bar.
- INPUT: Framebuffer, captured bar, 32-byte storage and save/restore choice.
- OUTPUT: Clipped byte copy. Each framebuffer owns its own saved background.
+ PURPOSE: Save or restore the screen bytes beneath a terminal progress bar
+          using the buffer's own 32-byte background storage.
+ INPUT: base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        terminal(const RenderTerminal*): Address of the captured terminal
+        position, progress and visibility state.
+        background(UINT8*): Address of the 32-byte background storage belonging
+        to this screen buffer.
+        save(bool): true to save screen bytes into background, or false to
+        restore the saved bytes to the screen.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The terminal bar starts on a byte boundary. Saved bytes belong to
+              this framebuffer and bar position.
 */
 static void terminal_background(UINT8 *base, const RenderTerminal *terminal,
                                 UINT8 *background, bool save)
@@ -594,9 +747,17 @@ static void terminal_background(UINT8 *base, const RenderTerminal *terminal,
 }
 
 /*----- Function: redraw_terminal_bar -----
- PURPOSE: Change only the inner strip between old and new progress widths.
- INPUT: Two visible bars at the same position and the framebuffer.
- OUTPUT: It just redraws the main progress bar part.
+ PURPOSE: Change only the black or white interior strip between the previous
+          and current terminal progress widths.
+ INPUT: previous(const RenderTerminal*): Address of the previous terminal-bar
+        snapshot.
+        current(const RenderTerminal*): Address of the current terminal-bar
+        snapshot.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: Both bars are visible at the same position and the previous bar
+              is already drawn.
 */
 static void redraw_terminal_bar(const RenderTerminal *previous,
                                 const RenderTerminal *current, UINT8 *base)
@@ -613,9 +774,13 @@ static void redraw_terminal_bar(const RenderTerminal *previous,
 }
 
 /*----- Function: same_actor -----
- PURPOSE: Compare drawing properties, ignoring actors invisible in both states.
- INPUT: Previous and current actor snapshots.
- OUTPUT: true if this actor does not require a redraw.
+ PURPOSE: Compare an actor's visible drawing properties. Treat actors hidden in
+          both snapshots as unchanged.
+ INPUT: first(const RenderActor*): Address of the first actor snapshot to
+        compare.
+        second(const RenderActor*): Address of the second actor snapshot to
+        compare.
+ OUTPUT: bool: true if the actor would look unchanged, otherwise false.
 */
 static bool same_actor(const RenderActor *first, const RenderActor *second)
 {
@@ -625,18 +790,25 @@ static bool same_actor(const RenderActor *first, const RenderActor *second)
         return true;
     return same_room(first->position, second->position) &&
            same_room(first->roomCoords, second->roomCoords) &&
-           first->lookDir == second->lookDir;
+           first->lookDir == second->lookDir && first->offsetX == second->offsetX &&
+           first->offsetY == second->offsetY;
 }
 
 /*----- Function: same_frame -----
- PURPOSE: Compare snapshots without scanning tile grids or the BFS workspace.
- INPUT: Two initialized snapshots.
- OUTPUT: true if the room, lighting and visible actors are unchanged.
+ PURPOSE: Compare room identity, door revision, encounter presentation,
+          flashlight and visible actor properties in two snapshots. Exclude
+          stamina and terminal overlays.
+ INPUT: first(const RenderState*): Address of the first captured frame to
+        compare.
+        second(const RenderState*): Address of the second captured frame to
+        compare.
+ OUTPUT: bool: true if room, presentation, lighting and visible actors match,
+         otherwise false. Overlays are not compared.
 */
 static bool same_frame(const RenderState *first, const RenderState *second)
 {
     int i;
-    if (first->room != second->room || first->roomRevision != second->roomRevision ||
+    if (first->presentation != second->presentation || first->room != second->room || first->roomRevision != second->roomRevision ||
         first->flashlight != second->flashlight ||
         !same_actor(&first->player, &second->player) ||
         !same_actor(&first->copycat, &second->copycat))
@@ -648,9 +820,13 @@ static bool same_frame(const RenderState *first, const RenderState *second)
 }
 
 /*----- Function: same_bar_geometry -----
- PURPOSE: Detect UI moves/resizes that also require restoring its old background.
- INPUT: Previous and current bar.
- OUTPUT: true if position and dimensions are unchanged. Cooldown is not visible.
+ PURPOSE: Compare the position, maximum width and height of two stamina bars.
+ INPUT: first(const StaminaBar*): Address of the first stamina bar whose
+        geometry is compared.
+        second(const StaminaBar*): Address of the second stamina bar whose
+        geometry is compared.
+ OUTPUT: bool: true if position, maximum width and height match, otherwise
+         false.
 */
 static bool same_bar_geometry(const StaminaBar *first, const StaminaBar *second)
 {
@@ -659,7 +835,7 @@ static bool same_bar_geometry(const StaminaBar *first, const StaminaBar *second)
 }
 
 /* Old/new player and cats, three copycat footprints, and two door halves. */
-#define MAX_CHANGED_TILES (2 * (CATS + 1) + 27 + 2)
+#define MAX_CHANGED_TILES (2 * (CATS + 1) + 18 + 2)
 
 typedef struct
 {
@@ -668,9 +844,14 @@ typedef struct
 } ChangedTiles;
 
 /*----- Function: tile_changed -----
- PURPOSE: Look up a tile in the small list of damaged background tiles.
- INPUT: Changed tile list and room-local row/column.
- OUTPUT: true if the tile needs restoring.
+ PURPOSE: Check whether a room-local tile is listed for background restoration.
+ INPUT: tiles(const ChangedTiles*): Address of the list of room-local tiles
+        requiring background restoration.
+        row(int): Room-local tile row, measured downward from the top of the
+        room.
+        col(int): Room-local tile column, measured rightward from the left of
+        the room.
+ OUTPUT: bool: true if the tile is in the restoration list, otherwise false.
 */
 static bool tile_changed(const ChangedTiles *tiles, int row, int col)
 {
@@ -684,9 +865,17 @@ static bool tile_changed(const ChangedTiles *tiles, int row, int col)
 }
 
 /*----- Function: mark_tile -----
- PURPOSE: Add an on-screen tile once, without scanning the whole room.
- INPUT: Changed tile list and room-local row/column.
- OUTPUT: Updated list. Its capacity covers every actor footprint and both doors.
+ PURPOSE: Add an on-board tile to the background-restoration list if it is not
+          already listed.
+ INPUT: tiles(ChangedTiles*): Address of the list of room-local tiles requiring
+        background restoration.
+        row(int): Room-local tile row, measured downward from the top of the
+        room.
+        col(int): Room-local tile column, measured rightward from the left of
+        the room.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The list has room for another tile. Its configured capacity
+              covers the supported actor and door footprints.
 */
 static void mark_tile(ChangedTiles *tiles, int row, int col)
 {
@@ -698,9 +887,16 @@ static void mark_tile(ChangedTiles *tiles, int row, int col)
 }
 
 /*----- Function: mark_actor -----
- PURPOSE: Restore a visible actor's old or new tile footprint.
- INPUT: Changed tiles, actor snapshot and whether it is the larger copycat.
- OUTPUT: One tile for player/cats, and up to nine for the centered copycat (M E G A C H O N K).
+ PURPOSE: Add the tiles covered by a visible actor to the background-restoration
+          list. The copycat covers up to three columns across its occupied
+          tile row and the row immediately above it.
+ INPUT: tiles(ChangedTiles*): Address of the list of room-local tiles requiring
+        background restoration.
+        actor(const RenderActor*): Address of the captured actor drawing state,
+        including tile position and visibility.
+        large(bool): true for the copycat footprint covering neighboring tiles,
+        or false for a one-tile actor.
+ OUTPUT: Nothing.
 */
 static void mark_actor(ChangedTiles *tiles, const RenderActor *actor, bool large)
 {
@@ -708,7 +904,7 @@ static void mark_actor(ChangedTiles *tiles, const RenderActor *actor, bool large
     if (!actor->visible)
         return;
     radius = large ? 1 : 0;
-    for (row = actor->position.y - radius; row <= actor->position.y + radius; row++)
+    for (row = actor->position.y - radius; row <= actor->position.y; row++)
     {
         for (col = actor->position.x - radius; col <= actor->position.x + radius; col++)
             mark_tile(tiles, row, col);
@@ -716,9 +912,14 @@ static void mark_actor(ChangedTiles *tiles, const RenderActor *actor, bool large
 }
 
 /*----- Function: mark_changed_actors -----
- PURPOSE: Find old/new footprints for actors that moved, turned or changed visibility.
- INPUT: This buffer's previous state and the captured frame.
- OUTPUT: Small changed-tile list. Hidden actors do not damage the background.
+ PURPOSE: Add the previous and current footprints of actors whose visible
+          drawing properties changed to the background-restoration list.
+ INPUT: tiles(ChangedTiles*): Address of the list of room-local tiles requiring
+        background restoration.
+        previous(const RenderState*): Address of the previous frame drawn in
+        this screen buffer.
+        current(const RenderState*): Address of the new captured frame to draw.
+ OUTPUT: Nothing.
 */
 static void mark_changed_actors(ChangedTiles *tiles, const RenderState *previous,
                                 const RenderState *current)
@@ -745,9 +946,13 @@ static void mark_changed_actors(ChangedTiles *tiles, const RenderState *previous
 }
 
 /*----- Function: mark_changed_doors -----
- PURPOSE: Locate a room's two door halves after its door revision changes.
- INPUT: Room and changed tile list. Called only for a new revision.
- OUTPUT: Door tiles marked. false if no linked door could explain the revision.
+ PURPOSE: Add the current room's linked door tiles to the
+          background-restoration list.
+ INPUT: tiles(ChangedTiles*): Address of the list of room-local tiles requiring
+        background restoration.
+        room(const Room*): Address of the room containing the tiles to inspect.
+ OUTPUT: bool: true if at least one linked door tile was found and marked,
+         otherwise false.
 */
 static bool mark_changed_doors(ChangedTiles *tiles, const Room *room)
 {
@@ -769,16 +974,22 @@ static bool mark_changed_doors(ChangedTiles *tiles, const Room *room)
 }
 
 /*----- Function: copycat_touches_tiles -----
- PURPOSE: Detect background damage underneath any part of the large sprite.
- INPUT: Visible copycat snapshot and changed tiles.
- OUTPUT: true if the entire copycat footprint must be restored/redrawn together.
+ PURPOSE: Check whether the visible copycat sprite overlaps any tile in the
+          background-restoration list across its occupied row and the row
+          immediately above it.
+ INPUT: actor(const RenderActor*): Address of the captured actor drawing state,
+        including tile position and visibility.
+        tiles(const ChangedTiles*): Address of the list of room-local tiles
+        requiring background restoration.
+ OUTPUT: bool: true if a visible copycat overlaps any listed tile, otherwise
+         false.
 */
 static bool copycat_touches_tiles(const RenderActor *actor, const ChangedTiles *tiles)
 {
     int row, col;
     if (!actor->visible)
         return false;
-    for (row = actor->position.y - 1; row <= actor->position.y + 1; row++)
+    for (row = actor->position.y - 1; row <= actor->position.y; row++)
     {
         for (col = actor->position.x - 1; col <= actor->position.x + 1; col++)
         {
@@ -790,9 +1001,15 @@ static bool copycat_touches_tiles(const RenderActor *actor, const ChangedTiles *
 }
 
 /*----- Function: draw_changed_actors -----
- PURPOSE: Redraw every actor affected by the restored tiles in normal layer order.
- INPUT: Captured frame, expanded changed tiles and framebuffer.
- OUTPUT: Cats, copycat, then player. Unaffected actors are left alone.
+ PURPOSE: Redraw cats, the copycat and the player where restored background
+          tiles overlap their sprites.
+ INPUT: frame(const RenderState*): Address of the captured frame containing
+        room, actor, lighting and overlay drawing properties.
+        tiles(const ChangedTiles*): Address of the list of room-local tiles
+        requiring background restoration.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
 */
 static void draw_changed_actors(const RenderState *frame, const ChangedTiles *tiles,
                                 UINT8 *base)
@@ -803,8 +1020,8 @@ static void draw_changed_actors(const RenderState *frame, const ChangedTiles *ti
     {
         actor = &frame->cats[index];
         if (actor->visible && tile_changed(tiles, actor->position.y, actor->position.x))
-            plot_16bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE,
-                              MAP_LEFT + actor->position.x * TILE_SIZE,
+            plot_16bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE + actor->offsetY,
+                              MAP_LEFT + actor->position.x * TILE_SIZE + actor->offsetX,
                               sprites16[SPR_CAT_FRONT + actor_direction(actor->lookDir)], 16);
     }
     actor = &frame->copycat;
@@ -813,7 +1030,7 @@ static void draw_changed_actors(const RenderState *frame, const ChangedTiles *ti
         facing = (int)actor->lookDir;
         if (facing < NORTH || facing > WEST)
             facing = SOUTH;
-        plot_32bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE - TILE_SIZE / 2,
+        plot_32bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE - TILE_SIZE,
                           MAP_LEFT + actor->position.x * TILE_SIZE - TILE_SIZE / 2, sprites32[facing], 32);
     }
     actor = &frame->player;
@@ -824,9 +1041,13 @@ static void draw_changed_actors(const RenderState *frame, const ChangedTiles *ti
 }
 
 /*----- Function: bar_touches_tiles -----
- PURPOSE: Keep the UI above any room tiles being restored beneath it.
- INPUT: Current stamina bar geometry and changed tiles.
- OUTPUT: true if background restoration damaged any part of the bar.
+ PURPOSE: Check whether any restored background tile overlaps the stamina bar,
+          including its border.
+ INPUT: bar(const StaminaBar*): Address of the stamina bar whose position,
+        interior dimensions and border are checked.
+        tiles(const ChangedTiles*): Address of the list of room-local tiles
+        requiring background restoration.
+ OUTPUT: bool: true if any listed tile overlaps the bar, otherwise false.
 */
 static bool bar_touches_tiles(const StaminaBar *bar, const ChangedTiles *tiles)
 {
@@ -847,9 +1068,18 @@ static bool bar_touches_tiles(const StaminaBar *bar, const ChangedTiles *tiles)
 }
 
 /*----- Function: render_starting_changes -----
- PURPOSE: Restore only changed tiles in an already drawn, fully lit starting room.
- INPUT: Current snapshot, this framebuffer's previous snapshot and framebuffer.
- OUTPUT: Patched frame. false requests a full draw for an unexplained map revision.
+ PURPOSE: Restore changed actor and door tiles in an already drawn starting
+          room, redraw affected actors and update the stamina overlay.
+ INPUT: current(const RenderState*): Address of the new captured frame to draw.
+        previous(const RenderState*): Address of the previous frame drawn in
+        this screen buffer.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: bool: true after completing the incremental update, or false when a
+         room revision cannot be explained by linked doors.
+ ASSUMPTIONS: Both snapshots describe the same fully lit starting room and have
+              matching stamina-bar geometry. The previous frame is already in
+              base.
 */
 static bool render_starting_changes(const RenderState *current, const RenderState *previous,
                                     UINT8 *base)
@@ -881,9 +1111,14 @@ static bool render_starting_changes(const RenderState *current, const RenderStat
 }
 
 /*----- Function: render_frame_changed -----
- PURPOSE: Compare a captured frame against one buffer's last drawn state.
- INPUT: Current snapshot and the displayed buffer's own snapshot.
- OUTPUT: true if visible state differs.
+ PURPOSE: Compare a captured frame with a screen buffer's previous snapshot to
+          determine whether any visible properties changed.
+ INPUT: current(const RenderState*): Address of the captured frame to compare
+        or draw.
+        state(const RenderState*): Address of this buffer's previous drawing
+        state. Set valid to false before its first use.
+ OUTPUT: bool: true if the buffer state is invalid or visible drawing
+         properties differ, otherwise false.
 */
 bool render_frame_changed(const RenderState *current, const RenderState *state)
 {
@@ -894,9 +1129,16 @@ bool render_frame_changed(const RenderState *current, const RenderState *state)
 }
 
 /*----- Function: render_state_changed -----
- PURPOSE: Check a model against one buffer's last drawn state.
- INPUT: Model and buffer snapshot. Use captured frames for interrupt-driven models.
- OUTPUT: true if visible room or stamina properties differ.
+ PURPOSE: Capture the model's current drawing properties and compare them with
+          a screen buffer's previous snapshot.
+ INPUT: model(const Model*): Address of the initialized game model containing
+        the player, map, cats and encounter state.
+        state(const RenderState*): Address of this buffer's previous drawing
+        state. Set valid to false before its first use.
+ OUTPUT: bool: true if the buffer state is invalid or the model's visible
+         drawing properties differ, otherwise false.
+ ASSUMPTIONS: The model remains stable while its rendering snapshot is
+              captured.
 */
 bool render_state_changed(const Model *model, const RenderState *state)
 {
@@ -906,9 +1148,13 @@ bool render_state_changed(const Model *model, const RenderState *state)
 }
 
 /*----- Function: render_frame -----
- PURPOSE: Draw a captured frame while VBL continues updating the live model.
- INPUT: Small property snapshot and framebuffer.
- OUTPUT: Room, captured actors, darkness and stamina.
+ PURPOSE: Draw a complete captured room frame with visible actors, darkness and
+          stamina in layer order.
+ INPUT: frame(const RenderState*): Address of the captured frame containing
+        room, actor, lighting and overlay drawing properties.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
 */
 static void render_frame(const RenderState *frame, UINT8 *base)
 {
@@ -927,8 +1173,8 @@ static void render_frame(const RenderState *frame, UINT8 *base)
         {
             actor = &frame->cats[i];
             if (actor->visible)
-                plot_16bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE,
-                                  MAP_LEFT + actor->position.x * TILE_SIZE,
+                plot_16bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE + actor->offsetY,
+                                  MAP_LEFT + actor->position.x * TILE_SIZE + actor->offsetX,
                                   sprites16[SPR_CAT_FRONT + actor_direction(actor->lookDir)], 16);
         }
         actor = &frame->copycat;
@@ -937,7 +1183,7 @@ static void render_frame(const RenderState *frame, UINT8 *base)
             facing = (int)actor->lookDir;
             if (facing < NORTH || facing > WEST)
                 facing = SOUTH;
-            plot_32bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE - TILE_SIZE / 2,
+            plot_32bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE - TILE_SIZE,
                               MAP_LEFT + actor->position.x * TILE_SIZE - TILE_SIZE / 2, sprites32[facing], 32);
         }
         render_player(&viewer, base);
@@ -946,10 +1192,66 @@ static void render_frame(const RenderState *frame, UINT8 *base)
     draw_staminabar(base, frame->staminaBar);
 }
 
+/*----- Function: render_presentation -----
+ PURPOSE: Draw a black encounter screen, a white capture screen containing only
+          the player and copycat, or a white game-over background.
+ INPUT: frame(const RenderState*): Address of the captured frame containing
+        room, actor, lighting and overlay drawing properties.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+*/
+static void render_presentation(const RenderState *frame, UINT8 *base)
+{
+    const RenderActor *actor;
+    int facing;
+    clear_screen(base);
+    if (frame->presentation == CC_SCREEN_BLACK)
+        plot_rectangle(base, 0, 0, SCREEN_HEIGHT, SCREEN_WIDTH);
+    if (frame->presentation != CC_SCREEN_CAUGHT) return;
+    actor = &frame->copycat;
+    facing = (int)actor->lookDir;
+    if (facing < NORTH || facing > WEST) facing = SOUTH;
+    plot_32bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE - TILE_SIZE,
+                     MAP_LEFT + actor->position.x * TILE_SIZE - TILE_SIZE / 2, sprites32[facing], 32);
+    actor = &frame->player;
+    plot_16bit_bitmap(base, MAP_TOP + actor->position.y * TILE_SIZE,
+                     MAP_LEFT + actor->position.x * TILE_SIZE,
+                     sprites16[SPR_PLAYER_FRONT + actor_direction(actor->lookDir)], 16);
+}
+
+/*----- Function: shaking_frame -----
+ PURPOSE: Check whether any visible cat has a nonzero pixel shaking offset in
+          the captured frame.
+ INPUT: frame(const RenderState*): Address of the captured frame containing
+        room, actor, lighting and overlay drawing properties.
+ OUTPUT: bool: true if a visible cat has a nonzero horizontal or vertical pixel
+         offset, otherwise false.
+*/
+static bool shaking_frame(const RenderState *frame)
+{
+    int index;
+    for (index = 0; index < CATS; index++)
+        if (frame->cats[index].visible && (frame->cats[index].offsetX != 0 || frame->cats[index].offsetY != 0))
+            return true;
+    return false;
+}
+
 /*----- Function: render_frame_if_changed -----
- PURPOSE: Prepare one buffer using the same snapshot compared against the front.
- INPUT: Captured frame, destination framebuffer and this buffer's drawn state.
- OUTPUT: true when pixels change.
+ PURPOSE: Update a screen buffer only when its captured drawing properties
+          change and save its new snapshot. Restore individual changed tiles in
+          the starting room when possible and update overlay fills separately.
+ INPUT: current(const RenderState*): Address of the captured frame to compare
+        or draw.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        state(RenderState*): Address of this buffer's previous drawing state.
+        Set valid to false before its first use.
+ OUTPUT: bool: true if drawing was performed, or false if the supplied buffer
+         already matches the captured frame.
+ ASSUMPTIONS: The snapshot remains stable while drawing. Each screen buffer
+              keeps its own state. For background edits other than linked
+              doors, set state->valid to false.
 */
 bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderState *state)
 {
@@ -958,6 +1260,23 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
     int index;
     if (!render_frame_changed(current, state))
         return false;
+    if (current->presentation != CC_SCREEN_NORMAL)
+    {
+        render_presentation(current, base);
+        *state = *current;
+        return true;
+    }
+    if (state->valid && (state->presentation != CC_SCREEN_NORMAL || shaking_frame(current) || shaking_frame(state)))
+    {
+        render_frame(current, base);
+        *state = *current;
+        if (current->terminal.visible)
+        {
+            terminal_background(base, &current->terminal, state->terminalBackground, true);
+            draw_terminal_bar(&current->terminal, base);
+        }
+        return true;
+    }
     world_changed = !state->valid || !same_frame(state, current) ||
                     !same_bar_geometry(&state->staminaBar, &current->staminaBar);
     stamina_changed = !state->valid || state->staminaBar.stamina != current->staminaBar.stamina;
@@ -1006,9 +1325,18 @@ bool render_frame_if_changed(const RenderState *current, UINT8 *base, RenderStat
 }
 
 /*----- Function: render_if_changed -----
- PURPOSE: Render model changes for callers without concurrent actor updates.
- INPUT: Model, framebuffer and this buffer's previous state.
- OUTPUT: true when pixels change, with an updated buffer snapshot.
+ PURPOSE: Capture the model's drawing properties, update the supplied screen
+          buffer when needed and store that buffer's resulting snapshot.
+ INPUT: model(const Model*): Address of the initialized game model containing
+        the player, map, cats and encounter state.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+        state(RenderState*): Address of this buffer's previous drawing state.
+        Set valid to false before its first use.
+ OUTPUT: bool: true if drawing was performed, or false if the supplied buffer
+         already matches the model's visible state.
+ ASSUMPTIONS: The model remains stable while captured. This screen buffer owns
+              the saved state and terminal background.
 */
 bool render_if_changed(const Model *model, UINT8 *base, RenderState *state)
 {
@@ -1018,14 +1346,22 @@ bool render_if_changed(const Model *model, UINT8 *base, RenderState *state)
 }
 
 /*----- Function: render -----
- PURPOSE: Render one model snapshot without changing game state.
- INPUT: Initialized model and framebuffer.
- OUTPUT: Centered map, visible actors, darkness, then stamina above the room.
+ PURPOSE: Draw the current model's room, visible actors, darkness, stamina and
+          terminal progress without changing game state.
+ INPUT: model(const Model*): Address of the initialized game model containing
+        the player, map, cats and encounter state.
+        base(UINT8*): Address of the start of a writable 32000-byte, 640 by 400
+        monochrome screen buffer.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The model remains stable during capture. All screen and model
+              pointers are valid.
 */
 void render(const Model *model, UINT8 *base)
 {
     RenderState current;
     capture_render_state(model, &current);
+    if (current.presentation != CC_SCREEN_NORMAL)
+    { render_presentation(&current, base); return; }
     render_frame(&current, base);
     if (current.terminal.visible)
         draw_terminal_bar(&current.terminal, base);

@@ -1,9 +1,10 @@
 #include "cat.h"
 
 /*----- Function: wander_delay -----
- PURPOSE: Choose a fresh wait without running a random calculation every tick.
- INPUT: None.
- OUTPUT: 350-1400 ticks, including both the 5 second and 20 second limits.
+ PURPOSE: Choose a random wait of 5 to 20 seconds for a cat's next wandering
+          attempt.
+ INPUT: Nothing.
+ OUTPUT: int: Wait from 350 through 1400 game ticks, including both endpoints.
 */
 static int wander_delay(void)
 {
@@ -12,10 +13,15 @@ static int wander_delay(void)
 }
 
 /*----- Function: move_wandering_cat -----
- PURPOSE: Attempt one tile step using room-edge wrapping and map collisions.
- INPUT: Cat with a cardinal lookDir, and initialized map.
- OUTPUT: true after moving. Walls, closed doors, solid objects and missing rooms
-         Open exits can lead to neighbouring rooms.
+ PURPOSE: Attempt one step in the cat's facing direction, wrapping at room
+          edges and rejecting solid tiles, missing rooms and the starting room.
+ INPUT: catPtr(Cat*): Address of the cat whose state is read or updated.
+        mapPtr(const Map*): Address of the initialized map containing all ten
+        rooms.
+ OUTPUT: bool: true if the cat moved to a traversable destination, otherwise
+         false.
+ ASSUMPTIONS: The cat and map are valid and the facing is NORTH, EAST, SOUTH or
+              WEST.
 */
 static bool move_wandering_cat(Cat *catPtr, const Map *mapPtr)
 {
@@ -59,16 +65,20 @@ static bool move_wandering_cat(Cat *catPtr, const Map *mapPtr)
 }
 
 /*----- Function: wander -----
- PURPOSE: Advance an unfound cat's independent wandering timer by one VBL tick.
- INPUT: Cat in the hat and map.
- OUTPUT: One random step at expiry, then a new 5-20 second wait even if blocked.
+ PURPOSE: Advance an unfound cat's wandering timer by one tick. On expiry,
+          attempt one random step and start a new wait even if the step is
+          blocked.
+ INPUT: catPtr(Cat*): Address of the cat whose state is read or updated.
+        mapPtr(const Map*): Address of the initialized map containing all ten
+        rooms.
+ OUTPUT: Nothing.
 */
 void wander(Cat *catPtr, const Map *mapPtr)
 {
     if (catPtr == NULL)
         return;
     catPtr->moving = false;
-    if (catPtr->found || mapPtr == NULL)
+    if (catPtr->found || catPtr->missing || mapPtr == NULL)
         return;
     if (catPtr->moveTimer > 0)
         catPtr->moveTimer--;
@@ -80,9 +90,14 @@ void wander(Cat *catPtr, const Map *mapPtr)
 }
 
 /*----- Function: face_cat_destination -----
- PURPOSE: Face a following cat towards its next tile, including room crossings.
- INPUT: Cat's old position and destination tile/room.
- OUTPUT: Movement flag and facing. A stationary cat keeps its previous facing.
+ PURPOSE: Face a cat toward its next tile, including when that tile is across a
+          room boundary. Preserve its facing if it stays in place.
+ INPUT: catPtr(Cat*): Address of the cat whose state is read or updated.
+        nextPos(Vec2): Room-local destination tile, with column in x and row in
+        y.
+        nextRoom(Vec2): Map-grid destination room, with column in x and row in
+        y.
+ OUTPUT: Nothing.
 */
 static void face_cat_destination(Cat *catPtr, Vec2 nextPos, Vec2 nextRoom)
 {
@@ -103,9 +118,17 @@ static void face_cat_destination(Cat *catPtr, Vec2 nextPos, Vec2 nextRoom)
 }
 
 /*----- Function: follow -----
- PURPOSE: Advance found cats along the player's previous tiles, across rooms.
- INPUT: Previous player tile/room and the following cat pointers.
- OUTPUT: Cats move and face along the chain. Returns the final previous tile.
+ PURPOSE: Move each found cat into the previous position of the player or
+          preceding cat and update its facing. Preserve the order of the
+          following list across room changes.
+ INPUT: nextPos(Vec2): Player's previous room-local tile, passed down the
+        following chain.
+        nextRoom(Vec2): Player's previous map-grid room, passed down the
+        following chain.
+        catPtr(Cat*[CATS]): Array of CATS following-cat pointers in following
+        order. NULL entries and cats that are not found are skipped.
+ OUTPUT: Vec2: Previous tile position of the last moved cat, or nextPos if no
+         cat moved.
 */
 Vec2 follow(Vec2 nextPos, Vec2 nextRoom, Cat *catPtr[CATS])
 {
@@ -132,9 +155,14 @@ Vec2 follow(Vec2 nextPos, Vec2 nextRoom, Cat *catPtr[CATS])
     return nextPos;
 }
 /*----- Function: initCat -----
- PURPOSE: Initializes cat coordinates outside the starting room, rerolling until a valid tile is found
- INPUT: Pointer to cat stored in model, Pointer to map stored in model
- OUTPUT: N/A
+ PURPOSE: Place a cat on a random floor or noise-trap tile outside the starting
+          room. Reset its following, fake-cat, target, shaking and wandering
+          state.
+ INPUT: catPtr(Cat*): Address of the cat object to initialize or respawn.
+        mapPtr(Map*): Address of the initialized map containing all ten rooms.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The map contains at least one floor or noise-trap tile in rooms 0
+              through 8. Selection retries until it finds one.
 */
 void initCat(Cat *catPtr, Map *mapPtr)
 {
@@ -152,6 +180,10 @@ void initCat(Cat *catPtr, Map *mapPtr)
             catPtr->lastNoiseCheckPosition = catPtr->mapCoords;
             catPtr->lastNoiseCheckRoom = catPtr->roomCoords;
             catPtr->found = false;
+            catPtr->fake = catPtr->missing = false;
+            catPtr->patience = 120 * 70;
+            catPtr->shakeTimer = catPtr->shakeTicks = 0;
+            catPtr->shakeX = catPtr->shakeY = 0;
             catPtr->target = false;
             catPtr->moving = false;
             catPtr->moveTimer = wander_delay();

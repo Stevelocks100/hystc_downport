@@ -46,7 +46,7 @@ l.o: src\model\player.c src\model\player.h src\model\stamina.h src\model\cat.h s
 a.o: src\model\cat.c src\model\cat.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
 	cc68x -mshort -c src\model\cat.c -o a.o
 
-c.o: src\model\copycat.c src\model\copycat.h src\model\cat.h src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h
+c.o: src\model\copycat.c src\model\copycat.h src\model\cat.h src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\include\types.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h
 	cc68x -mshort -c src\model\copycat.c -o c.o
 
 t.o: src\model\stamina.c src\model\stamina.h src\render\raster.h src\include\globals.h src\include\types.h
@@ -130,7 +130,7 @@ a2.o: src\model\player.c src\model\player.h src\include\globals.h src\model\stam
 a3.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h
 	cc68x -mshort -c src\model\cat.c -o a3.o
 
-a4.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h
+a4.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h
 	cc68x -mshort -c src\model\copycat.c -o a4.o
 
 a5.o: src\model\map.c src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
@@ -174,7 +174,7 @@ b1.o: src\testing\common.c src\testing\common.h src\include\types.h
 b2.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
 	cc68x -mshort -O -c src\model\path.c -o b2.o
 
-b3.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h
+b3.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h
 	cc68x -mshort -c src\model\copycat.c -o b3.o
 
 b4.o: src\model\cat.c src\model\cat.h src\include\globals.h src\model\vec2.h src\include\types.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h
@@ -394,7 +394,7 @@ tc.o: src\model\terminal.c src\model\terminal.h src\model\tile.h src\include\typ
 td.o: src\model\path.c src\model\path.h src\model\map.h src\model\room.h src\model\tile.h src\include\globals.h src\model\terminal.h src\include\types.h src\model\dispos.h src\model\vec2.h
 	cc68x -mshort -O -c src\model\path.c -o td.o
 
-tg.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h
+tg.o: src\model\copycat.c src\model\copycat.h src\include\types.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\cat.h src\model\path.h src\model\model.h src\sound\sounds.h src\sound\effects.h src\sound\music.h
 	cc68x -mshort -c src\model\copycat.c -o tg.o
 
 tf.o: src\event\synch.c src\event\synch.h src\model\model.h src\model\stamina.h src\include\types.h src\render\raster.h src\include\globals.h src\model\vec2.h src\model\map.h src\model\room.h src\model\tile.h src\model\terminal.h src\model\dispos.h src\model\gameover.h src\model\player.h src\model\cat.h src\model\copycat.h src\model\path.h src\event\cond.h

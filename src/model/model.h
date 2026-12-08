@@ -8,7 +8,7 @@
 #include "copycat.h"
 #include "dispos.h"
 
-typedef struct {
+typedef struct Model {
     Player player;
     Cat cats[CATS];
     CopyCat copycat;

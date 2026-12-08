@@ -17,9 +17,13 @@
 #include <osbind.h>
 
 /*----- Function: display_screen -----
- PURPOSE: Schedule a complete back buffer, then wait until it can be displayed.
- INPUT: 256-byte-aligned screen. Custom VBL must already be running.
- OUTPUT: Screen is visible, and the previous front buffer can now be drawn into.
+ PURPOSE: Schedule the supplied screen for display and wait for a vertical
+          blank before allowing the old front buffer to be reused.
+ INPUT: screen(UINT8*): Address of a complete 32000-byte screen buffer aligned
+        to a 256-byte boundary.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The game VBL handler is running and the caller is outside an
+              interrupt.
 */
 static void display_screen(UINT8 *screen)
 {
@@ -31,9 +35,14 @@ static void display_screen(UINT8 *screen)
 }
 
 /*----- Function: shutdown_program -----
- PURPOSE: Restore the console when quitting from the menu or game.
- INPUT: actual screen base and previous keyboard click setting.
- OUTPUT: Audio stopped, keyboard returned to TOS, and screen cleared.
+ PURPOSE: Stop music, effects and input collection, restore the previous
+          keyboard click setting, clear the original screen and show the
+          console cursor.
+ INPUT: base(UINT8*): Address of the original screen buffer to clear before
+        returning to the console.
+        keysound(bool): Keyboard click setting saved before the program
+        disabled it.
+ OUTPUT: Nothing.
 */
 static void shutdown_program(UINT8 *base, bool keysound)
 {
@@ -47,9 +56,15 @@ static void shutdown_program(UINT8 *base, bool keysound)
 }
 
 /*----- Function: capture_frame -----
- PURPOSE: Capture a consistent image while VBL may move the player and cats.
- INPUT: Live model and a small rendering snapshot.
- OUTPUT: Snapshot from between two VBLs.
+ PURPOSE: Copy the model's visible properties into a rendering snapshot and
+          retry if a VBL update occurred during the copy.
+ INPUT: model(const Model*): Address of the initialized game model containing
+        the player, map, cats and encounter state.
+        frame(RenderState*): Address of the rendering snapshot to fill with a
+        consistent set of drawing properties.
+ OUTPUT: Nothing.
+ ASSUMPTIONS: The game VBL owns model updates. The copy is retried rather than
+              masking interrupts.
 */
 static void capture_frame(const Model *model, RenderState *frame)
 {
@@ -62,9 +77,11 @@ static void capture_frame(const Model *model, RenderState *frame)
 }
 
 /*----- Function: main -----
- PURPOSE: Show the starting menu, then enter the game setup and loop.
- INPUT: None.
- OUTPUT: Play continues to the rest of the game (UNFINISHED), and Quit restores the console.
+ PURPOSE: Run the title menu, initialize a game and render changes using two
+          screen buffers. Restore the original hardware state when the player
+          quits.
+ INPUT: Nothing.
+ OUTPUT: int: 0 when the program exits normally.
 */
 int main(void)
 {
@@ -90,6 +107,9 @@ int main(void)
     stop_sound();
     start_ambient_music();
 
+menu_again:
+    stop_effects();
+    start_ambient_music();
     if (!run_menu(base, font))
     {
         shutdown_program(base, keysound);
@@ -118,7 +138,7 @@ int main(void)
     initCopyCat(&model.copycat, &model.map);
 
     /*TODO implement disposal bins*/
-    /*TODO implement GameOver screen initialization*/
+    model.endScr.visible = false;
 
     /* Keep LOADING visible until the first back-buffer frame is complete. */
     screens[0] = base;
@@ -142,14 +162,20 @@ int main(void)
         if (!quit_request && render_request)
         { /*Synchronous event trigger*/
             render_request = false;
-            /* Movement runs in VBL, but pathing stuff stays here. */
-            tick_copycat_path(&model);
+            /* Encounter path work is owned by VBL, so requests cannot race BFS. */
             capture_frame(&model, &current);
             if (!quit_request && render_frame_changed(&current, &drawn[front]))
             {
                 /* Each buffer may contain an older room/stamina image. */
                 render_frame_if_changed(&current, screens[back], &drawn[back]);
+                if (current.presentation == CC_SCREEN_OVER)
+                {
+                    plot_string(screens[back], font, 168, 284, "NO SIGNAL");
+                    plot_string(screens[back], font, 208, 208, "ENTER / ESC: RETURN TO MENU");
+                }
                 display_screen(screens[back]);
+                if (model.copycat.screen == current.presentation)
+                    model.copycat.screenShown = true;
                 front ^= 1;
                 back ^= 1;
             }
@@ -160,6 +186,12 @@ int main(void)
 
     display_screen(base);
     stop_vbl();
+    if (model.endScr.visible)
+    {
+        while (is_key_down(KEY_RETURN) || is_key_down(KEY_ESCAPE)) poll_input();
+        while (has_input()) get_input();
+        goto menu_again;
+    }
     shutdown_program(base, keysound);
     return 0;
 }
