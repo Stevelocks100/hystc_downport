@@ -6,6 +6,7 @@
 #include "vec2.h"
 #include "map.h"
 #include "cat.h"
+#include "player.h"
 #include "path.h"
 
 
@@ -21,7 +22,6 @@ enum {CC_IDLE, CC_DELAY, CC_SNEAK, CC_SPOTTED, CC_FLEE, CC_ROAR,
       CC_CHASE, CC_VANISH, CC_CAUGHT, CC_OVER};
 enum {CC_SCREEN_NORMAL, CC_SCREEN_BLACK, CC_SCREEN_CAUGHT, CC_SCREEN_OVER};
 struct Model;
-struct Player;
 typedef struct {
     Vec2 position; /* Tile coordinates. */
     int state;
@@ -111,7 +111,7 @@ Cat *cc_choose_cat(struct Model *model, bool real_only);
  OUTPUT: bool: true if a present, found fake cat is in the following list,
          otherwise false.
 */
-bool cc_fake_following(const struct Player *player);
+bool cc_fake_following(const Player *player);
 
 /*----- Function: cc_clear_room_fakes -----
  PURPOSE: Restore uncollected fake cats left behind to normal cats and respawn
