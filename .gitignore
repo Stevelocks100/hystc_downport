@@ -1,3 +1,5 @@
+#Taken from a Minecraft mod folder, since it somehow contains large majority of necessary ignores.
+
 # gradle
 
 .gradle/
@@ -39,22 +41,5 @@ replay_*.log
 *.hprof
 *.jfr
 
-#
-A.OUT
-AGENTS.md
-*.TOS
-*.O
-SOUND.md
-INPUT.md
-keep_later.c
-src/model/path.md
-
-#put this back later
-
-src/testing/README.md
-
 #clangd
 .clangd
-
-# Compiler-generated intermediate. handwritten VBL assembly is vbl_asm.s.
-src/vbl.s

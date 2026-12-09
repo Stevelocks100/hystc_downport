@@ -138,7 +138,6 @@ menu_again:
     /*Init Copycat*/
     initCopyCat(&model.copycat, &model.map);
 
-    /*TODO implement disposal bins*/
     model.endScr.visible = false;
 
     /* Keep LOADING visible until the first back-buffer frame is complete. */
