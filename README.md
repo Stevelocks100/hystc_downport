@@ -1,4 +1,4 @@
-# This an Atari downport of a game called ["Have you seen this cat?"](https://store.steampowered.com/app/3878840/Have_You_Seen_This_Cat/) on Steam.
+# This is an Atari downport of a game called ["Have you seen this cat?"](https://store.steampowered.com/app/3878840/Have_You_Seen_This_Cat/) on Steam.
 
 # Compiling:
 
