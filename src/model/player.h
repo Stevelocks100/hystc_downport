@@ -27,6 +27,7 @@ typedef struct Player {
     Direction lastMoveDir;
     bool moving;
     bool interactHeld; /* Tracks pickup presses, disposal releases and held terminal use. */
+    bool interactBlocked; /* Ignore interaction until E is released after closing disposal. */
     Terminal *activeTerminal; /* Movement is locked until use ends; NULL otherwise. */
     DisposalBin *activeDispos;
     volatile UINT8 move_request; /* Active bit plus Direction, published together. */

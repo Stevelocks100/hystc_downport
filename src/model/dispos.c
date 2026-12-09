@@ -18,6 +18,7 @@ void disposalInteract(Player *playerPtr, DisposalBin *disposPtr)
     playerPtr->activeDispos = disposPtr;
     disposPtr->index = 0;
     disposPtr->visible = true;
+    playerPtr->interactBlocked = false;
     playerPtr->move_request = 0;
     playerPtr->moving = false;
     playerPtr->speed = WALK_SPEED;
@@ -46,8 +47,8 @@ void disposalSelect(Player *playerPtr, int direction)
 }
 
 /*----- Function: disposalClose -----
- PURPOSE: Close the disposal display and clear the player's active bin and
-          movement request.
+ PURPOSE: Close the disposal display, clear movement and block interaction
+          until E has been released.
  INPUT: playerPtr(Player*): Address of the player leaving the display.
  OUTPUT: Nothing.
 */
@@ -56,6 +57,7 @@ void disposalClose(Player *playerPtr)
     if (playerPtr->activeDispos != NULL)
         playerPtr->activeDispos->visible = false;
     playerPtr->activeDispos = NULL;
+    playerPtr->interactBlocked = playerPtr->interactHeld;
     playerPtr->moving = false;
     playerPtr->move_request = 0;
 }

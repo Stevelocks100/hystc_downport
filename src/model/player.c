@@ -29,6 +29,7 @@ void initPlayer(Player *playerPtr)
     playerPtr->graceRooms = 3;
     playerPtr->moving = false;
     playerPtr->interactHeld = false;
+    playerPtr->interactBlocked = false;
     playerPtr->activeTerminal = NULL;
     playerPtr->activeDispos = NULL;
     playerPtr->speed = WALK_SPEED;

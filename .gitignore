@@ -43,3 +43,6 @@ replay_*.log
 
 #clangd
 .clangd
+
+# other. may as well include in case something doesn't compile right.
+*.O

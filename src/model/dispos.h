@@ -37,8 +37,8 @@ void disposalInteract(struct Player *playerPtr, DisposalBin *disposPtr);
 void disposalSelect(struct Player *playerPtr, int direction);
 
 /*----- Function: disposalClose -----
- PURPOSE: Close the disposal display and clear the active bin and movement
-          request.
+ PURPOSE: Close the disposal display, clear movement and block interaction
+          until E has been released.
  INPUT: playerPtr(struct Player*): Address of the player leaving the display.
  OUTPUT: Nothing.
 */

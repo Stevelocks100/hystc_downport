@@ -183,6 +183,7 @@ static bool interaction_tile(const Player *playerPtr, Vec2 *position)
           terminal while interaction is held. Terminal use locks movement and
           ends on release or when facing away. Releasing interaction while
           facing a disposal bin opens its display and stops player movement.
+          Ignore interaction after disposal closes until E is released.
  INPUT: modelPtr(Model*): Address of the initialized game model containing the
         player, map, cats and encounter state.
         hold(bool): true while interaction is held, or false to release the
@@ -198,6 +199,13 @@ void interact_request(Model *modelPtr, bool hold)
     bool pressed = hold && !playerPtr->interactHeld;
     bool released = !hold && playerPtr->interactHeld;
     playerPtr->interactHeld = hold;
+    if (playerPtr->interactBlocked)
+    {
+        playerPtr->interactHeld = false;
+        if (!hold)
+            playerPtr->interactBlocked = false;
+        return;
+    }
     if (playerPtr->activeDispos != NULL && playerPtr->activeDispos->visible)
     {
         movement_request(false, playerPtr->lookDir, modelPtr);

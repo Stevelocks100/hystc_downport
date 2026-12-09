@@ -155,6 +155,7 @@ void store_following_cats(Model *model)
 */
 void show_gameplay_hints(Model *model)
 {
+
     if (!(model->messagesShown & MESSAGE_UNUSUAL_CATS) &&
         (model->player.roomCoords.x != 1 || model->player.roomCoords.y != 3))
     {
@@ -170,6 +171,7 @@ void show_gameplay_hints(Model *model)
     {
         show_system_message("The copycat is now more aggressive...", 7 * 70);
         model->messagesShown |= MESSAGE_AGGRESSIVE;
+        model->copycat.aggressiveness = 10;
     }
 }
 
@@ -178,8 +180,8 @@ void show_gameplay_hints(Model *model)
  PURPOSE: Detect room entries, respawn uncollected fake cats left behind as
           normal cats in other rooms, cancel the previous room's pending spawn
           timer and consume room-based protection. On eligible entries, roll a
-          40 percent encounter chance followed by a fake-cat replacement or a
-          new 15 to 40 second spawn delay.
+          60 percent encounter chance followed by a fake-cat replacement or a
+          new 10 to 20 second spawn delay.
  INPUT: model(Model*): Address of the initialized game model containing the
         player, map, cats and encounter state.
  OUTPUT: Nothing.
@@ -188,6 +190,7 @@ void cc_room_event(Model *model)
 {
     CopyCat *cc = &model->copycat;
     Cat *cat;
+    bool cc_aggressive = model->storedCats >= MAX_CATS - 2;
     if (!cc->roomKnown)
     {
         cc->previousRoom = model->player.roomCoords;
@@ -213,7 +216,7 @@ void cc_room_event(Model *model)
     }
     if (cc->eventGrace > 0) { cc->eventGrace--; return; }
     if (cc_fake_following(&model->player)) return;
-    if (cc->state != CC_IDLE || rand() % 100 >= CC_EVENT_PERCENT) return;
+    if ((cc->state != CC_IDLE || rand() % 100 >= CC_EVENT_PERCENT) && !cc_aggressive) return;
     if (rand() % 3 < 2)
     {
         cat = cc_choose_cat(model, true);
@@ -222,7 +225,7 @@ void cc_room_event(Model *model)
     else if (cc_choose_cat(model, false) != 0)
     {
         cc->state = CC_DELAY;
-        cc->timer = 15 * 70 + rand() % (25 * 70 + 1);
+        cc->timer = 10 * 70 + rand() % (10 * 70 + 1) / (cc_aggressive ? 2 : 1);
 
         #ifdef CC_DEBUG
         play_copycat_run();

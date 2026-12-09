@@ -7,6 +7,7 @@
 #include "sound/music.h"
 #include "sound/effects.h"
 #include <osbind.h>
+#include <stdlib.h>
 
 #define PANEL_ROW 48
 #define PANEL_COL 64
@@ -403,12 +404,31 @@ static MenuAction update_menu(Menu *menu, UINT8 key)
 static MenuAction update_mouse(Menu *menu, const MouseState *mouse, bool moved)
 {
     MenuAction button;
+    int random;
     if (mouse->left_pressed)
+    {
+        if (mouse->press_x % 2 == 1)
+        {
+            random = rand();
+        }
+        if (mouse->press_y % 2 == 1)
+        {
+            random = rand();
+        }
         button = button_at(menu, mouse->press_x, mouse->press_y);
+    }
     else if (moved)
+    {
+        if (mouse->press_x % 3 == 1)
+        {
+            random = rand();
+        }
         button = button_at(menu, mouse->x, mouse->y);
+    }
     else
+    {
         return MENU_NONE;
+    }
     if (button != MENU_NONE)
         menu->selected = button;
     return mouse->left_pressed ? button : MENU_NONE;

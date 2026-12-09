@@ -576,7 +576,7 @@ static void cc_move(Model *model, Vec2 target, Vec2 targetRoom, int interval)
     }
     cc->moveTimer = interval;
     cc->moving = true;
-    if (cc_same(cc->roomCoords, model->player.roomCoords)) play_copycat_step();
+    if (cc_same(cc->roomCoords, model->player.roomCoords) && cc->state >= CC_ROAR) play_copycat_step();
 }
 
 /*----- Function: cc_capture -----
@@ -609,6 +609,7 @@ static void cc_screens(Model *model)
 {
     CopyCat *cc = &model->copycat;
     int index;
+    bool cc_aggressive = model->storedCats >= MAX_CATS - 2;
     if (!cc->screenShown) return;
     if (!cc->soundStarted)
     {
@@ -635,13 +636,13 @@ static void cc_screens(Model *model)
     cc->screen = CC_SCREEN_NORMAL;
     cc->render = false;
     setCopyCatTarget(cc, 0, &model->map);
-    if ((cc->state == CC_FLEE && cc->aggressiveness >= 3) || model->storedCats >= MAX_CATS - 2)
+    if ((cc->state == CC_FLEE && cc->aggressiveness >= 3))
         cc_roar(model);
     else
     {
         if (cc->state == CC_VANISH)
         {
-            cc->aggressiveness = 0;
+            cc->aggressiveness = cc_aggressive ? 10 : 0;
             for (index = 0; index < CATS; index++)
                 if (model->cats[index].missing) initCat(&model->cats[index], &model->map);
         }

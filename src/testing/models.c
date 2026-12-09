@@ -617,6 +617,36 @@ static void test_disposal_release(void)
     pause_tests();
 }
 
+/*----- Function: test_disposal_exit_release -----
+ PURPOSE: Check that the E release after selecting Done cannot reopen disposal
+          and that a new press and release can open it again.
+ INPUT: Nothing.
+ OUTPUT: Nothing.
+*/
+static void test_disposal_exit_release(void)
+{
+    begin_test_section("M11d Disposal exit consumes E release");
+    reset_model();
+    /* Data: Empty list, adjacent bin to the north, Done is entry zero. */
+    model.map.rooms[4].room[11][20].type = DISPOSALBIN;
+    interact_request(&model, true);
+    interact_request(&model, false);
+    show_number("Initial press and release opens bin", 1, model.map.rooms[4].bin.visible);
+    /* Data: A fresh E press confirms Done, then remains held. */
+    model.player.interactHeld = true;
+    disposalConfirm(&model.player, &model.map);
+    interact_request(&model, true);
+    show_number("Holding exit E keeps bin closed", 0, model.map.rooms[4].bin.visible);
+    interact_request(&model, false);
+    show_number("Releasing exit E keeps bin closed", 0, model.map.rooms[4].bin.visible);
+    show_number("Release clears interaction block", 0, model.player.interactBlocked);
+    /* Data: A separate new E press and release while still facing the bin. */
+    interact_request(&model, true);
+    interact_request(&model, false);
+    show_number("Fresh interaction can reopen bin", 1, model.map.rooms[4].bin.visible);
+    pause_tests();
+}
+
 static void test_following_cat_traps(void)
 {
     Vec2 movement;
@@ -1150,6 +1180,7 @@ int main(void)
     test_disposal_model();
     test_disposal_selection();
     test_disposal_release();
+    test_disposal_exit_release();
     test_following_cat_traps();
     test_other_cat_traps();
     test_cat_wandering();

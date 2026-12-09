@@ -196,7 +196,8 @@ void process_synch_events(void)
 /*----- Function: process_key_events -----
  PURPOSE: Consume queued keyboard events, apply new turn and flashlight
           presses, record interaction presses and request quitting on Escape.
-          Ignore release events.
+          Consume a blocked E release after disposal closes and ignore other
+          release events.
  INPUT: Nothing.
  OUTPUT: bool: true if an E press was consumed during this call, otherwise
          false.
@@ -211,6 +212,11 @@ static bool process_key_events(void)
     while (remaining-- > 0 && has_input())
     {
         event = get_input();
+        if (event == (KEY_E | RELEASE) && modelPtr->player.interactBlocked)
+        {
+            modelPtr->player.interactBlocked = false;
+            modelPtr->player.interactHeld = false;
+        }
         if (event & RELEASE)
             continue;
         switch (event & MASK8)
